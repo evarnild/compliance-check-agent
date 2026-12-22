@@ -302,3 +302,11 @@ Carried from r1, not repeated: the runs of the real commands in a throwaway repo
 Taken on trust:
 - That the test was written before the fix (carried from r1). r1 confirmed that it fails without the fix.
 - The implementer's statement that `verify` and `check:intent` ran before the rework commit. The Progress entry gives no result; my own runs on the commit after it are green.
+
+## KonMari check
+
+Outcome: nothing to tidy (`konmari.md`). There is no tidy-up commit; the only commit after round 2's report is the record itself.
+
+- **Coordinator, re-run:** `npm run verify` at `f0ef877`: exit 0, four PASS, 190 product and 731 kit tests, no lint warning. Same as the review.
+- **Coordinator, re-run:** `npm run check:intent`: PASS, 15 files, 372 lines. Same as the review.
+- **Coordinator:** `git diff 652887f..f0ef877` touches only `konmari.md`, so there was no killed mutant to re-apply, no size baseline to compare and no tidy-up for a reviewer to read.
