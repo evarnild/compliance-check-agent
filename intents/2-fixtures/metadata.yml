@@ -20,8 +20,8 @@ merged:                  # merge commit hash
 delivered:               # written by `npm run deliver`: YYYY-MM-DDTHH:MMZ <handle>@<computer> of the person who asked
 konmari:                 # empty, or `skip` (the owner's words in a comment): skips the KonMari tidy-up step. NOT a gate
 auto_authorized: 2026-12-22T22:41Z by-agent eric@laptop-ddhcbne9    # eric@laptop-ddhcbne9: "/auto 2, all recommended"
-auto_round: 1
-auto_stopped: decision needed
+auto_round: 2
+auto_stopped:
 follows_up:              # fix only: id of the intent whose change caused this defect, if known
 links:
   - intents/1-stack-and-skeleton    the tables, lists and checks the fixtures must fit
