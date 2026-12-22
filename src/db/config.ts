@@ -69,8 +69,10 @@ function port(value: string | undefined): number {
 export function resolveDbConfig(env: NodeJS.ProcessEnv, worktreePath: string, platform: NodeJS.Platform = process.platform): DbConfig {
   const worktreeDatabase = databaseName(worktreePath, platform);
   if (env.DATABASE_URL) {
+    // The value is never echoed: it may hold a password. Node's own error for a
+    // bad URL carries the whole input, so it is replaced.
+    if (!URL.canParse(env.DATABASE_URL)) throw new Error('DATABASE_URL is not a valid URL');
     const database = decodeURIComponent(new URL(env.DATABASE_URL).pathname.slice(1));
-    // The value is not echoed: it may hold a password.
     if (!database) throw new Error('DATABASE_URL names no database');
     return { url: env.DATABASE_URL, database, worktreeDatabase, overridden: true };
   }

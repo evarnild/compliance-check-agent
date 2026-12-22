@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { inspect } from 'node:util';
 import { describe, expect, it } from 'vitest';
 import { databaseName, DEFAULT_PORT, resolveDbConfig, testDatabaseName } from './config.ts';
 
@@ -94,6 +95,18 @@ describe('resolveDbConfig', () => {
 
   it('treats an empty DATABASE_URL as unset', () => {
     expect(resolveDbConfig({ DATABASE_URL: '' }, root, 'win32').overridden).toBe(false);
+  });
+
+  it('keeps an unparsable DATABASE_URL, which may hold a password, out of the error', () => {
+    let error: unknown;
+    try {
+      resolveDbConfig({ DATABASE_URL: 'postgres://u:hunter2@h:notaport/x' }, root, 'win32');
+    } catch (e) {
+      error = e;
+    }
+    expect((error as Error).message).toBe('DATABASE_URL is not a valid URL');
+    // Test runners print an error's own properties and causes too.
+    expect(inspect(error)).not.toContain('hunter2');
   });
 
   it('rejects a DATABASE_URL that names no database', () => {
