@@ -5,7 +5,7 @@ id: 11
 slug: short-review-round
 holder: eric@laptop-ddhcbne9
 type: adjustment         # feature | fix | refactor | adjustment | experiment
-status: accepted         # draft | accepted | in-progress | in-review | done | abandoned | deferred
+status: in-review        # draft | accepted | in-progress | in-review | done | abandoned | deferred
 title: A shorter review round after a small fix
 review_tier: reviewed    # empty = REVIEW-POLICY.md's path table decides; set only to raise it (attested | reviewed)
 # Gates: `YYYY-MM-DDTHH:MMZ <handle>@<computer>` (UTC, to the minute) when a maintainer
