@@ -620,7 +620,7 @@ describe('isApprovalStale', () => {
 
   it('is false without a recorded gate or without a time to compare with', () => {
     for (const value of [undefined, [], 'yes', '2026-10']) expect(stale(value)).toBe(false);
-    for (const at of [null, undefined, '']) expect(stale('2026-10-02', at)).toBe(false);
+    for (const at of [null, undefined, '']) expect(isApprovalStale(parseGate('2026-10-02'), at)).toBe(false);
     expect(isApprovalStale(undefined, reviewedAt)).toBe(false);
   });
 });
