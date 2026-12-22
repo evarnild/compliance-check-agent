@@ -43,6 +43,8 @@ const BAD: [string, string, string, string][] = [
   ['an un-awaited promise', 'src/db/f.ts', floating, FLOATING],
   ['an un-awaited promise in evals', 'evals/a.ts', floating, FLOATING],
   ['a product file over 500 lines', 'src/db/g.ts', lines(501), MAX_LINES],
+  ['an un-awaited promise in a .mts file', 'src/db/h.mts', floating, FLOATING],
+  ['a .tsx file in domain importing a package', 'src/domain/o.tsx', use('pg'), IMPORTS],
   ['a domain file over 500 lines', 'src/domain/n.ts', lines(501), MAX_LINES],
 ];
 

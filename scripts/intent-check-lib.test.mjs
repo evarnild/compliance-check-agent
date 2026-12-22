@@ -28,8 +28,8 @@ const base = (over = {}) => ({
   intentDir: 'intents/27-drift-log',
   intentFiles: ['intent.md', 'plan.md', 'metadata.yml'],
   diff: [
-    { path: 'src/core/router.ts', added: 4, deleted: 1 },
-    { path: 'src/core/router.test.ts', added: 20, deleted: 0 },
+    { path: 'src/domain/router.ts', added: 4, deleted: 1 },
+    { path: 'src/domain/router.test.ts', added: 20, deleted: 0 },
   ],
   ...over,
 });
@@ -122,7 +122,7 @@ describe('checkChange', () => {
     const files = Array.from({ length: 6 }, (_, i) => ({ path: `docs/a${i}.md`, added: 1, deleted: 0 }));
     expect(checkChange(base({ ...adj, diff: files })).routes.join()).toMatch(/6 files/);
 
-    const rules = checkChange(base({ ...adj, diff: [{ path: 'src/core/config.ts', added: 1, deleted: 1 }] }));
+    const rules = checkChange(base({ ...adj, diff: [{ path: 'src/domain/config.ts', added: 1, deleted: 1 }] }));
     expect(rules.routes.join()).toMatch(/core code/);
   });
 
@@ -148,11 +148,11 @@ describe('checkChange', () => {
         metadata: meta({ type: 'refactor' }),
         diff: [
           { path: 'web/Board.ts', added: 10, deleted: 200 },
-          { path: 'src/core/triage.test.ts', added: 0, deleted: 12 },
+          { path: 'src/domain/triage.test.ts', added: 0, deleted: 12 },
         ],
       }),
     );
-    expect(r.routes.join()).toMatch(/existing tests lost lines \(src\/core\/triage.test.ts\)/);
+    expect(r.routes.join()).toMatch(/existing tests lost lines \(src\/domain\/triage.test.ts\)/);
   });
 
   it('routes a feature that changed core code without a test', () => {
@@ -161,7 +161,7 @@ describe('checkChange', () => {
         branch: 'feat/27-x',
         metadata: meta({ type: 'feature', spec_accepted: '2026-10-07' }),
         intentFiles: ['intent.md', 'spec.md', 'plan.md', 'metadata.yml'],
-        diff: [{ path: 'src/core/triage.ts', added: 30, deleted: 2 }],
+        diff: [{ path: 'src/domain/triage.ts', added: 30, deleted: 2 }],
       }),
     );
     expect(r.routes.join()).toMatch(/Core code .* no test change/);
@@ -241,7 +241,7 @@ describe('type shape boundaries', () => {
 
   it('routes a refactor that removed even one test line', () => {
     const r = checkChange(
-      base({ branch: 'refactor/27-split', metadata: meta({ type: 'refactor' }), diff: [{ path: 'src/core/triage.test.ts', added: 1, deleted: 1 }] }),
+      base({ branch: 'refactor/27-split', metadata: meta({ type: 'refactor' }), diff: [{ path: 'src/domain/triage.test.ts', added: 1, deleted: 1 }] }),
     );
     expect(r.routes).toHaveLength(1);
   });
@@ -420,8 +420,8 @@ describe('live checks', () => {
 
 describe('language-neutral path rules', () => {
   it('counts pytest, Go and test-directory files as tests', () => {
-    for (const path of ['src/core/test_router.py', 'src/core/router_test.py', 'pkg/router_test.go', 'tests/e2e/smoke.py', 'web/router.spec.tsx']) {
-      expect(checkChange(base({ diff: [{ path: 'src/core/router.py', added: 4, deleted: 1 }, { path, added: 9, deleted: 0 }] })).routes, path).toEqual([]);
+    for (const path of ['src/domain/test_router.py', 'src/domain/router_test.py', 'pkg/router_test.go', 'tests/e2e/smoke.py', 'web/router.spec.tsx']) {
+      expect(checkChange(base({ diff: [{ path: 'src/domain/router.py', added: 4, deleted: 1 }, { path, added: 9, deleted: 0 }] })).routes, path).toEqual([]);
     }
   });
 
@@ -564,5 +564,34 @@ describe('liveCheckResult', () => {
     const history = '# Round 1 (history)\n## Live check\n- result: pass\n';
     expect(liveCheckResult(doc(['- owed: x'], history))).toBeNull();
     expect(liveCheckResult(doc(['result: fail'], history))).toBe('fail');
+  });
+});
+
+describe('the product path rules', () => {
+  const adjustment = { branch: 'adjust/27-copy', metadata: meta({ type: 'adjustment' }), intentFiles: ['intent.md', 'metadata.yml'] };
+  const routesFor = (path) => checkChange(base({ ...adjustment, diff: [{ path, added: 1, deleted: 1 }] })).routes;
+  const unapproved = (path) => checkChange(base({ metadata: meta({ plan_approved: [] }), diff: [{ path, added: 1, deleted: 1 }] })).errors;
+
+  each([
+    'src/domain/vocabulary.ts',
+    'src/db/migrate.ts',
+    'src/db/migrations/0002_tables.sql',
+    'src/workflow/run.ts',
+    'src/agent/check.ts',
+    'src/validate/quotes.ts',
+    'prompts/check.md',
+  ])('counts %s as core code', (path) => expect(routesFor(path).join()).toMatch(/core code/));
+
+  each(['src/cli/db.ts', 'src/review/server.ts', 'src/report/markdown.ts', 'evals/harness.ts', 'src/domain/vocabulary.test.ts'])(
+    'does not count %s as core code',
+    (path) => expect(routesFor(path)).toEqual([]),
+  );
+
+  each(['prompts/check.md', 'prompts/judge/v2.txt', 'prompts/tests/sample.md'])('fails a change to %s before the plan is approved', (path) => {
+    expect(unapproved(path).join()).toMatch(/plan_approved.*Code changed before the gate/);
+  });
+
+  each(['README.md', 'docs/prompts/check.md', 'evals/reports/2026-12-22.md'])('still does not treat %s as code', (path) => {
+    expect(unapproved(path)).toEqual([]);
   });
 });

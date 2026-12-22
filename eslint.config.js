@@ -45,7 +45,7 @@ export default tseslint.config(
   { ignores: ['scripts/**', '.claude/**', '.codex/**'] },
   ...tseslint.configs.recommended,
   {
-    files: ['**/*.ts'],
+    files: ['**/*.{ts,tsx,mts,cts}'],
     languageOptions: {
       parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
     },
@@ -56,11 +56,11 @@ export default tseslint.config(
     },
   },
   {
-    files: ['**/*.test.ts'],
+    files: ['**/*.test.{ts,tsx,mts,cts}'],
     rules: { 'max-lines': 'off' },
   },
   {
-    files: ['src/domain/**/*.ts'],
+    files: ['src/domain/**/*.{ts,tsx,mts,cts}'],
     rules: {
       'no-restricted-imports': domainImports(),
       'no-restricted-syntax': [
@@ -72,17 +72,17 @@ export default tseslint.config(
     },
   },
   {
-    files: ['src/domain/**/*.test.ts'],
+    files: ['src/domain/**/*.test.{ts,tsx,mts,cts}'],
     rules: { 'no-restricted-imports': domainImports('vitest') },
   },
   {
     // Every other folder under src/ is an I/O folder.
-    files: ['src/**/*.ts'],
+    files: ['src/**/*.{ts,tsx,mts,cts}'],
     ignores: ['src/domain/**', 'src/workflow/**', 'src/cli/**', 'src/review/**'],
     rules: notInto('workflow|cli|review'),
   },
   {
-    files: ['src/workflow/**/*.ts'],
+    files: ['src/workflow/**/*.{ts,tsx,mts,cts}'],
     rules: notInto('cli|review'),
   },
 );

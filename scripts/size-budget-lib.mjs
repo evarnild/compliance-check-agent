@@ -4,7 +4,7 @@
 // put. Pure functions only; scripts/size-budget.mjs measures, check-intent.mjs
 // reads git. The size principle in docs/architecture.md.
 
-/** The file-length limit (keep it equal to the linter's max-lines, once there is one). */
+/** The file-length limit (keep it equal to max-lines in eslint.config.js). */
 export const LIMIT = 500;
 /** The most a ceiling may rise, or a new entry sit over LIMIT, per intent. */
 export const ALLOWANCE = 50;
@@ -21,19 +21,15 @@ export function countLines(text) {
 
 const norm = (p) => p.replace(/\\/g, '/');
 
-// Which files the budget covers. Stack-neutral until §1 chooses the stack:
-// §1 narrows BUDGETED to the stack's source files and adds generated or
-// vendored files to BUDGET_EXCLUDE (as it narrows CORE_CODE in
-// intent-check-lib.mjs), and says so in docs/architecture.md.
+// Which files the budget covers: the product's TypeScript and the kit's own
+// scripts (docs/architecture.md, principle 8).
 
 /** Hand-written source files, by folder and extension. */
-export const BUDGETED = [/^(src|scripts|server|tools|lib|app)\/.+\.(ts|tsx|js|jsx|mjs|cjs|py|go|rs|java|kt|cs|rb|php|swift)$/];
+export const BUDGETED = [/^(src|evals)\/.+\.([cm]?ts|tsx)$/, /^scripts\/.+\.mjs$/];
 
 /** Tests (any common naming), generated and vendored files. */
 export const BUDGET_EXCLUDE = [
   /\.(test|spec)\.[^/]+$/,
-  /(^|\/)test_[^/]+\.py$/,
-  /_test\.(py|go)$/,
   /(^|\/)(__tests__|tests?|generated|vendor|node_modules)\//,
 ];
 
