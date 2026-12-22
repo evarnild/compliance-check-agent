@@ -196,7 +196,8 @@ table marks "no new round" does not come through here):
    `auto_stopped` if a resume left it set (step 1, item 3). Then `npm run push-branch -- <id>`.
 3. Delegate `/review` to `compliance-check-agent-reviewer`, telling it `run: auto` and
    that every finding needing rework must say "Needs rework:" or "Needs
-   decision:" (`REVIEW-POLICY.md` → "The report").
+   decision:" (`REVIEW-POLICY.md` → "The report"). A round after rework may be
+   short: `REVIEW-POLICY.md` → "Short rounds".
 4. **Re-check (step 6) before writing `review.md`.** Then read
    `.claude/skills/review/SKILL.md` and write `review.md` as its step 4 does:
    its stamp line as the first line (`<!-- generated-by:
@@ -209,7 +210,8 @@ table marks "no new round" does not come through here):
    **On the Reviewed tier, launch the second reading yourself here**,
    as `/review` step 4 says (the reviewer agent cannot launch an agent): a
    fresh `compliance-check-agent-reviewer` given only the hunks of `## Read before
-   approving`, the spec and the plan, never the report; record each answer
+   approving` (a short round: only the changed risky hunks), the spec and the
+   plan, never the report; record each answer
    under its hunk ("second reading: agrees" or its objection) before you
    commit. Commit it on the branch, then `npm run push-branch -- <id>`.
 5. Act on the verdict. For `attest` and `escalate`, **first run the KonMari
@@ -259,7 +261,8 @@ reading of the report both cover the tidied code.
 
 ## 6. The coordinator's re-check
 
-Before writing each round's `review.md`, re-run in the worktree, yourself:
+Before writing each round's `review.md`, re-run in the worktree, yourself (for
+a short round, what `REVIEW-POLICY.md` → "Short rounds" lists):
 
 - `npm run verify` and `npm run check:intent`;
 - the project's end-to-end suite, once it has one, when the changed paths

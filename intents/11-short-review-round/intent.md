@@ -42,18 +42,23 @@ someone other than the author has to read each fix.
      - it had no CRITICAL or HIGH finding that needed rework;
      - the commits since its `reviewed-commit` only fix its findings (records in
        the intent's folder aside), and change at most 60 lines outside tests;
-     - they add no dependency and change neither the spec nor the approved plan.
+     - they add no dependency, change neither the intent, the spec nor the approved
+       plan, and remove or loosen no existing test assertion.
   2. In a short round, the reviewer reads the fix and the code that uses it,
      checks each finding is closed, tries a breakage for each changed line of
      behaviour, and runs `verify` and `check:intent`. Everything else is carried
-     over from the previous report, which is named.
+     over from the previous report, which is named. The tier and `live-check:` are
+     decided again from the whole branch's diff, and every pass that applies to the
+     fix is run on it.
   3. On the Reviewed tier, the second reader reads only the changed risky hunks.
   4. The coordinator re-runs `verify`, `check:intent`, the breakages the fix had
      to catch and those that survived this round, but not older survivors.
-  5. A new HIGH or CRITICAL finding, or a fix that reaches further than expected,
-     makes the round full.
+  5. A new HIGH or CRITICAL finding, a tier higher than the previous round's, or a
+     fix that reaches further than expected, makes the round full.
   6. The report says `Short round: <why it qualifies>` under the header, updates
-     `reviewed-commit`, and counts as a round like any other.
+     `reviewed-commit`, and counts as a round like any other. It copies what
+     the fix didn't change of the previous report's `## Read before approving`,
+     live-check steps, `## Not checked` and breakages, marked "carried from r<n>".
 
   The `/review` and `/auto` skills and the reviewer agent (Claude and Codex
   versions) each point to that section where they describe a new round.
@@ -62,6 +67,17 @@ someone other than the author has to read each fix.
   `.claude/agents/compliance-check-agent-reviewer.md` and
   `.codex/agents/compliance-check-agent-reviewer.toml`. At most 60 lines, no core
   code. They are Reviewed-tier files, so this change gets a full review.
+
+## Amendments
+
+- 2026-12-22T22:11Z eric@laptop-ddhcbne9: "/auto 11, all recommended" (review round 1, F1 to F4, each option a).
+  Added to the rule: a changed intent or a loosened test assertion makes the round
+  full; the tier and the live check are decided again, and the fix gets every pass
+  that applies; the report copies the carried parts.
+
+- 2026-12-22T22:23Z eric@laptop-ddhcbne9: "/auto 11, F4 a" (review round 2). Added: a tier higher than the
+  previous round's makes the round full; the report copies only what the fix
+  didn't change.
 
 ## Assumptions I made
 

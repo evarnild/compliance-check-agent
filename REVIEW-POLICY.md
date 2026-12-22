@@ -247,6 +247,7 @@ names the same person. There is no queue row to move:
 ## Passes
 
 Each pass reports `pass`, `findings`, or `not run` with the reason.
+A short round runs less than all of them, at every tier ("Short rounds").
 
 1. **Intent and plan match.** The diff does what `intent.md`'s outcome and
    `plan.md`'s subtasks say, and nothing more. Unplanned scope is a finding,
@@ -343,8 +344,9 @@ second.
 
 `verdict: attest` means "no findings needing rework — approve if you agree".
 `rework` lists what must change; the implementer fixes it and `/review` runs
-again (`round` increments). The words each verdict is written in on the
-report's `**Verdict.**` line are in the template's table.
+again (`round` increments), in full or short ("Short rounds"). The words each
+verdict is written in on the report's `**Verdict.**` line are in the
+template's table.
 
 **Earlier rounds**. When `/review` writes round n+1, round n moves
 to `review-history.md` in the same folder (stamped by `/review`), newest first,
@@ -358,3 +360,33 @@ number in the round it was written in; a new round numbers its findings from F1.
 finding needs rework: read `## Read before approving`"; with `diff-read:
 needed` it also means "read the diff", and `/auto` stops for that read.
 Otherwise there is no diff read at merge.
+
+## Short rounds
+
+A round after rework is **short** when all of these hold. If it's unclear
+whether they do, it is full.
+
+- The previous round ran every pass that applied, or was itself short.
+- It had no CRITICAL or HIGH finding that needed rework.
+- The commits since its `reviewed-commit` only fix its findings (records in
+  the intent's folder aside), and change at most 60 lines outside tests.
+- They add no dependency, change neither the intent, the spec nor the approved
+  plan, and remove or loosen no existing test assertion.
+
+In a short round:
+
+- The reviewer reads the fix and the code that uses it, checks each finding is
+  closed, tries a breakage for each changed line of behaviour, and runs
+  `verify` and `check:intent`. Everything else is carried over from the
+  previous report, which is named. The tier and `live-check:` are decided again
+  from the whole branch's diff, and every pass that applies to the fix is run
+  on it.
+- On the Reviewed tier, the second reader reads only the changed risky hunks.
+- The coordinator re-runs `verify`, `check:intent`, the breakages the fix had
+  to catch and those that survived this round, but not older survivors.
+- A new HIGH or CRITICAL finding, a tier higher than the previous round's, or a
+  fix that reaches further than expected, makes the round full.
+- The report says `Short round: <why it qualifies>` under the header, updates
+  `reviewed-commit`, and counts as a round like any other. It copies what
+  the fix didn't change of the previous report's `## Read before approving`,
+  live-check steps, `## Not checked` and breakages, marked "carried from r<n>".

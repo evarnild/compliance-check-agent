@@ -11,6 +11,8 @@ ten passes, and the report format to use.
 Do not modify files.
 Do not trust the implementer's summary; re-derive the behaviour from the diff,
 the tests, and spec.md's acceptance criteria.
+A round after rework may be short, which narrows what you read and run:
+REVIEW-POLICY.md -> "Short rounds".
 
 Mutation-test the changed behavioural lines: revert each, run the full suite,
 confirm something fails. State explicitly whether the tests prove the

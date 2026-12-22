@@ -37,6 +37,8 @@ line of `review.md`.
   rework`) and its text verbatim, and `review.md` keeps one line per round
   under `## Earlier rounds` (the policy's "Earlier rounds").
   `review-history.md` starts with this skill's stamp line.
+  Round n+1 may be short, which narrows steps 3 and 4: `REVIEW-POLICY.md` →
+  "Short rounds".
 
 For a substantial branch, delegate the passes to the `compliance-check-agent-reviewer`
 agent, giving it this skill's instructions and the policy, then assemble its
@@ -66,7 +68,8 @@ which input set the tier. Never lower a tier.
 
 ## 3. Run the passes
 
-Run all ten passes from `REVIEW-POLICY.md`, in order. For each, record
+Run all ten passes from `REVIEW-POLICY.md`, in order (a short round: its
+"Short rounds"). For each, record
 `pass`, `findings (n)`, or `not run — <why>`.
 
 Pass 4 (mutations) is the expensive one, and the one that matters most:
