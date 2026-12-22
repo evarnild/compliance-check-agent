@@ -1,0 +1,199 @@
+<!-- generated-by: compliance-check-agent/build-plan@0.5.0 -->
+# §2 plan — Fixtures: device documents, requirements and seed eval cases
+
+Intent: [intent.md](intent.md) · Spec: [spec.md](spec.md)
+
+Approved before any code exists. If the plan turns out wrong mid-execution,
+stop, fix the plan, and re-approve — don't push through.
+
+## Decisions
+
+What you decide: nothing open: approve or say what to change.
+
+### Gaps
+
+None.
+
+### Weak points
+
+- **Written before §1 merged.** Everything under Verified is §1's branch, whose
+  second review is still running. Subtask 0 re-reads it on the merged code.
+- **One author for documents and answers.** The blind labelling (S6) and your
+  confirmation are the only checks on that; no test can find a wrong answer that
+  is consistent with itself.
+- **"Not a hint" (AC5) and "faithful paraphrase" (AC4) are judged by reading,**
+  not tested.
+
+### Answers and amendments
+
+None.
+
+## Goal
+
+Later steps get six documents, 24 requirements and 24 confirmed answers that fit
+together, and `npm run verify` keeps them that way.
+
+## Verified against the codebase
+
+Re-read on §1's branch at `85bcc6d` (`main` at `3052e58` has none of this yet).
+
+- `src/domain/vocabulary.ts` — `VERDICTS`, the only verdict list (S1)
+- `src/db/migrations/0002_tables.sql` — `device`, `requirement` and `eval_case`
+  columns; `applicability_rule` is text (S1)
+- `eslint.config.js:35-45` — `src/domain/` may import only its own files and `zod` (S1)
+- `src/db/config.ts:7` — `worktreeRoot` (S2)
+- `vitest.config.ts:6` — tests are `src/**/*.test.ts` (S1, S2)
+- `tsconfig.json` — includes `src` and `evals`; no `resolveJsonModule`, so JSON is
+  read as a file (S2)
+- `package.json` — no `zod` yet (S1)
+- `scripts/intent-check-lib.mjs:191-192` — `isPrompt`, `isSource` (S5)
+- `scripts/intent-check-lib.test.mjs:570-594` — the product path rules, and
+  `evals/reports/…md` as not code (S5)
+- `REVIEW-POLICY.md:40` — the Reviewed tier's paths (S5)
+
+## Risks
+
+- **A fact stated twice.** If two sections support the same element, retrieval can
+  find the right evidence and still score as wrong. Each fact below has one home;
+  other sections may touch the topic without stating the fact.
+- **A planted gap that isn't one.** One loose sentence can fill it, for example a
+  service life in the cleaning section or a keypad lock among the alarms.
+- **Hints.** Phrases like "not covered here" or an oddly empty section give the
+  gap away. The documents simply don't mention the topic.
+- **Checks that pass on anything.** Each check gets a sample with only that fault,
+  and its test asserts the message, not merely that it failed.
+- **Paraphrases from memory.** They are written with the official text open.
+- **Answers leaking to the blind labeller.** The spec's table and the cases hold
+  the planned verdicts, so it must not be able to read the repository.
+- **CRLF:** git checks files out with CRLF on Windows; the Markdown reader must
+  give the same result for both.
+
+## Where this goes
+
+- **Modules touched:** `scripts/intent-check-lib.mjs` and its test;
+  `REVIEW-POLICY.md`; `CLAUDE.md`, `README.md`; `package.json` and the lockfile.
+- **New modules:**
+  - `src/domain/fixtures.ts`: the forms of the device, requirement and case files.
+  - `src/domain/applicability.ts`: the form of a rule, and whether it matches a device.
+  - `src/domain/markdown.ts`: splits a document into title, version and sections.
+  - `src/domain/fixture-checks.ts`: every cross-check in B8, returning messages.
+  - `src/ingest/fixtures.ts`: reads the files and runs the forms and checks.
+- **Why there:** principles 1 and 3: the rules are pure logic, and only reading is
+  I/O. Steps 3 and 4 will reuse the Markdown splitter and the rule matcher.
+- **Budget lines:** none.
+
+## Subtasks
+
+0. **Re-read.** On the branch's base, re-read every entry under "Verified against
+   the codebase". Note a moved line in `## Progress`; a changed meaning stops
+   (`spec or plan amendment needed`).
+1. **Forms and rules** (B4-B7). Add `zod` 4.6.7 (in the brief's stack; describes
+   and checks the data files; it has no dependencies of its own). Strict objects:
+   an unknown key fails. A rule is `{ class?, is_active?, has_software?, is_sterile? }`,
+   `class` being a non-empty list. A case is
+   `{ reference, expected_verdict, reason, expected_sections, elements: [{ text, section | null }] }`,
+   a section being `{ document, heading }`.
+2. **Reader and checks** (B2, B8). A document is `# Title`, a `Version: x.y` line,
+   then `##` sections. Checks return every problem, not just the first. 60-200
+   words per section, 4-8 sections, at most 60 words per paraphrase.
+3. **Requirements** (B4, B5). Write the 24 from the consolidated text:
+   `curl -H "Accept: application/xhtml+xml" -H "Accept-Language: en" -L https://publications.europa.eu/resource/celex/02017R0745-20260101`,
+   Annex I. `source` is `MDR 2017/745 Annex I`, `version` is `2026-01-01`. Don't
+   commit the downloaded text.
+4. **Documents and cases** (B1-B3, B6, B7), following "Content" below.
+5. **Gates and policy** (B10). `isSource` also covers `fixtures/` and
+   `evals/cases/` whatever the extension; `evals/reports/` stays documentation. Add
+   both paths to the Reviewed tier. Describe the files in `CLAUDE.md` and `README.md`.
+6. **Blind labels** (B9). The coordinator does this after the implementer finishes
+   and before the review. It copies the documents, the requirements, and the
+   elements without their answers into a folder outside the repository, and gives
+   a fresh agent only that folder and B7's rule. The comparison goes into
+   `intents/2-fixtures/labels.md`. A disagreement that shows a clear drafting error
+   goes to the implementer; the rest go to you.
+
+### Content
+
+Sections, one home per fact:
+
+| Document | Sections |
+| --- | --- |
+| Device description | Overview · Pumping mechanism and performance · Compatible infusion sets · Safety architecture · Power supply · Electrical safety and electromagnetic compatibility |
+| Intended use | Intended purpose · Patient population · Intended users and setting · Contra-indications |
+| Risk management summary | Risk management process · Hazard analysis · Risk control measures · Use-related risks · Overall residual risk · Production and post-production information |
+| Labelling and instructions for use | Package contents · Programming an infusion · Alarms · Warnings and residual risks · Cleaning and inspection · Transport and storage · Reporting problems · Label |
+| Software description | Purpose and architecture · Development life cycle · Software risk management · Verification and validation · Fault handling |
+| Clinical evaluation summary | Scope and method · Clinical data · Side effects · Benefit-risk conclusion |
+
+Elements and where each is supported ("—" is a planted gap):
+
+| Ref | Elements |
+| --- | --- |
+| 3 | documented plan → Risk management process; hazards identified and analysed → Hazard analysis; risks evaluated for intended use and foreseeable misuse → Hazard analysis; production and market experience fed back → Production and post-production information |
+| 4 | safe design first → Risk control measures; protective measures and alarms next → Risk control measures; users told of residual risks → Warnings and residual risks |
+| 5 | ergonomics and use environment reduce use error → Use-related risks; users' knowledge, experience and training taken into account → — |
+| 6 | lifetime stated → —; performance kept over it under normal stress → — |
+| 7 | transport and storage conditions given → Transport and storage; performance shown to be unaffected by them → Transport and storage |
+| 8 | known risks and side effects minimised → Overall residual risk; acceptable against the benefits → Benefit-risk conclusion |
+| 14.1 | safe and unimpaired with the infusion sets → Compatible infusion sets; connections designed against misconnection → Compatible infusion sets; restrictions on combinations stated on label or in instructions → — |
+| 17.1 | repeatable, reliable performance → Verification and validation; single faults handled → Fault handling |
+| 17.2 | development life cycle → Development life cycle; risk management → Software risk management; information security → —; verification and validation → Verification and validation |
+| 17.4 | minimum hardware → —; network characteristics → —; IT security measures → — |
+| 18.1 | single fault detected and its risk reduced → Safety architecture |
+| 18.2 | battery state shown → Power supply; warning before it is critical → Power supply |
+| 18.3 | alarm on mains failure → Alarms |
+| 18.6 | immunity adequate for the intended setting → Electrical safety and electromagnetic compatibility |
+| 18.7 | shock protection in normal use, and in single fault → Electrical safety and electromagnetic compatibility |
+| 18.8 | protected against unauthorised access → — |
+| 20.6 | accessible parts stay at safe temperatures → — |
+| 21.1 | amount can be set → Programming an infusion; kept accurately enough → Pumping mechanism and performance |
+| 21.2 | inadequate delivery signalled → Alarms; accidental release prevented → Pumping mechanism and performance |
+| 23.1(d) | instructions supplied with the device → Package contents |
+| 23.4(z) | report serious incidents to the manufacturer → Reporting problems; and to the competent authority → — |
+
+11.4, 11.5 and 23.3 are `not_applicable`: no elements, no sections.
+
+Lookalikes that must not become support: storage temperatures (20.6); inspection
+intervals with no lifetime (6); the user group named without their knowledge or
+training (5); the controller described without minimum requirements (17.4);
+"problems" reported to the manufacturer only (23.4(z)).
+
+## Tests
+
+| Test | Proves | Fails when |
+| --- | --- | --- |
+| `src/domain/markdown.test.ts` | B2: title, version, sections; LF and CRLF alike; deeper or repeated headings, missing version | a structural rule is dropped |
+| `src/domain/applicability.test.ts` | B5: each fact, combinations, `{}`, class lists; unknown fact refused | a fact is ignored or "all must match" becomes "any" |
+| `src/domain/fixture-checks.test.ts` | AC2: one sample per failure in B8, by message; a valid set gives no message | a check is removed or its bound moves |
+| `src/ingest/fixtures.test.ts` | AC1, AC3, AC8: the real files pass; the 24 references; the planned counts 13, 4, 4, 3 | a file drifts |
+| `scripts/intent-check-lib.test.mjs` | AC7: a `fixtures/` or `evals/cases/` change before approval fails, `.md` and `.json`; `evals/reports/` still doesn't | a path is dropped |
+
+Bounds are tested at both sides: 59/60 and 200/201 words, 3/4 and 8/9 sections,
+60/61 words.
+
+## Validation
+
+- `npm run verify` green
+- `npm run check:intent` PASS (or ROUTE with a reason recorded in review.md)
+- Review reads all 24 paraphrases against the official text (AC4) and all six
+  documents for hints (AC5)
+- Live check: owed (AC6; no runtime path is touched)
+  1. Build one page with all 24 cases: paraphrase, elements, quoted evidence,
+     expected verdict and the blind label, disagreements first. `agent`
+  2. Read the page and confirm or correct each case. `owner only — a judgement the
+     evidence can't settle`
+
+  A correction is a defect: it goes to the implementer and through a new round.
+
+## Assumptions I made
+
+- A combined clause is one element when the documents would naturally state it in
+  one sentence, and two when one half could be missing.
+- `labels.md` is committed before the review, because later commits may only touch
+  the review's own files.
+- Words are counted by splitting on white space.
+
+## Progress
+
+<!-- The implementer appends here, one entry per phase: date, commits, what
+shipped, test counts, anything that diverged from the plan. Nothing above
+this line is the implementer's to edit. -->
