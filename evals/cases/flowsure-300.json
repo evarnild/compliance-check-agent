@@ -232,11 +232,15 @@
   {
     "reference": "17.1",
     "expected_verdict": "met",
-    "reason": "Testing shows repeatable and reliable performance, and single software faults stop delivery.",
+    "reason": "Testing shows repeatable and reliable performance, and a single fault in the electronics or in the software stops delivery.",
     "expected_sections": [
       {
         "document": "Software description",
         "heading": "Verification and validation"
+      },
+      {
+        "document": "Device description",
+        "heading": "Safety architecture"
       },
       {
         "document": "Software description",
@@ -252,7 +256,14 @@
         }
       },
       {
-        "text": "single faults handled",
+        "text": "single faults in the electronics handled",
+        "section": {
+          "document": "Device description",
+          "heading": "Safety architecture"
+        }
+      },
+      {
+        "text": "single faults in the software handled",
         "section": {
           "document": "Software description",
           "heading": "Fault handling"
@@ -329,19 +340,30 @@
   {
     "reference": "18.1",
     "expected_verdict": "met",
-    "reason": "A second circuit and self-checks detect a single fault and stop delivery.",
+    "reason": "A single fault in the electronics or in the software stops delivery, which removes its risk.",
     "expected_sections": [
       {
         "document": "Device description",
         "heading": "Safety architecture"
+      },
+      {
+        "document": "Software description",
+        "heading": "Fault handling"
       }
     ],
     "elements": [
       {
-        "text": "single fault detected and its risk reduced",
+        "text": "risks of a single fault in the electronics removed or reduced",
         "section": {
           "document": "Device description",
           "heading": "Safety architecture"
+        }
+      },
+      {
+        "text": "risks of a single fault in the software removed or reduced",
+        "section": {
+          "document": "Software description",
+          "heading": "Fault handling"
         }
       }
     ]
@@ -460,7 +482,7 @@
   {
     "reference": "21.1",
     "expected_verdict": "met",
-    "reason": "The user sets rate and volume, and the delivery accuracy is stated.",
+    "reason": "The user sets rate and volume, and the delivery accuracy is stated and sufficient for safe delivery.",
     "expected_sections": [
       {
         "document": "Labelling and instructions for use",

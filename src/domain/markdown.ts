@@ -15,6 +15,8 @@ export interface ParsedDocument {
 }
 
 const HEADING = /^ {0,3}(#{1,6})(?:[ \t]+(.*))?$/;
+/** A heading typed without its space: it would pass as text of the section before. */
+const UNSPACED = /^ {0,3}#{1,6}(?=[^#\s])/;
 
 export function parseDocument(source: string): ParsedDocument {
   const lines = source.replace(/^\uFEFF/, '').split(/\r?\n/);
@@ -45,6 +47,8 @@ export function parseDocument(source: string): ParsedDocument {
       found.push({ heading, lines: [] });
     } else if (match) {
       problems.push(`${where}: only "##" headings may follow the title`);
+    } else if (UNSPACED.test(line)) {
+      problems.push(`${where}: a heading needs a space after its "#"`);
     } else if (found.length) {
       found.at(-1)!.lines.push(line);
     } else if (line.trim()) {

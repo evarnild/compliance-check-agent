@@ -16,7 +16,7 @@ The pump stops delivery, sounds a tone, flashes the red lamp and shows the cause
 
 ## Warnings and residual risks
 
-Some risks remain despite the pump's safeguards. At rates below 5 mL/h a blockage can take more than thirty minutes to reach the alarm pressure. Air bubbles smaller than 50 microlitres are not detected. The pump does not detect fluid leaking into the tissue around the vein, so inspect the insertion site regularly. After a blockage is cleared, stored pressure can push a small extra dose into the patient; release the pressure before restarting. A wrong value copied from the prescription will be delivered as entered.
+Some risks remain despite the pump's safeguards. At rates below 5 mL/h a blockage can take more than thirty minutes to build up enough pressure to be detected. Air bubbles smaller than 50 microlitres are not detected. The pump does not detect fluid leaking into the tissue around the vein, so inspect the insertion site regularly. After a blockage is cleared, stored pressure can push a small extra dose into the patient; release the pressure before restarting. A wrong value copied from the prescription will be delivered as entered.
 
 ## Cleaning and inspection
 

@@ -97,7 +97,7 @@
     "source": "MDR 2017/745 Annex I",
     "reference": "18.1",
     "version": "2026-01-01",
-    "text_paraphrase": "In a non-implantable active device, suitable means are in place so that a single fault is detected and the risks it would cause are removed or reduced as far as possible.",
+    "text_paraphrase": "In a non-implantable active device, suitable means are in place so that, if a single fault occurs, the resulting risks are removed or reduced as far as possible.",
     "applicability_rule": {
       "is_active": true
     }

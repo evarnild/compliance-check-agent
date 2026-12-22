@@ -281,3 +281,23 @@ Not changed, as the plan does not list it: `intents/README.md:61-62` names only
 `prompts/` as code whatever its extension.
 
 Correction to the subtask 4 entry: the three test paths held 164 tests, not 165.
+
+### 2026-12-22 — rework, review round 1 (F1 a, F2 a, F3, F4, F5, F9)
+
+- F1, F2: the 18.1 paraphrase no longer asks for detection; 17.1 and 18.1 judge
+  electronics and software separately, as in the amended Elements table; Safety
+  architecture and Fault handling no longer mention an alarm. F9: Pumping
+  mechanism says the accuracy is sufficient for safe delivery.
+- Beyond the findings, so that only Alarms says wrong delivery is signalled:
+  three passing mentions of an occlusion alarm or its alarm pressure were
+  reworded (Warnings and residual risks, Overall residual risk, Clinical data).
+  Each keeps its fact.
+- F3: a test each for mutants #13, #18, #23, #24, #51, #53, #108. F4: a heading
+  without its space is reported (test seen to fail first). The eight mutants
+  were applied one at a time and restored by copy; all are killed.
+- F5: `intents/README.md` and `docs/architecture.md`; `CLAUDE.md` already listed
+  `src/ingest/` as present.
+
+The blind labels of the touched cases describe the old text; redoing them is the
+coordinator's. Tests: 177 in `src/domain/`, `src/ingest/` and
+`src/lint-rules.test.ts`.

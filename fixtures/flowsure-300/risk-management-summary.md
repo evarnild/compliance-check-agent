@@ -20,7 +20,7 @@ Use errors were analysed step by step, and the design was changed to reduce thos
 
 ## Overall residual risk
 
-After all control measures were applied, the team assessed the remaining risks together. Every known and foreseeable risk, including the undesirable side effects of intravenous infusion through a pump, has been reduced as far as possible without harming the pump's performance. No single remaining risk was rated in the highest region of the risk matrix. The largest contributors are a delayed occlusion alarm at very low rates, small air bubbles below the detection threshold and wrong values taken from a prescription. No further practicable measure was identified for any of them.
+After all control measures were applied, the team assessed the remaining risks together. Every known and foreseeable risk, including the undesirable side effects of intravenous infusion through a pump, has been reduced as far as possible without harming the pump's performance. No single remaining risk was rated in the highest region of the risk matrix. The largest contributors are the late detection of a blockage at very low rates, small air bubbles below the detection threshold and wrong values taken from a prescription. No further practicable measure was identified for any of them.
 
 ## Production and post-production information
 

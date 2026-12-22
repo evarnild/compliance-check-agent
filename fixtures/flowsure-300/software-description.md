@@ -20,4 +20,4 @@ Verification consists of unit tests, integration tests and system tests against 
 
 ## Fault handling
 
-The software is built to contain a single fault in its own execution. A hardware watchdog resets the main controller if a task stalls. Stored settings are held in duplicate with checksums and compared before each use. The program memory is checked at start-up and during running. If any of these checks fails, or a calculated rate falls outside its plausible range, delivery is stopped and an alarm is raised. The software never resumes delivery on its own after such a fault; a person has to restart it.
+The software is built to contain a single fault in its own execution. A hardware watchdog resets the main controller if a task stalls. Stored settings are held in duplicate with checksums and compared before each use. The program memory is checked at start-up and during running. If any of these checks fails, or a calculated rate falls outside its plausible range, delivery is stopped, which removes the risk that the fault would otherwise cause. The software never resumes delivery on its own after such a fault; a person has to restart it.

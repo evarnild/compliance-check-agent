@@ -55,6 +55,10 @@ describe('parseDocument', () => {
     expect(problemsOf(source)).toContain(problem);
   });
 
+  it.each(['##Care', '  ##Care', '#Care', '###Care', '######Care'])('reports "%s", a heading without its space', (line) => {
+    expect(problemsOf(replaced('## Care', line))).toEqual(['line 11: a heading needs a space after its "#"']);
+  });
+
   it('does not take a "#" inside a line for a heading', () => {
     expect(problemsOf(replaced('Wipe it.', 'Wipe unit #2.'))).toEqual([]);
   });

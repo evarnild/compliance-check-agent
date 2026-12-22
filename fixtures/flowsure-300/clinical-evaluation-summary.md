@@ -8,7 +8,7 @@ This evaluation covers the FlowSure 300 used for intravenous infusion in adults 
 
 ## Clinical data
 
-The observational study followed 214 adult and adolescent patients on surgical and medical wards at three hospitals, covering 1,020 infusions. The planned volume was delivered without unplanned interruption in 96 % of infusions; most interruptions were occlusion alarms from bent arms or closed clamps. No death and no serious incident related to the pump occurred. The literature search kept 23 publications, which report that volumetric pumps give steadier flow and fewer rate deviations than gravity sets, particularly for medicines given over longer periods.
+The observational study followed 214 adult and adolescent patients on surgical and medical wards at three hospitals, covering 1,020 infusions. The planned volume was delivered without unplanned interruption in 96 % of infusions; most interruptions came from bent arms or closed clamps. No death and no serious incident related to the pump occurred. The literature search kept 23 publications, which report that volumetric pumps give steadier flow and fewer rate deviations than gravity sets, particularly for medicines given over longer periods.
 
 ## Side effects
 

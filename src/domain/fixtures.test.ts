@@ -41,6 +41,23 @@ describe('forms', () => {
     expect(caseSchema.safeParse({ ...seedCase, elements: [{ text: 'absent', section: null }] }).success).toBe(true);
   });
 
+  it('refuses a text of only spaces', () => {
+    expect(requirementSchema.safeParse({ ...requirement, text_paraphrase: '   ' }).success).toBe(false);
+  });
+
+  it('refuses an unknown key inside an element', () => {
+    const elements = [{ text: 'x', section: null, note: 'y' }];
+    expect(caseSchema.safeParse({ ...seedCase, elements }).success).toBe(false);
+  });
+
+  it('refuses an element that does not say whether it has a section', () => {
+    expect(caseSchema.safeParse({ ...seedCase, elements: [{ text: 'x' }] }).success).toBe(false);
+  });
+
+  it.each(['is_active', 'has_software', 'is_sterile'])('takes %s only as true or false', (flag) => {
+    expect(deviceSchema.safeParse({ ...device, [flag]: 'false' }).success).toBe(false);
+  });
+
   it('takes only a verdict of the domain', () => {
     expect(caseSchema.safeParse({ ...seedCase, expected_verdict: 'mostly_met' }).success).toBe(false);
   });

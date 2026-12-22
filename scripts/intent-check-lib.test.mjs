@@ -596,6 +596,7 @@ describe('the product path rules', () => {
     'fixtures/flowsure-300/intended-use.md',
     'evals/cases/flowsure-300.json',
     'evals/cases/notes.md',
+    'fixtures/tests/sample.md',
   ])('fails a change to the eval data %s before the plan is approved', (path) => {
     expect(unapproved(path).join()).toMatch(/plan_approved.*Code changed before the gate/);
   });

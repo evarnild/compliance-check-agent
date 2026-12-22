@@ -106,6 +106,12 @@ describe('checkFixtures', () => {
       expect(check(setDocument(text))).toEqual(passes ? [] : [`document manual.md: section "Label" has ${count} words, not 60 to 200`]);
     });
 
+    it('counts words across line breaks', () => {
+      const lines = words(201).replaceAll(' ', '\n');
+      const text = source(HEADINGS).replace(`## Label\n\n${words(60)}`, `## Label\n\n${lines}`);
+      expect(check(setDocument(text))).toEqual(['document manual.md: section "Label" has 201 words, not 60 to 200']);
+    });
+
     it('refuses two documents with one title', () => {
       expect(check((s) => s.documents.push({ file: 'copy.md', source: source(HEADINGS) }))).toEqual([
         'document copy.md: the title "Manual" is already manual.md\'s',
@@ -178,6 +184,14 @@ describe('checkFixtures', () => {
       expect(check(setCase(1, { expected_sections: sections }))).toEqual([
         'case 2: expected_sections differ from the sections its elements name',
       ]);
+    });
+
+    it('tells two documents with the same headings apart', () => {
+      const messages = check((s) => {
+        s.documents.push({ file: 'leaflet.md', source: source(HEADINGS, 'Leaflet') });
+        s.cases[0]!.expected_sections = [{ document: 'Leaflet', heading: 'Use' }];
+      });
+      expect(messages).toEqual(['case 1: expected_sections differ from the sections its elements name']);
     });
 
     it('does not mind the order of the sections', () => {
