@@ -13,6 +13,28 @@ export function git(cwd, ...args) {
   return execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 }
 
+/**
+ * The committer time of commit `rev` as ISO UTC, or null when `rev` is empty or
+ * names no commit. `rev` is free text from a file, hence `--end-of-options`.
+ */
+export function commitTime(root, rev) {
+  if (!rev) return null;
+  try {
+    const [seconds] = git(root, 'rev-list', '--timestamp', '-1', '--end-of-options', rev, '--').split(' ');
+    return seconds ? new Date(Number(seconds) * 1000).toISOString() : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The time a live-check approval must not be older than: that of the review
+ * header's `reviewed-commit` when it says `live-check: owed`, else null.
+ */
+export function owedSince(root, header) {
+  return header?.['live-check'] === 'owed' ? commitTime(root, header['reviewed-commit']) : null;
+}
+
 /** The shared log: one file in the git common dir, reachable from every worktree. */
 export function eventLogPath(cwd) {
   return join(resolve(cwd, git(cwd, 'rev-parse', '--path-format=absolute', '--git-common-dir')), EVENT_LOG);

@@ -115,6 +115,18 @@ export function parseGate(value, people = null) {
   return { state: 'recorded', date: named.date, time: named.stamp.slice(11, 16), by: named.by, who: named.who };
 }
 
+/**
+ * Is the recorded approval `gate` (a `parseGate` result) older than
+ * `reviewedAt`, the ISO UTC time of the code it should cover? To the minute, or
+ * by UTC day when the gate has no time; the same minute or day counts as
+ * current. No recorded gate or no `reviewedAt`: false, as the age can't be judged.
+ */
+export function isApprovalStale(gate, reviewedAt) {
+  if (gate?.state !== 'recorded' || !reviewedAt) return false;
+  const approved = gate.time ? `${gate.date}T${gate.time}` : gate.date;
+  return approved < reviewedAt.slice(0, approved.length);
+}
+
 /** A named field left unset: absent, `''` or the empty `[]`. */
 const isUnset = (value) => value === undefined || value === '' || (Array.isArray(value) && value.length === 0);
 
@@ -200,11 +212,12 @@ const isSource = (p) => isPrompt(p) || (!isIntentArtefact(p) && !p.startsWith('d
  * @param {string|null} input.intentDir  e.g. "intents/27-ticket-intake", or null
  * @param {string[]} input.intentFiles   file names present in that folder
  * @param {{path:string, added:number, deleted:number}[]} input.diff  numstat vs. the merge base
+ * @param {string|null} [input.reviewedAt] ISO UTC commit time of the review's `reviewed-commit`, or null
  * @returns {{errors:string[], routes:string[], notes:string[], type:string|null, id:string|null}}
  *   errors block the change; routes say the declared type does not fit what
  *   arrived (the change should take the fuller path); notes are informational.
  */
-export function checkChange({ branch, metadata, intentDir, intentFiles, diff, review = null, blockers = [], maintainers = null }) {
+export function checkChange({ branch, metadata, intentDir, intentFiles, diff, review = null, reviewedAt = null, blockers = [], maintainers = null }) {
   const errors = [];
   const routes = [];
   const notes = [];
@@ -254,7 +267,7 @@ export function checkChange({ branch, metadata, intentDir, intentFiles, diff, re
   checkNamedFields(metadata, intentDir, errors, maintainers);
   checkKonmari(metadata, intentDir, errors);
   checkBlockers({ metadata, intentDir, id, blockers }, errors, notes);
-  checkLiveCheck({ review, metadata, intentDir }, errors);
+  checkLiveCheck({ review, reviewedAt, metadata, intentDir }, errors);
   checkReviewHeaderValues({ review, intentDir }, errors);
   checkShape(declared, diff, routes, notes);
   return { errors, routes, notes, type: declared, id };
@@ -304,13 +317,15 @@ const LIVE_CHECK_VALUES = ['owed', 'not-needed'];
 
 /**
  * REVIEW-POLICY.md → "Live checks": a review that says `live-check: owed`
- * blocks the merge until a maintainer records `live_checked: <stamp>` (or an agent on their request). Unlike
+ * blocks the merge until a maintainer records `live_checked: <stamp>` (or an agent on their request), one
+ * that is not older than the reviewed commit (`isApprovalStale`). Unlike
  * the plan gates this does not wait for source code to change: it is a
  * condition on the merge, and a docs-only change can owe one too.
  */
-function checkLiveCheck({ review, metadata, intentDir }, errors) {
+function checkLiveCheck({ review, reviewedAt, metadata, intentDir }, errors) {
   // A malformed value is reported with the other gates, so it is not also "owed".
-  const recorded = parseGate(metadata.live_checked).state !== 'empty';
+  const gate = parseGate(metadata.live_checked);
+  const recorded = gate.state !== 'empty';
   const state = review?.['live-check'];
   if (state === undefined) return;
   if (!LIVE_CHECK_VALUES.includes(state)) {
@@ -318,6 +333,10 @@ function checkLiveCheck({ review, metadata, intentDir }, errors) {
   } else if (state === 'owed' && !recorded) {
     errors.push(
       `A live check is owed and not recorded. Do the steps in ${intentDir}/review.md → ## Live check, then set live_checked: <stamp> in ${intentDir}/metadata.yml.`,
+    );
+  } else if (state === 'owed' && isApprovalStale(gate, reviewedAt)) {
+    errors.push(
+      `A live check is owed, and the approval in live_checked: (${metadata.live_checked}) is older than the reviewed commit ${review['reviewed-commit']} (committed ${reviewedAt.slice(0, 16)}Z): it does not cover that code. Run the live check again (${intentDir}/review.md → ## Live check), then set live_checked: to the new approval in ${intentDir}/metadata.yml.`,
     );
   }
 }
