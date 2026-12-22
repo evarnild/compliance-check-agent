@@ -213,3 +213,10 @@ Every "Verified against the codebase" entry holds; none changed in meaning.
 - `src/db/config.ts` `resolveDbConfig` was tightened; `worktreeRoot` is untouched.
 
 Commits: this entry. Tests: none yet.
+
+### 2026-12-22 — subtask 1, forms and rules
+
+`zod` 4.6.7 (pinned; exists, not deprecated, no dependencies).
+`src/domain/applicability.ts` (rule form, `appliesTo`) and
+`src/domain/fixtures.ts` (device, requirement and case forms), tests first.
+Tests: 42 in `src/domain/`. No divergence.
