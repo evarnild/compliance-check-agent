@@ -12,20 +12,19 @@ Each principle says how it is checked:
 - **Judged**: review pass 10 reads the plan's "Where this goes" section and
   the diff against it.
 
-The stack is §1's decision, so principles 1 and 2 are placeholders until
-then. §1 names the layers, says which import rules enforce them (a lint rule,
-or a test that proves each rule fires), and narrows `BUDGETED` and
-`BUDGET_EXCLUDE` in `scripts/size-budget-lib.mjs` (principle 8). Add, renumber
-or drop principles as the project needs; reviews cite them by number.
-
 ## Layers and dependencies
 
-1. **The core stays pure.** <§1: the folders holding the domain logic, and
-   what they never import (frameworks, I/O, UI, model SDKs).> *Judged* until
-   an import rule enforces it.
-2. **Dependencies point one way.** <§1: the layers in order, for example
-   `ui` → `app` → `domain`, never back up; skipping a layer downwards is
-   allowed.> *Judged* until an import rule enforces it.
+1. **The core stays pure.** `src/domain/` holds the domain logic. It imports
+   only its own files and `zod`: no framework, database, model SDK or Node
+   module, no dynamic import, and no `process` or `fetch`. Its tests may also
+   import Vitest. *Enforced* by `eslint.config.js`;
+   `src/lint-rules.test.ts` proves each rule fires.
+2. **Dependencies point one way.** Entry points (`src/cli/`, later
+   `src/review/`) → `src/workflow/` → I/O folders (`src/db/`, later
+   `src/ingest/`, `graph/`, `retrieve/`, `agent/`, `validate/`, `report/`) →
+   `src/domain/`, never back up; skipping a layer downwards is allowed. Every
+   folder under `src/` other than `domain/`, `workflow/`, `cli/` and `review/`
+   is an I/O folder. *Enforced* the same way as principle 1.
 
 ## Where logic lives
 
@@ -46,7 +45,10 @@ or drop principles as the project needs; reviews cite them by number.
    natural home elsewhere. *Judged.*
 7. **Few dependencies.** A new dependency needs a reason, is pinned and goes
    in the plan. *Judged* (review pass 8).
-8. **Size limits and the budget.** A hand-written source file over 500 lines
+8. **Size limits and the budget.** The budget covers TypeScript under `src/`
+   and `evals/` and the kit's `.mjs` under `scripts/`, tests and generated files
+   left out (`BUDGETED` and `BUDGET_EXCLUDE` in `scripts/size-budget-lib.mjs`).
+   Lint also fails a product file over 500 lines. A budgeted file over 500 lines
    can't grow beyond its ceiling in `scripts/size-baseline.json`, and a
    ceiling can't rise by more than 50 lines per intent, or at all without a
    `budget: <path> +<n>: <reason>` line in the plan's "Where this goes". A
@@ -71,4 +73,5 @@ or drop principles as the project needs; reviews cite them by number.
 
 | Exception | Principle | Reason |
 | --- | --- | --- |
-| (none yet) | | |
+| The domain's lists are written again as check constraints in `src/db/migrations/` | 4 | The database must reject a bad value itself; `src/db/schema.test.ts` fails when the two differ |
+| The development user, password and port appear in `compose.yaml` and `src/db/config.ts` | 4 | Compose can't import TypeScript; `src/db/config.test.ts` fails when they differ |

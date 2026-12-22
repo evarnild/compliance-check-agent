@@ -198,5 +198,5 @@ to 5 without a prompt between them, and ends at step 6's door:
   after merge (`sampled: yes` in its `review.md`; you report what you found
   and the coordinator records `sample-result:`).
 
-To start: `/intent` plus what you want changed. The first one is §1, the
+To start: `/intent` plus what you want changed. The first one was §1, the
 stack and skeleton.

@@ -115,7 +115,8 @@ describe('compose.yaml agrees with the defaults', () => {
   });
 
   it('names one project for every worktree, and checks health over TCP', () => {
-    expect(compose).toMatch(/^name: compliance-check-agent$/m);
+    // \r?: git may check the file out with CRLF.
+    expect(compose).toMatch(/^name: compliance-check-agent\r?$/m);
     expect(compose).toContain('"pg_isready", "-h", "127.0.0.1"');
   });
 });

@@ -7,15 +7,28 @@ code in this repository.
 
 compliance-check-agent: A prototype AI agent that checks a medical device's technical documentation against regulatory requirements and produces one cited, verified finding per requirement.
 
-So far the repository holds only the
-AI-native SDLC kit (from ai-sdlc-kit, first built for heraklios). The
-product's stack and architecture are **§1's decision** (intended stack TypeScript (strict) on Node.js 22, PostgreSQL 16 + pgvector, DBOS Transact, Vercel AI SDK + zod, Vitest, OpenTelemetry, confirmed by §1). Until §1
-merges, there is no product code, and no section below describes any.
+The repository holds the
+AI-native SDLC kit (from ai-sdlc-kit, first built for heraklios) and the
+product's skeleton: the database, its migrations, the layers and the checks.
+No agent behaviour exists yet; the steps are in `docs/brief.md`.
+
+The stack is TypeScript (strict) on Node.js 22.18 or later, PostgreSQL 16 +
+pgvector, DBOS Transact, Vercel AI SDK + zod, Vitest and OpenTelemetry. Product
+code runs directly on Node, with no build step. DBOS, the AI SDK, zod and
+OpenTelemetry are installed by the step that first uses each.
 
 ## Commands
 
 ```
-npm run verify        # THE check before a change is done (today: the kit's own tests)
+npm run setup:worktree # install the locked dependencies (npm ci); spawn runs it
+npm run db:up          # start PostgreSQL 16 + pgvector (Docker Compose), 127.0.0.1:5433
+npm run db:migrate     # create this worktree's database if needed, apply pending migrations
+npm run db:reset       # drop and rebuild this worktree's database (refuses with DATABASE_URL set)
+npm run db:down        # stop the server, keep the data
+npm run verify        # THE check before a change is done: typecheck, lint, test, test:kit
+npm run typecheck     # tsc, strict, no output
+npm run lint          # ESLint, fails on any warning (product code; the kit's .mjs stay outside)
+npm run test          # Vitest, src/**/*.test.ts; needs db:up
 npm run check:intent  # does this branch's change match its intent? (intents/README.md)
 npm run size:baseline  # measure the size budget; --write rewrites scripts/size-baseline.json (a shrinking change runs it)
 npm run sdlc:scan     # the evidence behind docs/sdlc-grid.md
@@ -30,9 +43,24 @@ npm run deliver -- <id>  # merge a reviewed intent, bookkeep, push, remove workt
 npm run test:kit      # node --test over scripts/*.test.mjs
 ```
 
-The kit needs Node ≥ 22 and nothing else: no `npm install`. §1 extends
-`verify` with the product's build, lint and tests, whatever the stack is.
-Keep it **one** command.
+The kit needs Node ≥ 22 and nothing else: its scripts and `npm run test:kit`
+work without `npm install`. The product needs Node ≥ 22.18, the dependencies
+and Docker.
+
+- **`verify` is one command** and runs all four checks side by side, even when
+  one fails. It needs the database server: without it the product tests fail and
+  name `npm run db:up`. They are never skipped. Keep it one command.
+- **The database.** All worktrees share one server; each has its own database,
+  named after its folder (`src/db/config.ts`). `DATABASE_URL` overrides the
+  connection, `CCA_DB_PORT` the port (set it the same in every worktree: the
+  server is shared). No `.env` file is loaded. Tests run in a throwaway database
+  that is dropped afterwards. `db:down` stops the server for every worktree.
+- **Migrations** are plain SQL files in `src/db/migrations/`, forward only, each
+  in its own transaction. Add a new file; don't edit an applied one.
+- **Shipping.** `npm run deliver` runs verify in the main checkout, which may
+  lack dependencies, or hold old ones. For an intent that adds or changes them
+  (§1 is the first), run it with
+  `SDLC_SHIP_VERIFY="npm run setup:worktree && npm run verify"`.
 
 ## How work flows
 
@@ -168,30 +196,41 @@ npm run sessions -- --log 30    # the raw event tail
   once. Merges and reviews are serial, so more sessions mostly add rebases.
 - Spawned worktrees live outside the repo on purpose, so the project's
   tools never pick up a nested checkout. Each worktree installs its own
-  dependencies: §1 defines `npm run setup:worktree` (for example `npm ci` or
-  `uv sync`) once the stack has any, and spawn runs it.
+  dependencies with `npm run setup:worktree`, which spawn runs.
 
 ## Architecture
 
 The principles, how each is checked and the recorded exceptions are in
 `docs/architecture.md`; this section is the module map.
 
-None yet. §1 writes this section: the modules, the boundary between pure,
-tested logic and I/O (model calls, channels, storage), and the conventions
-worth knowing before editing. When it does, it also:
+```
+src/domain/     pure logic: vocabulary.ts, the domain's closed lists
+src/db/         connection config, database admin, migrations, test set-up
+src/cli/        entry points: db.ts (db-commands.ts holds its logic)
+scripts/        the SDLC kit, and verify.mjs
+compose.yaml    the database server
+```
 
-- narrows `CORE_CODE` in `scripts/intent-check-lib.mjs` to the modules whose
-  mistakes cost most;
-- fills in `docs/architecture.md` (layers, boundaries and how each
-  principle is enforced), narrows `BUDGETED` and `BUDGET_EXCLUDE` in
-  `scripts/size-budget-lib.mjs` to the stack's source files, and runs
-  `npm run size:baseline -- --write`;
-- names the runtime paths that owe a live check (`REVIEW-POLICY.md` →
-  "Live checks", rule 1);
-- names the paths behind the Reviewed tier's "by meaning" list (prompts,
-  user-facing output, credentials, personal data);
-- defines `npm run setup:worktree` if a fresh worktree needs dependencies
-  installed before `npm run verify` can pass.
+Later steps add the brief's folders: `src/ingest/`, `graph/`, `retrieve/`,
+`agent/`, `validate/`, `report/` (I/O folders), `src/workflow/`,
+`src/review/` (the expert's page), `evals/`, `fixtures/` and `prompts/`.
+
+- **Layers.** Entry points (`src/cli/`, later `src/review/`) → `src/workflow/`
+  → I/O folders (`src/db/` and the rest) → `src/domain/`. Imports only go that
+  way; skipping a layer downwards is fine. `src/domain/` imports nothing outside
+  itself except `zod`. `eslint.config.js` enforces both, and
+  `src/lint-rules.test.ts` proves each rule fires.
+- **Pure and I/O.** Domain logic is pure functions in `src/domain/`. Model
+  calls, storage and channels live in the I/O folders.
+- **Lists.** Verdicts, routings, review decisions, eval-case sources and edge
+  triples live in `src/domain/vocabulary.ts`. The migrations repeat them as
+  check constraints, and `src/db/schema.test.ts` fails when they differ.
+- **TypeScript that Node can run.** Import with the `.ts` extension, use
+  `import type` for types, and no `enum`, `namespace` or parameter properties
+  (`erasableSyntaxOnly`).
+- **The paths the policy names:** core code is `CORE_CODE` in
+  `scripts/intent-check-lib.mjs`; live-check and Reviewed-tier paths are in
+  `REVIEW-POLICY.md`.
 
 ## Conventions that already apply
 

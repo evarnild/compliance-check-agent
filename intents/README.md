@@ -30,7 +30,7 @@ intents/
 so `§2`, `intents/2-…/` and `feat/2-…` all name the same thing. Take the
 number `npm run queue -- --next-id` prints: one more than the highest used in
 `OVERVIEW.md` and the `intents/` folders on `main` and on every local branch.
-§1 is the stack decision.
+§1 was the stack decision.
 
 ## Types
 
@@ -57,8 +57,9 @@ test file shows as lines deleted from the old path, so a refactor that does
 it routes. Say so in `review.md`.
 
 What counts as core code, as a test, and as code at all is defined at the
-top of `scripts/intent-check-lib.mjs`. The rules are language-neutral until
-§1 picks the stack and narrows `CORE_CODE`.
+top of `scripts/intent-check-lib.mjs`. Core code is `src/domain/`, `src/db/`,
+`src/workflow/`, `src/agent/`, `src/validate/` and `prompts/`. A file under
+`prompts/` counts as code for the gates even when it is Markdown.
 
 A fix whose defect came from an earlier intent's change records that in
 `metadata.yml` as `follows_up: <id>`. That key is what lets

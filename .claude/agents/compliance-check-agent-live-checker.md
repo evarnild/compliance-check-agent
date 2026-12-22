@@ -33,7 +33,7 @@ could not be placed) is `not done`, with the reason in one line. Never mark
 it `pass`. Do not fix anything.
 
 **Driving the product.** How it is started and driven is in `CLAUDE.md` and
-`README.md` (§1 writes it down). Start it yourself, from the worktree, on the
+`README.md`. Start it yourself, from the worktree, on the
 worktree's port and in the background if it is a server, with its data
 directory pointed at an empty temporary folder under the evidence folder,
 and any model or external API sandboxed, faked or recorded. Drive a web UI with a
