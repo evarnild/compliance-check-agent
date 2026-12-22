@@ -20,7 +20,7 @@
     "queue": "node scripts/queue.mjs",
     "inbox": "node scripts/inbox.mjs",
     "deliver": "node scripts/deliver.mjs",
-    "verify": "npm run test:kit",
+    "verify": "node scripts/verify.mjs",
     "setup:worktree": "npm ci",
     "typecheck": "tsc",
     "lint": "eslint --max-warnings 0 .",
