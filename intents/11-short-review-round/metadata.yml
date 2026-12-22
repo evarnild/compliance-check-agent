@@ -5,7 +5,7 @@ id: 11
 slug: short-review-round
 holder: eric@laptop-ddhcbne9
 type: adjustment         # feature | fix | refactor | adjustment | experiment
-status: in-review        # draft | accepted | in-progress | in-review | done | abandoned | deferred
+status: done
 title: A shorter review round after a small fix
 review_tier: reviewed    # empty = REVIEW-POLICY.md's path table decides; set only to raise it (attested | reviewed)
 # Gates: `YYYY-MM-DDTHH:MMZ <handle>@<computer>` (UTC, to the minute) when a maintainer
@@ -16,8 +16,8 @@ intent_accepted: 2026-12-22T22:01Z by-agent eric@laptop-ddhcbne9    # eric@lapto
 spec_accepted:           # feature only
 plan_approved:           # feature, fix, refactor
 live_checked:            # only when review.md says live-check: owed — the day you approved the live-check result (review.md -> ## Live check links its page)
-merged:                  # merge commit hash
-delivered:               # written by `npm run deliver`: YYYY-MM-DDTHH:MMZ <handle>@<computer> of the person who asked
+merged: 808e3f9    # merged on eric@laptop-ddhcbne9's explicit request
+delivered: 2026-12-22T22:34Z eric@laptop-ddhcbne9
 konmari:                 # empty, or `skip` (the owner's words in a comment): skips the KonMari tidy-up step. NOT a gate
 auto_authorized: 2026-12-22T22:23Z by-agent eric@laptop-ddhcbne9    # eric@laptop-ddhcbne9: "/auto 11, F4 a"
 auto_round: 3
