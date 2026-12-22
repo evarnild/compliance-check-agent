@@ -94,7 +94,7 @@ live-check result, did the owner-only steps, and approve it"). If the
 evidence for a judged step is not enough, say so and that step becomes yours
 to run. If you find a defect, leave the date empty and send it
 back to rework. `check:intent` blocks the merge
-until the date is there.
+until an approval that isn't older than the reviewed commit is there.
 
 Commit `review.md` and the `live_checked:` date to the branch before the
 merge: the merge check reads the branch from git and can't see uncommitted

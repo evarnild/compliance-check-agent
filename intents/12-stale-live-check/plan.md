@@ -191,3 +191,9 @@ this line is the implementer's to edit. -->
   guard in `commitTime` (git refuses it anyway, also null), `-1` (the first line is still
   `rev`'s) and the queue's recorded-only guard (saves a git read; the flag is the same).
 - Tests: `npm run verify` green, `npm run check:intent` PASS.
+
+### Review round 1 rework (2026-12-23)
+- Commits: this one.
+- F1: `sdlc.md` and section 3 of the drain skill now state the new rule. Text only; no code
+  or test changed. F2 to F4 ask for no change.
+- Tests: `npm run verify` and `npm run check:intent`, run before this commit.

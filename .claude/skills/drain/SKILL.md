@@ -94,7 +94,9 @@ before.
 
 - A stop that needs no answer is resumed by the drain itself: no run yet or a
   closed session, `blocked by <n>` once every blocker is merged, `spec drafted`
-  once `spec_accepted` is recorded, `live check owed` once `live_checked` is,
+  once `spec_accepted` is recorded, `live check owed` once `live_checked` is
+  (one older than the reviewed commit counts as not recorded,
+  `REVIEW-POLICY.md` → "Live checks"),
   and `ready for /deliver` for its dry run, **once per drain** (note `main`'s
   tip at that dry run) and again only after `main` moves. Otherwise a ready
   intent does not move: it stays in the inbox as a delivery (`/deliver <id>`),
