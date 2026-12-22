@@ -3,8 +3,10 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "SDLC kit only for now; the stack is §1's decision. The kit's scripts need Node ≥ 22 and nothing else.",
-  "engines": { "node": ">=22" },
+  "description": "Prototype agent that checks medical-device technical documentation against regulatory requirements. The kit's scripts need only Node.",
+  "engines": {
+    "node": ">=22.18"
+  },
   "scripts": {
     "test:kit": "node --test \"scripts/*.test.mjs\"",
     "whoami": "node scripts/whoami.mjs",
@@ -18,6 +20,22 @@
     "queue": "node scripts/queue.mjs",
     "inbox": "node scripts/inbox.mjs",
     "deliver": "node scripts/deliver.mjs",
-    "verify": "npm run test:kit"
+    "verify": "npm run test:kit",
+    "setup:worktree": "npm ci",
+    "typecheck": "tsc",
+    "lint": "eslint --max-warnings 0 .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "node-pg-migrate": "9.0.1",
+    "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "@types/pg": "8.23.1",
+    "eslint": "10.17.0",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.77.0",
+    "vitest": "5.1.2"
   }
 }
