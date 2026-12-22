@@ -2,6 +2,9 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
+import { worktreeRoot } from '../db/config.ts';
+import type { Requirement, SeedCase } from '../domain/fixtures.ts';
+import { parseDocument } from '../domain/markdown.ts';
 import { loadFixtures } from './fixtures.ts';
 
 const folders: string[] = [];
@@ -43,5 +46,46 @@ describe('loadFixtures', () => {
     expect(sources.documents).toEqual([{ file: 'manual.md', source: '# Manual\n' }]);
     expect(problems).toContain('document manual.md: no "Version: x.y" line under the title');
     expect(problems).toContainEqual(expect.stringMatching(/^device: /));
+  });
+});
+
+describe('the shipped fixtures', () => {
+  const { sources, problems } = loadFixtures(worktreeRoot);
+  const references = [
+    ...['3', '4', '5', '6', '7', '8', '11.4', '11.5', '14.1', '17.1', '17.2', '17.4'],
+    ...['18.1', '18.2', '18.3', '18.6', '18.7', '18.8', '20.6', '21.1', '21.2', '23.1(d)', '23.3', '23.4(z)'],
+  ];
+
+  it('pass every check', () => {
+    expect(problems).toEqual([]);
+  });
+
+  it('are the pump and its six documents', () => {
+    expect(sources.device).toEqual({
+      name: 'FlowSure 300',
+      class: 'IIb',
+      is_active: true,
+      has_software: true,
+      is_sterile: false,
+      version: expect.any(String),
+    });
+    expect(sources.documents.map((d) => parseDocument(d.source).title).sort()).toEqual([
+      'Clinical evaluation summary',
+      'Device description',
+      'Intended use',
+      'Labelling and instructions for use',
+      'Risk management summary',
+      'Software description',
+    ]);
+  });
+
+  it('hold the 24 requirements of the spec', () => {
+    expect((sources.requirements as Requirement[]).map((r) => r.reference)).toEqual(references);
+  });
+
+  it('expect the planned number of each verdict', () => {
+    const count: Record<string, number> = {};
+    for (const { expected_verdict } of sources.cases as SeedCase[]) count[expected_verdict] = (count[expected_verdict] ?? 0) + 1;
+    expect(count).toEqual({ met: 13, partly_met: 4, missing: 4, not_applicable: 3 });
   });
 });

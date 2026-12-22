@@ -244,3 +244,19 @@ text is 10 (21.2). Tests: unchanged (160); the file is tested from subtask 4 on.
 Paraphrase 4 leaves out the law's "where appropriate, training": no element
 judges it, and a document sentence about training would touch the gap planted
 under section 5.
+
+### 2026-12-22 — subtask 4, documents and cases
+
+`fixtures/flowsure-300/` (device file and six documents),
+`evals/cases/flowsure-300.json` (24 cases), and the real-files tests in
+`src/ingest/fixtures.test.ts`. Tests: 165 in `src/domain/` and `src/ingest/`
+and `src/lint-rules.test.ts`.
+
+All six documents were re-read against the elements table after writing, and
+searched for the vocabulary of each planted gap. The fourth document is
+`labelling-and-instructions.md`. Sentences changed on the re-read, to keep one
+home per fact and the gaps open: the free-flow clamp is named only under
+pumping; the intended purpose no longer says rate and volume are chosen by the
+user; the benefit statement no longer claims accuracy; the usability standard is
+no longer named (it covers user profiles, section 5); a warning about flammable
+anaesthetics is gone (readable as a restriction on combinations, 14.1).
