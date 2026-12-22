@@ -1,12 +1,27 @@
 import { describe, expect, it } from 'vitest';
+import { databaseName } from '../db/config.ts';
 import { runDbCommand, type DbDeps, type DockerResult } from './db-commands.ts';
 
-function fakes(docker: (args: readonly string[]) => DockerResult) {
+const ROOT = 'C:\\src\\project';
+const OWN = databaseName(ROOT);
+
+function fakes(docker: (args: readonly string[]) => DockerResult, env: NodeJS.ProcessEnv = {}, existing: string[] = []) {
   const out: string[] = [];
   const calls: string[][] = [];
+  const ops: string[] = [];
   const deps: DbDeps = {
-    env: {},
-    root: 'C:\\src\\project',
+    env,
+    root: ROOT,
+    database: {
+      assertReachable: async () => void ops.push('reachable'),
+      ensure: async (url) => void ops.push(`ensure ${new URL(url).pathname.slice(1)}`),
+      list: async (_url, prefix) => existing.filter((name) => name.startsWith(prefix)),
+      drop: async (_url, name) => void ops.push(`drop ${name}`),
+      migrate: async (url) => {
+        ops.push(`migrate ${new URL(url).pathname.slice(1)}`);
+        return [];
+      },
+    },
     log: (line) => out.push(line),
     error: (line) => out.push(line),
     docker: (args) => {
@@ -14,7 +29,7 @@ function fakes(docker: (args: readonly string[]) => DockerResult) {
       return docker(args);
     },
   };
-  return { deps, calls, text: () => out.join('\n') };
+  return { deps, calls, ops, text: () => out.join('\n') };
 }
 
 const ok: DockerResult = { status: 0, stdout: '29.0.0\n', missing: false };
@@ -57,6 +72,48 @@ describe('db up and down', () => {
     const f = fakes(() => ok);
     expect(await runDbCommand(['drop'], f.deps)).toBe(1);
     expect(f.calls).toEqual([]);
-    expect(f.text()).toMatch(/up\|down/);
+    expect(f.text()).toMatch(/up\|down\|migrate\|reset/);
+    expect(f.ops).toEqual([]);
+  });
+});
+
+describe('db migrate', () => {
+  it('creates the database if needed, then migrates it', async () => {
+    const f = fakes(() => ok);
+    expect(await runDbCommand(['migrate'], f.deps)).toBe(0);
+    expect(f.ops).toEqual(['reachable', `ensure ${OWN}`, `migrate ${OWN}`]);
+    expect(f.text()).toMatch(/nothing to apply/);
+  });
+
+  it('works on the database DATABASE_URL names', async () => {
+    const f = fakes(() => ok, { DATABASE_URL: 'postgres://u:p@h:1/other' });
+    expect(await runDbCommand(['migrate'], f.deps)).toBe(0);
+    expect(f.ops).toContain('migrate other');
+  });
+
+  it('reports a failure and exits non-zero', async () => {
+    const f = fakes(() => ok);
+    f.deps.database.migrate = async () => {
+      throw new Error('syntax error at or near "CREAT"');
+    };
+    expect(await runDbCommand(['migrate'], f.deps)).toBe(1);
+    expect(f.text()).toMatch(/syntax error/);
+  });
+});
+
+describe('db reset', () => {
+  it('refuses when DATABASE_URL is set, and touches nothing', async () => {
+    const f = fakes(() => ok, { DATABASE_URL: `postgres://u:p@h:1/${OWN}` }, [OWN]);
+    expect(await runDbCommand(['reset'], f.deps)).toBe(1);
+    expect(f.ops).toEqual([]);
+    expect(f.text()).toMatch(/DATABASE_URL/);
+  });
+
+  it('drops this worktree database and its leftovers only, then migrates', async () => {
+    const mine = [`${OWN}_test_0a1b2c3d`, `${OWN}_test_ffffffff`];
+    const others = [`${OWN}_keep`, `${OWN}_test_mine`, 'cca_other_00000000', 'cca_other_00000000_test_0a1b2c3d', 'postgres'];
+    const f = fakes(() => ok, {}, [OWN, ...mine, ...others]);
+    expect(await runDbCommand(['reset'], f.deps)).toBe(0);
+    expect(f.ops).toEqual(['reachable', ...mine.map((name) => `drop ${name}`), `drop ${OWN}`, `ensure ${OWN}`, `migrate ${OWN}`]);
   });
 });

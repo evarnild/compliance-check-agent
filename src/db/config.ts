@@ -3,6 +3,8 @@ import { createHash, randomBytes } from 'node:crypto';
 import path from 'node:path';
 
 export const DEFAULT_PORT = 5433;
+/** The folder that holds package.json and compose.yaml: it names the database. */
+export const worktreeRoot = path.resolve(import.meta.dirname, '../..');
 // The development defaults compose.yaml creates (config.test.ts compares them).
 const USER = 'cca';
 const PASSWORD = 'cca-dev-only';
