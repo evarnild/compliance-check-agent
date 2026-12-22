@@ -36,7 +36,7 @@ means" at the end of "The report".
 | Tier | What happens | What you do | Paths / changes |
 | --- | --- | --- | --- |
 | **Automated** | `npm run verify` and `npm run check:intent` are green, then merge | nothing beyond merging | `intents/**` artefacts only; `docs/**`; `README.md` wording |
-| **Attested** | `/review` runs every pass (fewer in a short round) and writes `review.md` | read the report, not the diff; if you agree with its scope, merge | `src/**` not listed below, tests-only changes, `scripts/**` not listed below, build config |
+| **Attested** | `/review` runs every pass and writes `review.md` | read the report, not the diff; if you agree with its scope, merge | `src/**` not listed below, tests-only changes, `scripts/**` not listed below, build config |
 | **Reviewed** | the same report, plus `## Read before approving`: every risky hunk quoted, each with a second reading by a fresh reviewer | read the report, including `## Read before approving`, then merge; no diff read unless the header says `diff-read: needed` | this file; the kit's enforcement (`scripts/intent-check-lib.mjs`, `scripts/check-intent.mjs`, and the merge preconditions in `scripts/deliver-lib.mjs`, `scripts/deliver.mjs`, and the one push an agent may make, `scripts/push-branch-lib.mjs`, `scripts/push-branch.mjs`); `maintainers.yml`; lint guardrails (`eslint.config.js`; a config change that loosens a rule, a raised or removed warning cap, a new disable comment in `src/`); `.claude/agents/**`, `.codex/agents/**`, `.claude/skills/**`; `.claude/settings.json` and the hook script it runs, `scripts/session-event.mjs` (they run in every session); model prompts the product ships (`prompts/`); the model calls and the expert's page, which send text on without a human in between (`src/agent/`, `src/review/`); the file that reads credentials (`src/db/config.ts`); **and, by meaning, wherever it is:** model prompts and agent instructions the product ships, anything else that sends text to a user or an external system without a human in between, other credential handling, and storage or logging of users' personal data |
 
 **Approving means:** "I read the report and the hunks it quotes, I accept its
@@ -247,7 +247,7 @@ names the same person. There is no queue row to move:
 ## Passes
 
 Each pass reports `pass`, `findings`, or `not run` with the reason.
-A short round runs less than all of them ("Short rounds").
+A short round runs less than all of them, at every tier ("Short rounds").
 
 1. **Intent and plan match.** The diff does what `intent.md`'s outcome and
    `plan.md`'s subtasks say, and nothing more. Unplanned scope is a finding,
@@ -384,9 +384,9 @@ In a short round:
 - On the Reviewed tier, the second reader reads only the changed risky hunks.
 - The coordinator re-runs `verify`, `check:intent`, the breakages the fix had
   to catch and those that survived this round, but not older survivors.
-- A new HIGH or CRITICAL finding, or a fix that reaches further than expected,
-  makes the round full.
+- A new HIGH or CRITICAL finding, a tier higher than the previous round's, or a
+  fix that reaches further than expected, makes the round full.
 - The report says `Short round: <why it qualifies>` under the header, updates
-  `reviewed-commit`, and counts as a round like any other. It copies the
-  previous report's `## Read before approving`, live-check steps,
-  `## Not checked` and breakages, marked "carried from r<n>".
+  `reviewed-commit`, and counts as a round like any other. It copies what
+  the fix didn't change of the previous report's `## Read before approving`,
+  live-check steps, `## Not checked` and breakages, marked "carried from r<n>".
