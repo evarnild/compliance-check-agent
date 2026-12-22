@@ -1,21 +1,12 @@
 import { spawnSync } from 'node:child_process';
-import { createServer, type AddressInfo } from 'node:net';
 import path from 'node:path';
 import { describe, expect, inject, it } from 'vitest';
 import { assertReachable, createDatabase, dropDatabase, ensureDatabase, listDatabases } from './admin.ts';
 import { resolveDbConfig, testDatabaseName, withDatabase, worktreeRoot } from './config.ts';
+import { closedPort } from './testing.ts';
 
 const server = inject('databaseUrl');
 const { worktreeDatabase } = resolveDbConfig(process.env, worktreeRoot);
-
-/** A port nothing listens on: one the system just handed out, closed again. */
-async function closedPort(): Promise<number> {
-  const probe = createServer();
-  await new Promise<void>((done) => probe.listen(0, '127.0.0.1', done));
-  const { port } = probe.address() as AddressInfo;
-  await new Promise((done) => probe.close(done));
-  return port;
-}
 
 describe('the throwaway database', () => {
   it('is named after the worktree, and is never the worktree database', () => {

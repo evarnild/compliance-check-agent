@@ -1,8 +1,8 @@
 import { spawnSync } from 'node:child_process';
-import { createServer, type AddressInfo } from 'node:net';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { databaseName, worktreeRoot } from '../db/config.ts';
+import { closedPort } from '../db/testing.ts';
 import { dockerEnv, runDbCommand, type DbDeps, type DockerResult } from './db-commands.ts';
 
 const ROOT = 'C:\\src\\project';
@@ -161,12 +161,7 @@ describe('the environment docker runs with', () => {
 
 describe('the db entry point', () => {
   it('exits non-zero when the command fails', async () => {
-    // A port the system just handed out, closed again: nothing listens on it.
-    const probe = createServer();
-    await new Promise<void>((done) => probe.listen(0, '127.0.0.1', done));
-    const { port } = probe.address() as AddressInfo;
-    await new Promise((done) => probe.close(done));
-    const env = { ...process.env, DATABASE_URL: `postgres://cca:x@127.0.0.1:${port}/x` };
+    const env = { ...process.env, DATABASE_URL: `postgres://cca:x@127.0.0.1:${await closedPort()}/x` };
     const entry = path.join(worktreeRoot, 'src/cli/db.ts');
     const run = spawnSync(process.execPath, [entry, 'migrate'], { env, encoding: 'utf8' });
     expect(run.stderr).toContain('npm run db:up');

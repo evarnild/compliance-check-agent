@@ -1,6 +1,7 @@
 // Vitest global setup: one throwaway database per test run, migrated once and
 // dropped at the end. It throws when the server can't be reached, which fails
 // the whole run: database tests are never skipped.
+import { createServer, type AddressInfo } from 'node:net';
 import type { TestProject } from 'vitest/node';
 import { assertReachable, createDatabase, dropDatabase } from './admin.ts';
 import { resolveDbConfig, testDatabaseName, withDatabase, worktreeRoot } from './config.ts';
@@ -28,4 +29,13 @@ export default async function setup(project: TestProject) {
     throw error;
   }
   return drop;
+}
+
+/** A port nothing listens on: one the system just handed out, closed again. */
+export async function closedPort(): Promise<number> {
+  const probe = createServer();
+  await new Promise<void>((done) => probe.listen(0, '127.0.0.1', done));
+  const { port } = probe.address() as AddressInfo;
+  await new Promise((done) => probe.close(done));
+  return port;
 }
