@@ -16,13 +16,13 @@ status.
 ## Snapshot
 
 - 2026-12-22: repository created with the AI-native SDLC kit (ai-sdlc-kit).
-  There is no product code yet. Stack: intended stack TypeScript (strict) on Node.js 22, PostgreSQL 16 + pgvector, DBOS Transact, Vercel AI SDK + zod, Vitest, OpenTelemetry, confirmed by §1.
+- §1 set the stack and the skeleton: strict TypeScript on Node.js 22,
+  PostgreSQL 16 + pgvector, and one `npm run verify` for product and kit. The
+  modules and conventions are in `CLAUDE.md` → "Architecture". No agent
+  behaviour exists yet.
 
 ## Next
 
-- The first intent (id 1, the one `npm run queue -- --next-id` prints):
-  confirm the TypeScript (strict) on Node.js 22, PostgreSQL 16 + pgvector, DBOS Transact, Vercel AI SDK + zod, Vitest, OpenTelemetry stack and build the project skeleton. Extend `npm run verify`
-  with build, lint and test. Write `CLAUDE.md` → "Architecture". Narrow
-  `CORE_CODE`. Name the live-check and Reviewed-tier paths. Define
-  `npm run setup:worktree` if a fresh worktree needs dependencies. Start it
-  with `/intent --feature`.
+- Step 2 of [`docs/brief.md`](docs/brief.md) → "How to build it": the fixtures
+  (the FlowSure 300 documents, the requirements and the seed eval cases). Start
+  it with `/intent --feature`.
