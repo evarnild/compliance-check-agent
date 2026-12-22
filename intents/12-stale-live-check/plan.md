@@ -151,3 +151,8 @@ No existing assertion is removed or loosened.
 <!-- The implementer appends here, one entry per phase: date, commits, what
 shipped, test counts, anything that diverged from the plan. Nothing above
 this line is the implementer's to edit. -->
+
+### Phase 0: re-read (2026-12-22)
+- Commits: this one.
+- Every entry under "Verified against the codebase" means what the plan says; no line moved
+  in a way that matters. No code yet.
