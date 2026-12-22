@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { after as afterAll, afterEach, before as beforeAll, describe, it } from 'node:test';
 import { expect } from './expect.mjs';
 import { hashEmail } from './maintainers-lib.mjs';
+import { commitTime } from './session-io.mjs';
 
 const CHECK = join(dirname(fileURLToPath(import.meta.url)), 'check-intent.mjs');
 const BRANCH = 'feat/97-probe';
@@ -468,5 +469,15 @@ describe('check:intent and an approval older than the reviewed commit', { timeou
       const res = run(AGE);
       expect(res.status, `${rc}: ${res.stdout}${res.stderr}`).toBe(0);
     }
+  });
+
+  it('reads a commit time as ISO UTC, null when there is no commit, and a ref named like a file as the ref', () => {
+    const rc = codeCommit('2026-12-22T12:00:00+02:00');
+    const at = (rev) => commitTime(inSandbox(r, box), rev);
+    expect(at(rc)).toBe('2026-12-22T10:00:00.000Z');
+    for (const rev of [undefined, '', 'deadbeef', '--all', '^HEAD']) expect(at(rev)).toBe(null);
+    sh(['tag', 'README.md', rc]);
+    expect(at('README.md')).toBe('2026-12-22T10:00:00.000Z');
+    sh(['tag', '-d', 'README.md']);
   });
 });

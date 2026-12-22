@@ -257,4 +257,10 @@ describe('npm run queue and an approval older than the reviewed commit', { timeo
     expect(row(93).live_checked).toBe(true);
     expect(row(94).live_checked).toBe(true);
   });
+
+  it('keeps the approval of an intent whose copy has no review.md', () => {
+    write('intents/95-age/metadata.yml', meta(95, 'age', 'in-review', 'live_checked: 2026-10-02\n'));
+    commit('§95 approval, no review');
+    expect(row(95).live_checked).toBe(true);
+  });
 });
