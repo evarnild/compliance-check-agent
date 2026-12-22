@@ -246,3 +246,27 @@ Run by hand in a fresh clone (not the official live check): steps 1 to 4
 behaved as written; step 5 is the owner's. Left for the coordinator:
 `OVERVIEW.md` still says the stack is to be confirmed by §1 (AC13).
 These entries were written together at the end, not after each phase.
+
+### 2026-12-22 — rework after review round 1 (e75e60d)
+- F1: tests for the exit codes of `verify` and `db:*`; `runChecks` takes its
+  `spawn`, so that a killed check can be faked.
+- F2: the database is listed right after the first `ensureDatabase`.
+- F3: `0002_tables.sql` edited in place (unmerged), then `db:reset`. The section
+  trigger also fires on `UPDATE OF id`; a `BEFORE TRUNCATE` trigger was added.
+  The comment names the limit that remains (REPEATABLE READ and SERIALIZABLE).
+  New `src/db/triggers.test.ts` for the concurrent delete.
+- F4: Vitest timeouts 180 s, connect timeout 60 s. A closed port still fails at
+  once. Three simultaneous verifies were not repeated here.
+- F5: `dockerEnv` in `db-commands.ts` drops the four `COMPOSE_*` variables,
+  whatever their case, and sets `COMPOSE_DISABLE_ENV_FILE=1`.
+- F6: a non-literal `import()` is refused outside `src/domain/`, `global` is
+  restricted, the layer globs cover `js`, `mjs` and `cjs`.
+  `docs/architecture.md` says so.
+- F7: `--max-warnings 0` and `strict` are asserted.
+- F8: reversed ranges, the setup's two clean-ups (`src/db/testing.test.ts`) and
+  the `pgdata` mount are tested.
+
+The 21 survivors listed in `review.md` were each applied again, and a test fails
+for every one. Product tests: 175; kit tests: 711. Divergences: none from the
+plan's scope. `max-lines` stays on TypeScript only, and ESLint does not read
+`.jsx` files.
