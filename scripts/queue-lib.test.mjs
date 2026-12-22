@@ -156,6 +156,11 @@ describe('live_checked in the data', () => {
     const data = queueData([entry(6, 'in-review', { live_checked: '2026-12-01' }), entry(7, 'in-review', { live_checked: '' })]);
     expect(data.inFlight.map((e) => e.live_checked)).toEqual([true, false]);
   });
+  it('is false for an approval older than reviewedAt, true for a later one and without reviewedAt', () => {
+    const at = (id, reviewedAt) => ({ ...entry(id, 'in-review', { live_checked: '2026-12-01' }), reviewedAt });
+    const data = queueData([at(6, '2026-12-02T08:00:00.000Z'), at(7, '2026-11-30T08:00:00.000Z'), at(8, null), at(9, undefined)]);
+    expect(data.inFlight.map((e) => e.live_checked)).toEqual([false, true, true, true]);
+  });
 });
 
 describe('blocked_by in the queue', () => {

@@ -204,3 +204,57 @@ describe('npm run queue and blocked_by (git seams)', { timeout: 60_000 }, () => 
     expect(data.problems.filter((p) => p.includes('on no branch'))).toEqual([]);
   });
 });
+
+// `live_checked` in the data is true only for an approval that covers the code
+// the speaking copy's review.md names, when that review owes a live check.
+describe('npm run queue and an approval older than the reviewed commit', { timeout: 180_000 }, () => {
+  const review = (rc, state = 'owed') => `reviewed-commit: ${rc}\nlive-check: ${state}\n`;
+  const row = (id) => Object.values(JSON.parse(queue('--json').stdout)).flat().find((e) => e.id === id);
+  let rc; // a commit made at 2026-12-22T10:15Z
+
+  /** Writes intent `id` with an approval and a review, and commits on the current branch. */
+  const put = (id, { approval, status = 'in-review', state = 'owed' }) => {
+    write(`intents/${id}-age/metadata.yml`, meta(id, 'age', status, `live_checked: ${approval}\n`));
+    write(`intents/${id}-age/review.md`, review(rc, state));
+    commit(`§${id} ${approval} ${status} ${state}`);
+  };
+
+  beforeAll(() => {
+    execFileSync('git', ['commit', '-q', '--allow-empty', '-m', 'the reviewed code'], {
+      cwd: repo,
+      env: { ...GIT_ENV, GIT_COMMITTER_DATE: '2026-12-22T10:15:00Z' },
+    });
+    rc = git('rev-parse', '--short', 'HEAD');
+  });
+
+  it("judges the approval by the review.md of the intent's branch", () => {
+    write('intents/90-age/metadata.yml', meta(90, 'age', 'accepted'));
+    commit('§90 accepted');
+    git('checkout', '-q', '-b', 'fix/90-age');
+    put(90, { approval: '2026-10-02' });
+    git('checkout', '-q', 'main');
+    expect(row(90)).toMatchObject({ source: 'branch', live_checked: false });
+    git('checkout', '-q', 'fix/90-age');
+    put(90, { approval: '2026-12-22' });
+    git('checkout', '-q', 'main');
+    expect(row(90).live_checked).toBe(true);
+  });
+
+  it('judges a branch that only origin has, and a copy on main', () => {
+    git('checkout', '-q', '-b', 'fix/91-age');
+    put(91, { approval: '2026-10-02' });
+    git('checkout', '-q', 'main');
+    git('update-ref', 'refs/remotes/origin/fix/91-age', 'fix/91-age');
+    git('branch', '-q', '-D', 'fix/91-age');
+    expect(row(91)).toMatchObject({ source: 'origin', live_checked: false });
+    put(92, { approval: '2026-10-02' });
+    expect(row(92)).toMatchObject({ source: 'main', live_checked: false });
+  });
+
+  it('keeps an old approval for a review that asks for none, and for a finished intent', () => {
+    put(93, { approval: '2026-10-02', state: 'not-needed' });
+    put(94, { approval: '2026-10-02', status: 'done' });
+    expect(row(93).live_checked).toBe(true);
+    expect(row(94).live_checked).toBe(true);
+  });
+});

@@ -4,9 +4,10 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { isMerged } from './blockers-lib.mjs';
-import { parseMetadata } from './intent-check-lib.mjs';
-import { pickSource } from './queue-lib.mjs';
-import { git } from './session-io.mjs';
+import { parseMetadata, parseReviewHeader } from './intent-check-lib.mjs';
+import { pickSource, TERMINAL_STATUSES } from './queue-lib.mjs';
+import { git, owedSince } from './session-io.mjs';
+import { isRecorded } from './session-lib.mjs';
 import { describeBranch, holderFor, intentRefs, mainIsBehindOrigin } from './branch-copy-io.mjs';
 import { divergedProblem, whereOf } from './branch-copy-lib.mjs';
 import { whoami } from './maintainers-io.mjs';
@@ -67,6 +68,16 @@ export function queueIo(root) {
     return entries;
   }
 
+  /**
+   * The time `live_checked` must not be older than, by the review.md in `path`
+   * of `ref`; null when there is no approval to judge or the intent is finished.
+   */
+  function approvalLimit(metadata, ref, path) {
+    if (!isRecorded(metadata.live_checked) || TERMINAL_STATUSES.includes(metadata.status)) return null;
+    const review = tryGit('show', `${ref}:${path}/review.md`);
+    return review === null ? null : owedSince(root, parseReviewHeader(review));
+  }
+
   function readEntry(id, { refs, me, rankOf, dirs, mainBehindOrigin }) {
     const dir = dirs.find((d) => d.startsWith(`${id}-`));
     const text = dir ? tryGit('show', `${MAIN}:intents/${dir}/metadata.yml`) : null;
@@ -90,6 +101,7 @@ export function queueIo(root) {
       where: whereOf(holder, me),
       mainMerged: isMerged(mainMeta),
       mergeRank: picked.metadata.status === 'done' ? rankOf(picked.metadata.merged) : null,
+      reviewedAt: approvalLimit(picked.metadata, speaks ? found.ref : MAIN, speaks ? found.dir : `intents/${dir}`),
     };
   }
 
