@@ -26,7 +26,13 @@ None.
 
 ### Answers and amendments
 
-None.
+- 2026-12-22T22:41Z eric@laptop-ddhcbne9: "/auto 2, all recommended" (review round 1, F1 a and F2 a).
+  17.1 and 18.1 each judge a single fault in two elements, one for the
+  electronics (Safety architecture) and one for the software (Fault handling), so
+  that both sections are expected. 18.1 no longer asks for *detection*, which the
+  law doesn't. For 21.2, only Alarms says that wrong delivery is signalled: Safety
+  architecture and Fault handling no longer mention an alarm. No verdict changes.
+  The blind labels are redone for the cases this touches.
 
 ## Goal
 
@@ -113,7 +119,8 @@ Re-read on §1's branch at `85bcc6d` (`main` at `3052e58` has none of this yet).
 
 ### Content
 
-Sections, one home per fact:
+Sections, one home per fact (Safety architecture and Fault handling say what happens
+after a fault, but not that an alarm is raised: Alarms is the home of that):
 
 | Document | Sections |
 | --- | --- |
@@ -135,10 +142,10 @@ Elements and where each is supported ("—" is a planted gap):
 | 7 | transport and storage conditions given → Transport and storage; performance shown to be unaffected by them → Transport and storage |
 | 8 | known risks and side effects minimised → Overall residual risk; acceptable against the benefits → Benefit-risk conclusion |
 | 14.1 | safe and unimpaired with the infusion sets → Compatible infusion sets; connections designed against misconnection → Compatible infusion sets; restrictions on combinations stated on label or in instructions → — |
-| 17.1 | repeatable, reliable performance → Verification and validation; single faults handled → Fault handling |
+| 17.1 | repeatable, reliable performance → Verification and validation; single faults in the electronics handled → Safety architecture; single faults in the software handled → Fault handling |
 | 17.2 | development life cycle → Development life cycle; risk management → Software risk management; information security → —; verification and validation → Verification and validation |
 | 17.4 | minimum hardware → —; network characteristics → —; IT security measures → — |
-| 18.1 | single fault detected and its risk reduced → Safety architecture |
+| 18.1 | risks of a single fault in the electronics removed or reduced → Safety architecture; risks of a single fault in the software removed or reduced → Fault handling |
 | 18.2 | battery state shown → Power supply; warning before it is critical → Power supply |
 | 18.3 | alarm on mains failure → Alarms |
 | 18.6 | immunity adequate for the intended setting → Electrical safety and electromagnetic compatibility |

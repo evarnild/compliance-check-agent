@@ -28,6 +28,7 @@ No expected verdict is wrong, no planted gap is filled, and all 24 cases pass th
 An agent citing the other section would be right and scored wrong. The plan's own content table puts single faults in both sections, so rewording alone can't fix it.
 Needs decision:
 a) Split the single-fault element of 17.1 and 18.1 in two, "in the electronics" → Safety architecture and "in the software" → Fault handling, so both sections are expected. For 21.2, take the alarm wording out of those two sections. This changes the plan's Elements table, not the file format or any verdict. · b) Let an element list several accepted sections. This changes B6, the form and the checks. · c) Accept the overlap and record it for steps 3 and 8 to allow for.
+Decided a (eric@laptop-ddhcbne9: "/auto 2, all recommended").
 Recommend a: both sections are real evidence, and it needs no new format. Under a), Safety architecture would still describe *preventing* wrong delivery, but the element asks for it to be *signalled*.
 After a) or b), the blind labels for the changed cases need redoing (coordinator), because `labels.md` describes the old text.
 
@@ -36,6 +37,7 @@ The labeller's fourth case, 3 "hazards identified" in Software risk management, 
 **F2 · MEDIUM** `fixtures/requirements.json:98` (18.1) — the paraphrase adds a duty the law doesn't have (AC4). It says "a single fault **is detected** and the risks it would cause are removed or reduced". The official 18.1 says only: "in the event of a single fault condition, appropriate means shall be adopted to eliminate or reduce as far as possible consequent risks." The element "single fault detected and its risk reduced" judges the added part too. The verdict stays `met`.
 Needs decision:
 a) Drop detection from the paraphrase and the element; this changes the plan's Elements table. · b) Keep it and record it as an interpretation in the spec.
+Decided a (eric@laptop-ddhcbne9: "/auto 2, all recommended").
 Recommend a: the requirement should ask no more than the law does, and it fits in the same edit as F1.
 
 **F3 · MEDIUM** `src/domain/fixtures.ts:11, :18, :40`, `src/domain/fixture-checks.ts:23-24`, `scripts/intent-check-lib.mjs:194` — seven lines behave correctly, but nothing fails when they are broken. The worst is #23: if `section` became optional, an element whose author forgot it would count as *supported*.

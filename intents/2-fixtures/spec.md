@@ -52,6 +52,9 @@ Recommend a: the brief names these four, and they are enough for this list. The 
 
 ### Answers and amendments
 
+- 2026-12-22T22:41Z eric@laptop-ddhcbne9: "/auto 2, all recommended" (review round 1, F1 a and F2 a).
+  17.1 and 18.1 now rest on two documents; their planned verdicts are unchanged.
+
 - 2026-12-22T15:49Z eric@laptop-ddhcbne9: "yes, all recommended, record spec_accepted for §2" — Q1 a, Q2 a, Q3 a, Q4 a, Q5 a
 
 ## Sources that apply
@@ -138,10 +141,10 @@ Planned verdicts; "2 docs" means the evidence is spread over two documents.
 | 11.4 | sterile devices stay sterile until opened | sterile | not_applicable |
 | 11.5 | validated sterilisation | sterile | not_applicable |
 | 14.1 | safe combination with infusion sets; connections; restrictions stated | always | partly_met: restrictions absent |
-| 17.1 | software: repeatable, reliable, single fault | software | met |
+| 17.1 | software: repeatable, reliable, single fault | software | met, 2 docs |
 | 17.2 | software life cycle, risk management with security, verification | software | partly_met: security absent |
 | 17.4 | minimum hardware, network and IT security | software | missing |
-| 18.1 | single fault condition | active | met |
+| 18.1 | single fault condition | active | met, 2 docs |
 | 18.2 | internal power: state shown, warning before critical | active | met |
 | 18.3 | alarm on external power failure | active | met |
 | 18.6 | immunity to electromagnetic interference | active | met |
