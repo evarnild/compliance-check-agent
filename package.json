@@ -24,7 +24,9 @@
     "setup:worktree": "npm ci",
     "typecheck": "tsc",
     "lint": "eslint --max-warnings 0 .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "db:up": "node src/cli/db.ts up",
+    "db:down": "node src/cli/db.ts down"
   },
   "dependencies": {
     "node-pg-migrate": "9.0.1",
