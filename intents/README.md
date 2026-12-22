@@ -86,7 +86,7 @@ person's words. The old `YYYY-MM-DD` and `YYYY-MM-DD by-agent` stay valid (see
 | accept the intent | `intent_accepted: <stamp>` | worth doing, and the problem statement is right |
 | accept the spec | `spec_accepted: <stamp>` | this is what we will build |
 | approve the plan | `plan_approved: <stamp>` | this is how — no code before this |
-| live check, when owed | `live_checked: <stamp>` | I read the live-check result, did the owner-only steps, and approve it (a fresh agent ran the steps and recorded the evidence; `review.md` → `## Live check` links its page); no merge before this (`REVIEW-POLICY.md` → "Live checks") |
+| live check, when owed | `live_checked: <stamp>` | I read the live-check result, did the owner-only steps, and approve it (a fresh agent ran the steps and recorded the evidence; `review.md` → `## Live check` links its page); no merge before this, and an approval older than the reviewed commit doesn't count, so a later round that owes a live check needs a new one (`REVIEW-POLICY.md` → "Live checks") |
 | approve the change | `review.md` verdict + the merge commit | you read the report (at the Reviewed tier, its `## Read before approving`; the diff only when the header says `diff-read: needed`) and take responsibility |
 
 The other two gates stay outside `intents/`: authorising a release, and

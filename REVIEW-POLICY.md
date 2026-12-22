@@ -194,8 +194,12 @@ records evidence, and **approved by you** before the merge.
   the date empty and send the change back to rework (or open a fix intent if
   the defect is out of scope).
 - **Enforced.** `npm run check:intent` fails while the current review says
-  `owed` and `live_checked:` holds no date. A live check does not
-  change the verdict.
+  `owed` and `live_checked:` holds no date, or one older than the report's
+  `reviewed-commit` (the commit's time: to the minute in UTC, by UTC day for a
+  day-only date; the same minute or day counts). An older approval doesn't
+  count, so a later round that owes a live check needs a new one; `npm run
+  deliver`, the queue, the inbox and the drain read it the same way. A live
+  check does not change the verdict.
 
 ## Merging
 
