@@ -184,3 +184,10 @@ this line is the implementer's to edit. -->
 ### Phase 4: text (2026-12-22)
 - Commits: "§12: the policy says an approval older than the reviewed commit doesn't count".
 - Shipped: `REVIEW-POLICY.md` "Enforced" and the gates row in `intents/README.md`.
+
+### Phase 5: mutants and the end checks (2026-12-22 to 2026-12-23)
+- Commits: "§12: tests for the mutants that survived ..." and the in-review commit.
+- 25 mutants, one per new behavioural line: 22 killed. Three are equivalent: the empty-rev
+  guard in `commitTime` (git refuses it anyway, also null), `-1` (the first line is still
+  `rev`'s) and the queue's recorded-only guard (saves a git read; the flag is the same).
+- Tests: `npm run verify` green, `npm run check:intent` PASS.
