@@ -1,0 +1,200 @@
+<!-- generated-by: compliance-check-agent/build-plan@0.5.0 -->
+# §1 plan — Stack and skeleton
+
+Intent: [intent.md](intent.md) · Spec: [spec.md](spec.md)
+
+Approved before any code exists. If the plan turns out wrong mid-execution,
+stop, fix the plan, and re-approve — don't push through.
+
+## Decisions
+
+What you decide: nothing open: approve or say what to change.
+
+### Gaps
+
+None.
+
+### Weak points
+
+- **Shipping needs an install on `main`.** `npm run deliver` runs verify in the
+  main checkout after the merge, and that checkout has no `node_modules`. Ship
+  §1 with `SDLC_SHIP_VERIFY="npm run setup:worktree && npm run verify"`. Any
+  later intent that changes dependencies needs the same; `CLAUDE.md` will say so.
+- The migrations have not been tried on a live database: Docker's engine was off
+  when this was written. Versions, lint rules and direct running were tried in a
+  scratch folder (see Verified).
+- A killed test run can leave its throwaway database behind. `db:reset` removes
+  this worktree's leftovers.
+
+### Answers and amendments
+
+None.
+
+## Goal
+
+A fresh clone gets installed dependencies, a migrated Postgres 16 + pgvector
+database and one `npm run verify` that covers product and kit. The stack, layers
+and policy paths are written down, and lint, tests or the kit enforce them.
+
+## Risks
+
+- **Tests that pass whatever the code does.** Constraint tests must assert the
+  Postgres error code and the constraint's name, not merely "it threw". Lint-rule
+  tests assert the rule id.
+- **The kit's own tests use paths that narrowing changes.** They use
+  `src/core/…` as core code, and budget `.py`, `.go` and `server/` files. Move
+  the samples to paths that still mean the same thing; don't delete cases to get
+  to green. Some "no route" cases would pass vacuously on a path that is no
+  longer core.
+- **Deleting the wrong database.** `db:reset` and test clean-up drop only names
+  derived from this worktree, and reset refuses with `DATABASE_URL` set.
+- **Two servers.** Without a fixed Compose project name, each worktree folder
+  would start its own container on the same port.
+- **False readiness.** The Postgres image briefly runs a socket-only server while
+  it initialises, so the health check must use TCP (`pg_isready -h 127.0.0.1`).
+- **Windows:** `npm` is `npm.cmd` and needs a shell; git checks files out with
+  CRLF; drive-letter case varies between shells.
+
+## Verified against the codebase
+
+Re-read on `main` at `9369cf2`.
+
+- `scripts/intent-check-lib.mjs:182` — `CORE_CODE = [/^src\//]` (S6)
+- `scripts/intent-check-lib.mjs:190` — `isSource` excludes every `.md` (S6)
+- `scripts/intent-check-lib.test.mjs:31,32,125,151,164,244,423,424` — samples
+  under `src/core/` (S6)
+- `scripts/size-budget-lib.mjs:30,33` — `BUDGETED`, `BUDGET_EXCLUDE` (S6)
+- `scripts/size-budget-lib.test.mjs:24` — budgets `server/`, `tools/`, `app/`,
+  `.py` and `.go` samples (S6)
+- `scripts/spawn-intent.mjs:89` — spawn runs `npm run setup:worktree` if defined (S1)
+- `scripts/deliver.mjs:218` — `SDLC_SHIP_VERIFY || 'npm run verify'`, with a shell (S7)
+- `package.json` — `verify` is `npm run test:kit`; no dependency (S1, S5)
+- Placeholder wording: `CLAUDE.md:12,33,171,179`, `OVERVIEW.md:19` and its
+  "Next", `README.md:8`, `REVIEW-POLICY.md:31,40,55,95`, `sdlc.md:201`,
+  `intents/README.md:33,60`, `docs/architecture.md:15-28`,
+  `docs/sdlc-grid.md:21,31,37`, `package.json:6`, `scripts/spawn-intent.mjs:8`,
+  `scripts/intent-check-lib.mjs:173`, `scripts/size-budget-lib.mjs:24`,
+  `.claude/agents/compliance-check-agent-live-checker.md:36` (S7)
+- Tried in a scratch folder with the versions in S1: install, `tsc`, running a
+  `.ts` file with plain `node`, and `ESLint.lintText` reporting an un-awaited
+  promise, a forbidden import, a dynamic import and an over-long file (S1, S4)
+- Docker Hub lists the tag `pgvector/pgvector:0.8.7-pg16` (S2)
+
+## Where this goes
+
+- **Modules touched:** `scripts/intent-check-lib.mjs`,
+  `scripts/size-budget-lib.mjs` and their tests; a comment in
+  `scripts/spawn-intent.mjs`; `package.json`, `.gitignore`; the documents in S7.
+- **New modules:**
+  - `src/domain/vocabulary.ts`: the allowed verdicts, routings, review decisions,
+    eval-case sources and edge triples.
+  - `src/db/config.ts`: turns the environment and the worktree path into a
+    connection, including the database name.
+  - `src/db/admin.ts`: creates and drops databases, and checks that one is reachable.
+  - `src/db/migrate.ts`: applies the SQL files in `src/db/migrations/`.
+  - `src/db/testing.ts`: the Vitest global setup that makes and drops the
+    throwaway database.
+  - `src/cli/db.ts`: the `up`, `down`, `migrate` and `reset` commands.
+  - `scripts/verify-lib.mjs`, `scripts/verify.mjs`: run the checks side by side
+    and report each one. They use Node only, like the rest of the kit.
+- **Why there:** principles 1 to 3. The lists are domain knowledge. The database
+  name is infrastructure, so it stays beside the connection.
+- **Budget lines:** none.
+
+## Subtasks
+
+0. **Re-read.** On the branch's base, re-read every entry under "Verified against
+   the codebase". Note a moved line in `## Progress`; a changed meaning stops
+   (`spec or plan amendment needed`).
+1. **Toolchain** (B1, B7, B10). Exact versions, with a lockfile:
+   - `pg` 8.23.1: the Postgres driver; DBOS uses it too.
+   - `node-pg-migrate` 9.0.1: ordered, locked migrations from SQL files.
+   - dev: `typescript` 6.0.3 (the newest that `typescript-eslint` supports),
+     `eslint` 10.17.0 and `typescript-eslint` 8.77.0 (lint, un-awaited promises),
+     `vitest` 5.1.2 (tests), `@types/node` 22.x and `@types/pg` 8.23.1 (types).
+
+   Add `tsconfig.json` (strict, `noEmit`, `erasableSyntaxOnly`,
+   `allowImportingTsExtensions`, `verbatimModuleSyntax`), the scripts
+   `setup:worktree` (`npm ci`), `typecheck`, `lint` (`--max-warnings 0`) and
+   `test`, `engines.node` `>=22.18`, and `.env*` in `.gitignore`. Vitest covers
+   `src/**/*.test.ts` only.
+2. **Server and configuration** (B2, B3). `compose.yaml`: fixed project name
+   `compliance-check-agent`, the image above, a named volume, a TCP health check,
+   port `127.0.0.1:${CCA_DB_PORT:-5433}:5432`, a development password.
+   `config.ts`: the name is `cca_<folder slug>_<short hash of the full path>`,
+   with the path lower-cased on Windows, at most 63 characters even with the test
+   suffix. `up` runs `docker compose up -d --wait`; when Docker isn't running it
+   says so and exits non-zero. `down` keeps the volume.
+3. **Vocabulary, migrations, database tests** (B4, B5, B6, B9, B12).
+   - Each migration runs in its own transaction, under the tool's lock.
+   - `0001` enables `vector`. The next one creates the ten tables with generated
+     number ids and named constraints, following the spec's Interpretations.
+     `section.tsv` is generated with the `english` configuration and has a GIN
+     index. The embedding column is absent, with a comment pointing to step 3.
+   - Edge triples allowed: device `applies_to` requirement, finding `checks`
+     requirement, finding `cites` section.
+   - The throwaway database is `<name>_test_<random>`, migrated once per run and
+     dropped at the end. Tests isolate themselves with a rolled-back transaction.
+   - `reset` drops this worktree's database and its `_test_` leftovers, then
+     migrates. It refuses with `DATABASE_URL` set.
+   - An unreachable server fails the whole test run and names `npm run db:up`.
+4. **Lint boundaries** (B7, B11). In `eslint.config.js`: `src/domain/` imports
+   only `./` siblings and `zod`, with no dynamic import and no `process` or
+   `fetch`; I/O folders don't import `workflow`, `cli` or `review`; `workflow`
+   doesn't import `cli` or `review`; `max-lines` 500 outside tests;
+   `no-floating-promises`. Domain test files may import Vitest.
+5. **One verify** (B8). `verify` runs `typecheck`, `lint`, `test` and `test:kit`
+   at the same time, buffers each one's output, prints it when that check ends
+   and finishes with one line per check. `test:kit` alone is unchanged.
+6. **Kit rules** (B13). Narrow `CORE_CODE` and `BUDGETED` to the spec's lists.
+   Make files under `prompts/` count as source whatever their extension. Update
+   the kit's samples (see Risks) and run `npm run size:baseline`.
+7. **Records** (B14). Write `CLAUDE.md` → "Commands" and "Architecture",
+   `docs/architecture.md` principles 1, 2 and 8, the paths in `REVIEW-POLICY.md`,
+   and `README.md`'s set-up section. Remove the placeholder wording listed under
+   Verified, `OVERVIEW.md` excepted: the implementer may not edit it, so the
+   coordinator does that in its own commit before the review. Note the
+   `SDLC_SHIP_VERIFY` point in `CLAUDE.md`.
+
+## Tests
+
+| Test | Proves | Fails when |
+| --- | --- | --- |
+| `src/db/config.test.ts` | AC3; overrides by `DATABASE_URL` and `CCA_DB_PORT` | the hash, the truncation or an override is dropped |
+| `src/db/migrate.test.ts` | AC2: schema created; the second run applies nothing; a bad second file leaves the first applied and nothing of its own | per-file transactions are lost |
+| `src/db/schema.test.ts` | AC5, AC6, AC10: a valid row per table; each rejection by error code and constraint name; vector distance; text search; lists equal to `vocabulary.ts` | a constraint is removed or a list drifts |
+| `src/db/admin.test.ts` | B9, AC9: the message names `npm run db:up`; a Vitest child process with a closed port exits non-zero | an unreachable database becomes a skip |
+| `src/cli/db.test.ts` | AC4: reset refuses with `DATABASE_URL`, and nothing is dropped; the message when Docker is off (faked) | the guard is removed |
+| `src/lint-rules.test.ts` | AC7: each rule reports its bad sample by rule id, and a good sample is clean | a rule is loosened |
+| `scripts/verify-lib.test.mjs` | AC8: stand-in commands; one failure leaves three reported, exit non-zero | the run stops early or hides a failure |
+| `scripts/intent-check-lib.test.mjs` | AC11: a `prompts/x.md` change before approval fails; each core path counts as core; an ordinary `.md` is still not code | a path is dropped |
+| `scripts/size-budget-lib.test.mjs` | B13: `src/` and `evals/` TypeScript and `scripts/` `.mjs` are budgeted; tests aren't | the pattern is wrong |
+
+## Validation
+
+- `npm run verify` green
+- `npm run check:intent` PASS (or ROUTE with a reason recorded in review.md)
+- AC13: a search for `§1` outside `intents/1-*`, `docs/brief.md` and tests finds
+  no sentence that leaves a decision to §1
+- Live check: owed (rule 1, as §1 itself defines it, and rule 3: a real server)
+  1. In a fresh clone, run `setup:worktree`, `db:up`, `db:migrate`, `verify`: all
+     exit 0; a second `db:migrate` applies nothing. `agent`
+  2. In a clone without `node_modules`, `npm run test:kit` passes. `agent`
+  3. `docker port` shows the database on 127.0.0.1 only. `agent`
+  4. With `DATABASE_URL` pointing at a closed port, `verify` exits non-zero, names
+     `npm run db:up` and still reports the other three checks. `agent`
+  5. With Docker Desktop stopped, `db:up` says so. `owner only — machine state
+     outside the repo`
+
+## Assumptions I made
+
+- `CCA_DB_PORT` is the name of the port setting.
+- `.env` files are ignored by git but not loaded; nothing needs one yet.
+- `max-lines` leaves tests out, as the kit's size budget does.
+- The kit's `.mjs` scripts stay outside ESLint and the typecheck, as today.
+
+## Progress
+
+<!-- The implementer appends here, one entry per phase: date, commits, what
+shipped, test counts, anything that diverged from the plan. Nothing above
+this line is the implementer's to edit. -->
