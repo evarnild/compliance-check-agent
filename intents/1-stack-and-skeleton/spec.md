@@ -12,29 +12,29 @@ points at them and records the decisions that have no other home.
 
 ## Decisions
 
-What you decide: answer Q1-Q5 (or say all recommended), then `spec_accepted`.
+What you decide: nothing open; Q1-Q5 are answered below.
 
 ### Open questions
 
 **Q1. When is the embedding model, and so the vector column's size, fixed?** (B6)
 a) in step 3, whose migration adds the column and its index · b) now, by naming a model here
-Recommend a: retrieval evals run first in step 3, so the choice can rest on numbers; §1 still proves that pgvector works.
+Recommend a: retrieval evals run first in step 3, so the choice can rest on numbers; §1 still proves that pgvector works. → taken: a
 
 **Q2. Which of the brief's tables land now?** (B5)
 a) all ten, without the embedding column · b) each with the step that first uses it
-Recommend a: the brief already specifies them, and step 2 needs several to load its fixtures. The cost is some later `ALTER` migrations.
+Recommend a: the brief already specifies them, and step 2 needs several to load its fixtures. The cost is some later `ALTER` migrations. → taken: a
 
 **Q3. Does `npm run verify` need the database running?** (B8, B9)
 a) yes; without it, verify fails and says how to start it · b) no; database tests move to a second command
-Recommend a: `CLAUDE.md` says "Keep it **one** command", and a skipped test must not look like a pass. The cost is that every verify, even for a docs change, needs Docker running.
+Recommend a: `CLAUDE.md` says "Keep it **one** command", and a skipped test must not look like a pass. The cost is that every verify, even for a docs change, needs Docker running. → taken: a
 
 **Q4. Which tools are added beyond the brief's stack?** (B4, B7, B10)
 a) `pg` with plain SQL, `node-pg-migrate`, ESLint + `typescript-eslint`, on TypeScript 6.0 · b) the same database tools, with Biome on TypeScript 7.1 · c) Drizzle for queries and migrations, with a)'s linter
-Recommend a: hybrid search needs hand-written SQL anyway, and DBOS already uses `pg`. `typescript-eslint` catches un-awaited promises, a real risk in workflow code, but supports TypeScript only below 6.1, so this holds back from the current 7.1.
+Recommend a: hybrid search needs hand-written SQL anyway, and DBOS already uses `pg`. `typescript-eslint` catches un-awaited promises, a real risk in workflow code, but supports TypeScript only below 6.1, so this holds back from the current 7.1. → taken: a
 
 **Q5. Where does the pure logic live?** (B11)
 a) a new `src/domain/` folder · b) spread over the brief's folders (`graph/`, `validate/`, `agent/`), marked file by file
-Recommend a: one folder can be guarded by one lint rule. The brief's other folders stay, for code that does I/O.
+Recommend a: one folder can be guarded by one lint rule. The brief's other folders stay, for code that does I/O. → taken: a
 
 ### Weak points
 
@@ -49,7 +49,7 @@ Recommend a: one folder can be guarded by one lint rule. The brief's other folde
 
 ### Answers and amendments
 
-None.
+- 2026-12-22T12:43Z eric@laptop-ddhcbne9: "yes, all recommended, record spec_accepted for §1" — Q1 a, Q2 a, Q3 a, Q4 a, Q5 a
 
 ## Sources that apply
 
