@@ -272,3 +272,5 @@ tests. Subtask 6 (blind labels) is the coordinator's and is not done.
 
 Not changed, as the plan does not list it: `intents/README.md:61-62` names only
 `prompts/` as code whatever its extension.
+
+Correction to the subtask 4 entry: the three test paths held 164 tests, not 165.
