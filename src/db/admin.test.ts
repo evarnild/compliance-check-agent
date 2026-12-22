@@ -29,6 +29,8 @@ describe('creating and dropping', () => {
     const name = testDatabaseName(worktreeDatabase);
     try {
       await ensureDatabase(withDatabase(server, name));
+      // Looked at before createDatabase is called, which would hide a loss.
+      expect(await listDatabases(server, name)).toEqual([name]);
       await ensureDatabase(withDatabase(server, name));
       await createDatabase(server, name);
       expect(await listDatabases(server, name)).toEqual([name]);

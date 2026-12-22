@@ -16,7 +16,8 @@ Each principle says how it is checked:
 
 1. **The core stays pure.** `src/domain/` holds the domain logic. It imports
    only its own files and `zod`: no framework, database, model SDK or Node
-   module, no dynamic import, and no `process` or `fetch`. Its tests may also
+   module, no dynamic import, and no `process` or `fetch`, also through
+   `global` or `globalThis`. Its tests may also
    import Vitest. *Enforced* by `eslint.config.js`;
    `src/lint-rules.test.ts` proves each rule fires.
 2. **Dependencies point one way.** Entry points (`src/cli/`, later
@@ -24,7 +25,9 @@ Each principle says how it is checked:
    `src/ingest/`, `graph/`, `retrieve/`, `agent/`, `validate/`, `report/`) →
    `src/domain/`, never back up; skipping a layer downwards is allowed. Every
    folder under `src/` other than `domain/`, `workflow/`, `cli/` and `review/`
-   is an I/O folder. *Enforced* the same way as principle 1.
+   is an I/O folder. Outside `src/domain/`, `import()` takes a plain string, so
+   that the rule can read it. The layer rules cover `.js`, `.mjs` and `.cjs`
+   files as well as TypeScript. *Enforced* the same way as principle 1.
 
 ## Where logic lives
 

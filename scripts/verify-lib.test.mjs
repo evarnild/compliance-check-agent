@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { EventEmitter } from 'node:events';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -47,6 +48,27 @@ describe('runChecks', () => {
     expect(output).toContain('FAIL ghost\nPASS after\n');
   });
 
+  it('fails a check that was killed, and so has no exit code', async () => {
+    // Faked: what a kill looks like differs between the platforms' shells.
+    const killed = () => {
+      const child = Object.assign(new EventEmitter(), { stdout: new EventEmitter(), stderr: new EventEmitter() });
+      setImmediate(() => child.emit('close', null, 'SIGKILL'));
+      return child;
+    };
+    let output = '';
+    const code = await runChecks([{ name: 'killed', command: 'anything' }], { cwd: dir, spawn: killed, write: (text) => (output += text) });
+    expect(code).toBe(1);
+    expect(output).toContain('FAIL killed\n');
+  });
+
+  it('fails a check that could not be spawned', async () => {
+    let output = '';
+    const cwd = join(dir, 'no-such-folder');
+    const code = await runChecks([passing('unstarted')], { cwd, write: (text) => (output += text) });
+    expect(code).toBe(1);
+    expect(output).toContain('FAIL unstarted\n');
+  });
+
   it('runs the checks at the same time', async () => {
     // The first waits for a file only the second writes: run in turn, it gives up.
     const waits = standIn(
@@ -74,6 +96,39 @@ describe('npm run verify', () => {
     expect(scripts.verify).toBe('node scripts/verify.mjs');
     expect(CHECKS).toEqual(['typecheck', 'lint', 'test', 'test:kit'].map((name) => ({ name, command: `npm run ${name}` })));
     for (const { name } of CHECKS) expect(typeof scripts[name]).toBe('string');
+  });
+
+  /** Runs a copy of verify.mjs on four stand-in scripts, `failing` of which fails. */
+  function verifyCopy(failing) {
+    const root = mkdtempSync(join(dir, 'root-'));
+    mkdirSync(join(root, 'scripts'));
+    for (const file of ['verify.mjs', 'verify-lib.mjs']) copyFileSync(new URL(file, import.meta.url), join(root, 'scripts', file));
+    const standIns = Object.fromEntries(CHECKS.map(({ name }) => [name, `node -e "process.exit(${name === failing ? 1 : 0})"`]));
+    writeFileSync(join(root, 'package.json'), JSON.stringify({ scripts: standIns }));
+    // From elsewhere: the runner finds its root from its own path.
+    return spawnSync(process.execPath, [join(root, 'scripts', 'verify.mjs')], { cwd: dir, encoding: 'utf8' });
+  }
+
+  it('exits 0 when every check passes', () => {
+    const r = verifyCopy(null);
+    expect(r.status).toBe(0);
+    expect(r.stdout).toContain('PASS typecheck\nPASS lint\nPASS test\nPASS test:kit\n');
+  });
+
+  it('exits 1 when a check fails', () => {
+    const r = verifyCopy('lint');
+    expect(r.stdout).toContain('FAIL lint\n');
+    expect(r.status).toBe(1);
+  });
+
+  // F7: each of these could be removed with every check still green.
+  it('fails lint on any warning', () => {
+    expect(scripts.lint).toBe('eslint --max-warnings 0 .');
+  });
+
+  it('typechecks in strict mode', () => {
+    const { compilerOptions } = JSON.parse(readFileSync(new URL('../tsconfig.json', import.meta.url), 'utf8'));
+    expect(compilerOptions.strict).toBe(true);
   });
 
   it('keeps the kit tests runnable alone, on Node', () => {

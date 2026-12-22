@@ -127,6 +127,11 @@ describe('compose.yaml agrees with the defaults', () => {
     expect(compose).toContain(`POSTGRES_PASSWORD: ${url.password}`);
   });
 
+  it('keeps the data in a named volume, so that down loses nothing', () => {
+    expect(compose).toMatch(/\r?\n {4}volumes:\r?\n {6}- pgdata:\/var\/lib\/postgresql\/data\r?\n/);
+    expect(compose).toMatch(/\r?\nvolumes:\r?\n {2}pgdata:/);
+  });
+
   it('names one project for every worktree, and checks health over TCP', () => {
     // \r?: git may check the file out with CRLF.
     expect(compose).toMatch(/^name: compliance-check-agent\r?$/m);

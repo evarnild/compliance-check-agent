@@ -2,7 +2,9 @@
 import { Client, DatabaseError, escapeIdentifier } from 'pg';
 import { withDatabase } from './config.ts';
 
-const CONNECT_TIMEOUT_MS = 5000;
+// Long, because a busy shared server answers slowly (5 s failed while parallel
+// worktrees ran verify). A server that is down refuses at once, whatever this is.
+const CONNECT_TIMEOUT_MS = 60_000;
 const NO_SUCH_DATABASE = '3D000';
 // Another process created it first: the catalog reports either code.
 const ALREADY_THERE = ['42P04', '23505'];

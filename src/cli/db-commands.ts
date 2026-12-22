@@ -24,19 +24,37 @@ export interface DbDeps {
   root: string;
   log: (line: string) => void;
   error: (line: string) => void;
-  docker: (args: readonly string[]) => DockerResult;
+  docker: (args: readonly string[], env: NodeJS.ProcessEnv) => DockerResult;
   database: DatabaseOps;
 }
 
 const USAGE = 'usage: node src/cli/db.ts up|down|migrate|reset';
 
+// Each of these would point compose at another project or file than this
+// repository's, or is set below.
+const COMPOSE_OVERRIDES = ['COMPOSE_FILE', 'COMPOSE_PROJECT_NAME', 'COMPOSE_ENV_FILES', 'COMPOSE_DISABLE_ENV_FILE'];
+
+/** The environment docker runs with. */
+export function dockerEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  // Windows matches variable names whatever their case.
+  const kept = Object.entries(env).filter(([name]) => !COMPOSE_OVERRIDES.includes(name.toUpperCase()));
+  // Compose would otherwise read a `.env` in the project folder, which can set
+  // the same variables again, or a port the client doesn't use.
+  return { ...Object.fromEntries(kept), COMPOSE_DISABLE_ENV_FILE: '1' };
+}
+
+function docker(deps: DbDeps, args: string[]): DockerResult {
+  return deps.docker(args, dockerEnv(deps.env));
+}
+
 function compose(deps: DbDeps, args: string[]): number {
-  return deps.docker(['compose', '-f', 'compose.yaml', ...args]).status ?? 1;
+  // A killed run has no status, and is a failure.
+  return docker(deps, ['compose', '-f', 'compose.yaml', ...args]).status ?? 1;
 }
 
 /** Why the Docker engine can't be used, or null when it answers. */
 function dockerProblem(deps: DbDeps): string | null {
-  const info = deps.docker(['info', '--format', '{{.ServerVersion}}']);
+  const info = docker(deps, ['info', '--format', '{{.ServerVersion}}']);
   if (info.missing) return 'docker was not found. Install Docker Desktop, then run `npm run db:up` again.';
   // Some Docker versions exit 0 with the engine down, and print no version.
   if (info.status !== 0 || !info.stdout.trim()) return "Docker isn't running. Start Docker Desktop, then run `npm run db:up` again.";

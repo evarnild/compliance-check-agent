@@ -119,6 +119,8 @@ describe('the database rejects', () => {
     ['a judge score that is not a number', 'finding', { judge_score: 'NaN' }, 'finding_judge_score_range'],
     ['a negative section offset', 'section', { start_offset: -1 }, 'section_offsets_range'],
     ['an empty section range', 'section', { start_offset: 5, end_offset: 5 }, 'section_offsets_range'],
+    ['a section range that ends before it starts', 'section', { start_offset: 5, end_offset: 3 }, 'section_offsets_range'],
+    ['a citation range that ends before it starts', 'citation', { start_offset: 8, end_offset: 3 }, 'citation_offsets_range'],
     ['a negative citation offset', 'citation', { start_offset: -1 }, 'citation_offsets_range'],
     ['an empty citation range', 'citation', { start_offset: 8, end_offset: 8 }, 'citation_offsets_range'],
   ])('%s', async (_name, table, change, constraint) => {
@@ -167,6 +169,48 @@ describe('eval_case.expected_section_ids', () => {
     await valid();
     await client.query('DELETE FROM citation');
     expect(await rejection(client.query('DELETE FROM section'))).toEqual(rejected);
+  });
+
+  it('keeps its id from being changed', async () => {
+    await valid();
+    await client.query('DELETE FROM citation');
+    expect(await rejection(client.query('UPDATE section SET id = DEFAULT'))).toEqual(rejected);
+  });
+
+  it('keeps the table from being truncated, also by a cascade', async () => {
+    await valid();
+    await client.query('SAVEPOINT before');
+    expect(await rejection(client.query('TRUNCATE section CASCADE'))).toEqual(rejected);
+    await client.query('ROLLBACK TO before');
+    expect(await rejection(client.query('TRUNCATE document CASCADE'))).toEqual(rejected);
+  });
+
+  /** A valid set of rows in which no eval case names a section any more. */
+  async function unreferenced() {
+    await valid();
+    await client.query('DELETE FROM citation');
+    await client.query("UPDATE eval_case SET expected_section_ids = '{}'");
+  }
+
+  const sectionIds = async () => (await client.query<{ id: string }>('SELECT id FROM section')).rows.map((r) => r.id);
+
+  it('lets an unreferenced section be deleted', async () => {
+    await unreferenced();
+    expect((await client.query('DELETE FROM section')).rowCount).toBe(1);
+    expect(await sectionIds()).toEqual([]);
+  });
+
+  it('lets an unreferenced section take a new id', async () => {
+    await unreferenced();
+    const before = await sectionIds();
+    expect((await client.query('UPDATE section SET id = DEFAULT')).rowCount).toBe(1);
+    expect(await sectionIds()).not.toEqual(before);
+  });
+
+  it('lets the table be truncated when no eval case names a section', async () => {
+    await unreferenced();
+    await client.query('TRUNCATE section CASCADE');
+    expect(await sectionIds()).toEqual([]);
   });
 });
 

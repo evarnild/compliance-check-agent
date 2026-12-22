@@ -1,12 +1,12 @@
 // The runner behind `npm run verify`: every check runs, side by side, and each
 // one's result is named. Node only, like the rest of the kit.
-import { spawn } from 'node:child_process';
+import { spawn as spawnProcess } from 'node:child_process';
 
 // Side by side is safe: none of the four writes to the worktree, the product
 // tests make their own database and the kit's tests work in temp folders.
 export const CHECKS = ['typecheck', 'lint', 'test', 'test:kit'].map((name) => ({ name, command: `npm run ${name}` }));
 
-function runCheck({ name, command }, cwd) {
+function runCheck({ name, command }, cwd, spawn) {
   return new Promise((resolve) => {
     const chunks = [];
     const done = (passed) => resolve({ name, passed, output: Buffer.concat(chunks).toString('utf8') });
@@ -27,10 +27,10 @@ function runCheck({ name, command }, cwd) {
 const verdict = (result) => (result.passed ? 'PASS' : 'FAIL');
 
 /** Returns the exit code: 0 only when every check passed. */
-export async function runChecks(checks, { cwd, write }) {
+export async function runChecks(checks, { cwd, write, spawn = spawnProcess }) {
   const results = await Promise.all(
     checks.map(async (check) => {
-      const result = await runCheck(check, cwd);
+      const result = await runCheck(check, cwd, spawn);
       const output = result.output.endsWith('\n') || !result.output ? result.output : `${result.output}\n`;
       write(`\n== ${result.name}: ${verdict(result)} ==\n${output}`);
       return result;

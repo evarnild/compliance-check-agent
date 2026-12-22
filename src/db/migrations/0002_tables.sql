@@ -128,8 +128,13 @@ CREATE TABLE eval_case (
 );
 
 -- The brief keeps the expected sections in an array, which can't carry a foreign
--- key. These two triggers do what one would: no missing section can be named,
--- and a named section can't be deleted.
+-- key. These triggers stand in for one: no missing section can be named, and a
+-- named section can't be deleted, given a new id or truncated away.
+--
+-- One limit remains. Under REPEATABLE READ or SERIALIZABLE, a delete or id
+-- change whose snapshot is older than a concurrently committed eval case does
+-- not see that case, and leaves it naming a missing section. A real foreign key
+-- would not. READ COMMITTED, the default, has no such gap.
 CREATE FUNCTION eval_case_expected_sections_exist() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE
   wanted bigint;
@@ -156,9 +161,29 @@ BEGIN
     RAISE EXCEPTION 'section % is expected by an eval case', OLD.id
       USING ERRCODE = 'foreign_key_violation', CONSTRAINT = 'eval_case_expected_section_ids_fk';
   END IF;
-  RETURN OLD;
+  -- A BEFORE trigger's return value is the row that goes on: OLD lets a delete
+  -- happen, and an update has to hand back NEW to keep its change.
+  IF TG_OP = 'DELETE' THEN
+    RETURN OLD;
+  END IF;
+  RETURN NEW;
 END $$;
 
 CREATE TRIGGER section_not_expected_by_eval_case
-  BEFORE DELETE ON section
+  BEFORE DELETE OR UPDATE OF id ON section
   FOR EACH ROW EXECUTE FUNCTION section_not_expected_by_eval_case();
+
+-- TRUNCATE fires no row trigger. It is refused while any eval case names any
+-- section, also when it arrives by a cascade from document or device.
+CREATE FUNCTION section_truncate_keeps_expected() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM eval_case WHERE cardinality(expected_section_ids) > 0) THEN
+    RAISE EXCEPTION 'sections are expected by eval cases'
+      USING ERRCODE = 'foreign_key_violation', CONSTRAINT = 'eval_case_expected_section_ids_fk';
+  END IF;
+  RETURN NULL;
+END $$;
+
+CREATE TRIGGER section_truncate_keeps_expected
+  BEFORE TRUNCATE ON section
+  FOR EACH STATEMENT EXECUTE FUNCTION section_truncate_keeps_expected();

@@ -1,6 +1,9 @@
+import { spawnSync } from 'node:child_process';
+import { createServer, type AddressInfo } from 'node:net';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { databaseName } from '../db/config.ts';
-import { runDbCommand, type DbDeps, type DockerResult } from './db-commands.ts';
+import { databaseName, worktreeRoot } from '../db/config.ts';
+import { dockerEnv, runDbCommand, type DbDeps, type DockerResult } from './db-commands.ts';
 
 const ROOT = 'C:\\src\\project';
 const OWN = databaseName(ROOT);
@@ -8,6 +11,7 @@ const OWN = databaseName(ROOT);
 function fakes(docker: (args: readonly string[]) => DockerResult, env: NodeJS.ProcessEnv = {}, existing: string[] = []) {
   const out: string[] = [];
   const calls: string[][] = [];
+  const envs: NodeJS.ProcessEnv[] = [];
   const ops: string[] = [];
   const deps: DbDeps = {
     env,
@@ -24,12 +28,13 @@ function fakes(docker: (args: readonly string[]) => DockerResult, env: NodeJS.Pr
     },
     log: (line) => out.push(line),
     error: (line) => out.push(line),
-    docker: (args) => {
+    docker: (args, dockerRunEnv) => {
+      envs.push(dockerRunEnv);
       calls.push([...args]);
       return docker(args);
     },
   };
-  return { deps, calls, ops, text: () => out.join('\n') };
+  return { deps, calls, envs, ops, text: () => out.join('\n') };
 }
 
 const ok: DockerResult = { status: 0, stdout: '29.0.0\n', missing: false };
@@ -60,6 +65,22 @@ describe('db up and down', () => {
   it('passes on a failing compose run', async () => {
     const f = fakes((args) => (args[0] === 'info' ? ok : { status: 17, stdout: '', missing: false }));
     expect(await runDbCommand(['up'], f.deps)).toBe(17);
+  });
+
+  it.each(['up', 'down'])('fails when a killed compose run leaves no exit code (%s)', async (command) => {
+    const f = fakes((args) => (args[0] === 'info' ? ok : { status: null, stdout: '', missing: false }));
+    expect(await runDbCommand([command], f.deps)).not.toBe(0);
+  });
+
+  it.each(['up', 'down'])('runs docker %s with an environment that cannot redirect compose', async (command) => {
+    const f = fakes(() => ok, { COMPOSE_PROJECT_NAME: 'other-project', COMPOSE_FILE: 'other.yaml' });
+    expect(await runDbCommand([command], f.deps)).toBe(0);
+    for (const env of f.envs) {
+      expect(env).not.toHaveProperty('COMPOSE_PROJECT_NAME');
+      expect(env).not.toHaveProperty('COMPOSE_FILE');
+      expect(env.COMPOSE_DISABLE_ENV_FILE).toBe('1');
+    }
+    expect(f.envs.length).toBeGreaterThan(0);
   });
 
   it('stops the server without removing the volume', async () => {
@@ -115,5 +136,40 @@ describe('db reset', () => {
     const f = fakes(() => ok, {}, [OWN, ...mine, ...others]);
     expect(await runDbCommand(['reset'], f.deps)).toBe(0);
     expect(f.ops).toEqual(['reachable', ...mine.map((name) => `drop ${name}`), `drop ${OWN}`, `ensure ${OWN}`, `migrate ${OWN}`]);
+  });
+});
+
+describe('the environment docker runs with', () => {
+  const given = {
+    PATH: '/bin',
+    CCA_DB_PORT: '6000',
+    COMPOSE_FILE: 'other.yaml',
+    COMPOSE_PROJECT_NAME: 'other-project',
+    COMPOSE_ENV_FILES: 'other.env',
+    COMPOSE_DISABLE_ENV_FILE: '0',
+  };
+
+  it('drops what would point compose elsewhere and turns .env reading off', () => {
+    expect(dockerEnv(given)).toEqual({ PATH: '/bin', CCA_DB_PORT: '6000', COMPOSE_DISABLE_ENV_FILE: '1' });
+    expect(given.COMPOSE_PROJECT_NAME).toBe('other-project');
+  });
+
+  it('matches the names whatever their case, as Windows does', () => {
+    expect(dockerEnv({ Compose_Project_Name: 'other-project' })).toEqual({ COMPOSE_DISABLE_ENV_FILE: '1' });
+  });
+});
+
+describe('the db entry point', () => {
+  it('exits non-zero when the command fails', async () => {
+    // A port the system just handed out, closed again: nothing listens on it.
+    const probe = createServer();
+    await new Promise<void>((done) => probe.listen(0, '127.0.0.1', done));
+    const { port } = probe.address() as AddressInfo;
+    await new Promise((done) => probe.close(done));
+    const env = { ...process.env, DATABASE_URL: `postgres://cca:x@127.0.0.1:${port}/x` };
+    const entry = path.join(worktreeRoot, 'src/cli/db.ts');
+    const run = spawnSync(process.execPath, [entry, 'migrate'], { env, encoding: 'utf8' });
+    expect(run.stderr).toContain('npm run db:up');
+    expect(run.status).toBe(1);
   });
 });
