@@ -603,3 +603,30 @@ Coordinator:
 - Not re-run by the coordinator: the other 13 killed mutants, options a and b, and F3.
 
 State left behind: all mutations and trial fixes were in my own scratch clones and restored by copy; those clones are clean. In the worktree HEAD is still `aa31f83` and `git status --short` is empty. I dropped the 12 databases I created, and the server's list is the same as before. No container or volume was stopped or changed, and nothing was committed or pushed.
+
+## KonMari check
+
+Outcome: **kept**. One tidy-up, `e892970`: the test code that finds a port nothing listens on was written twice, and is now one `closedPort` in `src/db/testing.ts`. No product line changed. The record is `konmari.md` (`badde09`).
+
+- **Coordinator, re-run** at `badde09`: `npm run verify` exit 0 in 129 s, four PASS, 190 product and 712 kit tests, 0 lint warnings. The counts equal round 4's.
+- **Coordinator, re-run**: `npm run check:intent` reports only the expected error (live check owed and not recorded).
+- **Coordinator, re-run**, in a clone, running `admin.test.ts`, `testing.test.ts` and `db.test.ts`: `assertReachable` removed from the setup (T1), `return drop;` removed (T2), `await drop();` in the catch removed (T3), `process.exitCode =` removed in `src/cli/db.ts` (E2). All four killed, each by the test that killed it before. This report's own killed mutants target no file the tidy-up changed.
+- No size ceiling applies: `scripts/size-baseline.json` is empty and unchanged.
+- Taken on trust: the KonMari agent's own runs of A3, A4 and M8 (killed).
+- **Reviewer's read** of the two commits (reading only): keep. Within reach, no assertion or test case changed, the two copies computed the same thing, nothing added to dependencies or suppressions, and no product module imports `testing.ts`. Three LOW notes, none acted on:
+  - `db.test.ts` held inline code, not a moved symbol, so the edit rests on the "fold duplicates into one" rule and not on the narrower one for test files;
+  - the header of `src/db/testing.ts` still describes only the global setup;
+  - `konmari.md` is loose in places: `insert` and `insertChanged` don't build quite the same SQL (`insert` adds `RETURNING *`).
+
+The hunk of `src/cli/db.test.ts:162-175` quoted under "Read before approving" (round 1 F1) now reads as follows. The assertions are the same:
+```diff
++describe('the db entry point', () => {
++  it('exits non-zero when the command fails', async () => {
++    const env = { ...process.env, DATABASE_URL: `postgres://cca:x@127.0.0.1:${await closedPort()}/x` };
++    const entry = path.join(worktreeRoot, 'src/cli/db.ts');
++    const run = spawnSync(process.execPath, [entry, 'migrate'], { env, encoding: 'utf8' });
++    expect(run.stderr).toContain('npm run db:up');
++    expect(run.status).toBe(1);
++  });
++});
+```
