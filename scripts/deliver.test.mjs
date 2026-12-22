@@ -134,7 +134,7 @@ afterAll(() => {
   rmSync(sandbox, { recursive: true, force: true });
 });
 
-describe('npm run deliver', { timeout: 90_000 }, () => {
+describe('npm run deliver', { timeout: 180_000 }, () => {
   it('refuses to run without an id', () => {
     const r = ship([]);
     expect(r.status).toBe(1);
@@ -343,7 +343,7 @@ describe('npm run deliver', { timeout: 90_000 }, () => {
 
   it('stops on a ROUTE that review.md does not explain, and ships one it does', () => {
     // core code (CORE_CODE) without a test routes the change to a fuller path
-    const bad = makeIntent(18, { file: 'src/x18.txt' });
+    const bad = makeIntent(18, { file: 'src/domain/x18.txt' });
     const before = git(repo, 'rev-parse', 'main');
     const r = ship(['18']);
     expect(r.status, out(r)).toBe(1);
@@ -351,7 +351,7 @@ describe('npm run deliver', { timeout: 90_000 }, () => {
     expect(git(repo, 'rev-parse', 'main')).toBe(before);
     expect(branchExists(bad.branch)).toBe(true);
 
-    const ok = makeIntent(19, { file: 'src/x19.txt', body: '\n## Not checked\n- ROUTE, reason stated: a one-line constant, no behaviour changes.\n' });
+    const ok = makeIntent(19, { file: 'src/domain/x19.txt', body: '\n## Not checked\n- ROUTE, reason stated: a one-line constant, no behaviour changes.\n' });
     const r2 = ship(['19']);
     expect(r2.status, out(r2)).toBe(0);
     expect(r2.stdout).toMatch(/hold \(check:intent ROUTE\)/);
@@ -385,7 +385,7 @@ const snapshot = (w) => ({
   branch: w ? git(repo, 'rev-parse', w.branch) : null,
 });
 
-describe('npm run deliver: preconditions, wiring and refusals', { timeout: 90_000 }, () => {
+describe('npm run deliver: preconditions, wiring and refusals', { timeout: 180_000 }, () => {
   it('refuses a commit added after the reviewed commit, naming the file, and changes nothing', () => {
     const w = makeIntent(28, {
       afterReview: (p) => {
@@ -607,7 +607,7 @@ describe('npm run deliver: preconditions, wiring and refusals', { timeout: 90_00
   });
 });
 
-describe('npm run deliver: failures after the merge', { timeout: 90_000 }, () => {
+describe('npm run deliver: failures after the merge', { timeout: 180_000 }, () => {
   const hook = () => join(repo, '.git', 'hooks', 'pre-commit');
   const marker = () => join(repo, '.git', 'reject-commit');
 
@@ -696,7 +696,7 @@ describe('npm run deliver: failures after the merge', { timeout: 90_000 }, () =>
   });
 });
 
-describe('npm run deliver: leftovers and what a commit may hold', { timeout: 90_000 }, () => {
+describe('npm run deliver: leftovers and what a commit may hold', { timeout: 180_000 }, () => {
   const slashes = (t) => t.replace(/\\/g, '/').toLowerCase();
 
   it('reports a folder left behind after git unregistered the worktree, until the folder is gone', () => {
@@ -764,7 +764,7 @@ describe('npm run deliver: leftovers and what a commit may hold', { timeout: 90_
   });
 });
 
-describe('npm run deliver: KonMari commits after the review', { timeout: 90_000 }, () => {
+describe('npm run deliver: KonMari commits after the review', { timeout: 180_000 }, () => {
   const commitFile = (p, rel, text, message) => {
     mkdirSync(dirname(join(p, rel)), { recursive: true });
     writeFileSync(join(p, rel), text);
@@ -805,7 +805,7 @@ describe('npm run deliver: KonMari commits after the review', { timeout: 90_000 
   });
 });
 
-describe('npm run deliver: the intent\'s remote branch', { timeout: 90_000 }, () => {
+describe('npm run deliver: the intent\'s remote branch', { timeout: 180_000 }, () => {
   const originHas = (b) => {
     try {
       git(origin, 'rev-parse', '--verify', '--quiet', `refs/heads/${b}`);

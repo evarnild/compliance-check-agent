@@ -21,7 +21,7 @@ describe('countLines', () => {
 });
 
 describe('isBudgeted', () => {
-  each(['src/engine/combat.ts', 'server/saveApi.ts', 'scripts/deliver.mjs', 'tools/orchestrator/orchestrator.mjs', 'src/x.js', 'src/pkg/agent.py', 'app/main.go'])(
+  each(['src/engine/combat.ts', 'src/review/page.tsx', 'src/x.mts', 'evals/harness.ts', 'scripts/deliver.mjs', 'scripts/test-support/two-clones.mjs'])(
     'budgets %s',
     (p) => expect(isBudgeted(p)).toBe(true),
   );
@@ -30,13 +30,18 @@ describe('isBudgeted', () => {
     ['an mjs test', 'scripts/deliver.test.mjs'],
     ['e2e', 'e2e/smoke.ts'],
     ['a spec file', 'src/x.spec.ts'],
-    ['a pytest file', 'src/pkg/test_agent.py'],
-    ['a go test', 'app/main_test.go'],
-    ['a tests folder', 'src/tests/helpers.py'],
+    ['a tests folder', 'src/tests/helpers.ts'],
+    ['a __tests__ folder', 'evals/__tests__/helpers.ts'],
     ['generated code', 'src/generated/api.ts'],
     ['docs', 'docs/x.ts'],
     ['a non-code file', 'src/x.json'],
     ['the baseline itself', 'scripts/size-baseline.json'],
+    ['TypeScript outside src/ and evals/', 'server/saveApi.ts'],
+    ['a tool folder the stack does not have', 'tools/orchestrator/orchestrator.mjs'],
+    ['plain JavaScript under src/', 'src/x.js'],
+    ['TypeScript under scripts/', 'scripts/x.ts'],
+    ['a Python file', 'src/pkg/agent.py'],
+    ['a Go file', 'app/main.go'],
   ])('does not budget %s', (_n, p) => expect(isBudgeted(p)).toBe(false));
   it('accepts Windows separators', () => expect(isBudgeted('src\\engine\\combat.ts')).toBe(true));
 });

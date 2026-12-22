@@ -28,7 +28,7 @@ decide how much the agents do, not whether you read code at merge. A Reviewed
 change gets more from the agents instead of a read from you: the report
 quotes every risky hunk under `## Read before approving`, and a second,
 fresh reader checks each one. The paths that ask for Reviewed (this file,
-the kit's enforcement, the skills, whatever §1 adds) are the ones where a mistake costs
+the kit's enforcement, the skills, the product paths named below) are the ones where a mistake costs
 most, so they get that extra care, not a lighter one. The one exception is a
 report whose header says `diff-read: needed — <reason>`: see "What `escalate`
 means" at the end of "The report".
@@ -37,7 +37,7 @@ means" at the end of "The report".
 | --- | --- | --- | --- |
 | **Automated** | `npm run verify` and `npm run check:intent` are green, then merge | nothing beyond merging | `intents/**` artefacts only; `docs/**`; `README.md` wording |
 | **Attested** | `/review` runs every pass and writes `review.md` | read the report, not the diff; if you agree with its scope, merge | `src/**` not listed below, tests-only changes, `scripts/**` not listed below, build config |
-| **Reviewed** | the same report, plus `## Read before approving`: every risky hunk quoted, each with a second reading by a fresh reviewer | read the report, including `## Read before approving`, then merge; no diff read unless the header says `diff-read: needed` | this file; the kit's enforcement (`scripts/intent-check-lib.mjs`, `scripts/check-intent.mjs`, and the merge preconditions in `scripts/deliver-lib.mjs`, `scripts/deliver.mjs`, and the one push an agent may make, `scripts/push-branch-lib.mjs`, `scripts/push-branch.mjs`); `maintainers.yml`; lint guardrails once they exist (a config change that loosens a rule, a raised or removed warning cap, a new disable comment in `src/`); `.claude/agents/**`, `.codex/agents/**`, `.claude/skills/**`; `.claude/settings.json` and the hook script it runs, `scripts/session-event.mjs` (they run in every session); **and, by meaning until §1 names the paths:** model prompts and agent instructions the product ships, anything that sends text to a user or an external system without a human in between, credential handling, and storage or logging of users' personal data |
+| **Reviewed** | the same report, plus `## Read before approving`: every risky hunk quoted, each with a second reading by a fresh reviewer | read the report, including `## Read before approving`, then merge; no diff read unless the header says `diff-read: needed` | this file; the kit's enforcement (`scripts/intent-check-lib.mjs`, `scripts/check-intent.mjs`, and the merge preconditions in `scripts/deliver-lib.mjs`, `scripts/deliver.mjs`, and the one push an agent may make, `scripts/push-branch-lib.mjs`, `scripts/push-branch.mjs`); `maintainers.yml`; lint guardrails (`eslint.config.js`; a config change that loosens a rule, a raised or removed warning cap, a new disable comment in `src/`); `.claude/agents/**`, `.codex/agents/**`, `.claude/skills/**`; `.claude/settings.json` and the hook script it runs, `scripts/session-event.mjs` (they run in every session); model prompts the product ships (`prompts/`); the model calls and the expert's page, which send text on without a human in between (`src/agent/`, `src/review/`); the file that reads credentials (`src/db/config.ts`); **and, by meaning, wherever it is:** model prompts and agent instructions the product ships, anything else that sends text to a user or an external system without a human in between, other credential handling, and storage or logging of users' personal data |
 
 **Approving means:** "I read the report and the hunks it quotes, I accept its
 scope — including the Not-checked list — and I take responsibility for this
@@ -52,8 +52,8 @@ something is not a defence.
 
 If `npm run verify` stops running the tests, or a module loses its tests,
 the Attested tier is suspended for those paths until the tests are back.
-**Until §1 adds the product's test suite, only the kit itself (`scripts/`)
-meets this**, so any `src/` change before then is reviewed as Reviewed.
+`npm run verify` runs the product's tests (`src/`) and the kit's (`scripts/`);
+its database tests need `npm run db:up` and are never skipped.
 
 ### Against rubber-stamping
 
@@ -92,9 +92,8 @@ records evidence, and **approved by you** before the merge.
 
 - **When one is owed.** `/review` sets `live-check: owed` when any of these
   holds:
-  1. the diff touches a runtime path listed here. §1 adds the product's
-     entry points, UI and integration adapters; until then this rule names
-     nothing;
+  1. the diff touches a runtime path: `src/cli/`, `src/workflow/`,
+     `src/review/` or `compose.yaml`;
   2. the diff touches `.claude/settings.json` (its hooks run in every
      session);
   3. a "Not checked" item is runtime behaviour that only a live run can
@@ -270,7 +269,7 @@ Each pass reports `pass`, `findings`, or `not run` with the reason.
    artefacts and test comments can be reproduced.
 7. **Documentation.** `README.md` documents new behaviour, and `CLAUDE.md`
    still describes the architecture accurately.
-8. **Guardrails and hygiene.** Lint passes (once there is lint) and the
+8. **Guardrails and hygiene.** Lint passes and the
    warning cap did not rise. No new dependency arrives without a line in the
    intent's `plan.md` saying why. No secret, token or user data is
    committed, including in fixtures and logs. No user- or model-supplied

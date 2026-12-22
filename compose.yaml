@@ -1,0 +1,26 @@
+# One PostgreSQL 16 + pgvector server for every worktree; each worktree has its
+# own database on it (src/db/config.ts). The fixed project name is what stops a
+# second worktree folder from starting a second container on the same port.
+name: compliance-check-agent
+
+services:
+  db:
+    image: pgvector/pgvector:0.8.7-pg16
+    environment:
+      POSTGRES_USER: cca
+      # Development default, not a secret: the port is bound to this machine only.
+      POSTGRES_PASSWORD: cca-dev-only
+      POSTGRES_DB: postgres
+    ports:
+      - "127.0.0.1:${CCA_DB_PORT:-5433}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      # Over TCP: while the image initialises it runs a server on the socket only.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "cca", "-d", "postgres"]
+      interval: 1s
+      timeout: 3s
+      retries: 60
+
+volumes:
+  pgdata:

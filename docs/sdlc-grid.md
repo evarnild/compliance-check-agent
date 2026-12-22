@@ -18,7 +18,7 @@ example.
 | **Intent** | L1 (kit only) | `intents/`, templates, types and the `/intent` skill exist. No intent has been written yet | L2: §1 drafted by `/intent` and accepted through its gate |
 | **Design** | L0 | No spec yet; the `/spec` skill exists | L1: §1's `spec.md`, accepted at its gate (L2 when `/spec` produced it) |
 | **Build** | L1 (kit only) | `CLAUDE.md`; plans are approved before code (enforced by `check:intent`); versioned implementer agent (Claude + Codex); `/build-plan`, `/spawn` + `/sessions` (worktree per intent, session hooks), `/auto` | L2: hooks that block unsafe actions (push, `git checkout` in the main checkout) |
-| **Test** | L0 for product, L1 for kit | `npm run verify` runs the kit's 254 tests; there is no product suite | L1: §1 adds the product's tests to `verify`, plus a dependency and secret check |
+| **Test** | L0 for product, L1 for kit | `npm run verify` runs the kit's 254 tests; there is no product suite | L1: a product suite in `verify`, plus a dependency and secret check |
 | **Deploy** | L1 (policy only) | Written `REVIEW-POLICY.md` with tiers; `/review` and the reviewer agent; `/deliver` checks the merge preconditions as tested code | L2: every merge goes through `/review` with a stamped `review.md` |
 | **Maintain** | L0 | Nothing runs, so there is nothing to observe | L1: findings written as fix intents once the agent handles real conversations |
 
@@ -28,14 +28,14 @@ stay manual gates at every level.
 **Declared choices** (the scan can't see these, so keep them on refresh):
 - Merges are local. The review report is a committed `review.md`, not a PR
   comment.
-- The kit is stack-agnostic until §1 (intended stack TypeScript (strict) on Node.js 22, PostgreSQL 16 + pgvector, DBOS Transact, Vercel AI SDK + zod, Vitest, OpenTelemetry, confirmed by §1). Its scripts need only Node.
+- The stack is TypeScript (strict) on Node.js 22, PostgreSQL 16 + pgvector, DBOS Transact, Vercel AI SDK + zod, Vitest and OpenTelemetry (decided in §1). The kit's scripts need only Node.
 
 ## The two we move — Q4 2026
 
 1. **Intent → L2 (climb).** Run `/intent --feature` for §1 (stack and
    skeleton) and take it through every gate.
-2. **Test → L1 (climb).** §1 makes `npm run verify` run the product's build,
-   lint and tests. Until then, nothing in `src/` can be attested.
+2. **Test → L1 (climb).** `npm run verify` runs the product's typecheck, lint
+   and tests (§1). The dependency and secret check is still open.
 
 ## Measures
 

@@ -198,3 +198,105 @@ Re-read on `main` at `9369cf2`.
 <!-- The implementer appends here, one entry per phase: date, commits, what
 shipped, test counts, anything that diverged from the plan. Nothing above
 this line is the implementer's to edit. -->
+
+### 2026-12-22 — subtask 0, re-read
+No commit. Every "Verified against the codebase" line matched; `main` differed
+from `9369cf2` only in the plan and the gate.
+
+### 2026-12-22 — subtask 1, toolchain (efd23f0)
+The listed packages at the listed versions, `@types/node` 22.20.8. `tsconfig`,
+Vitest config, scripts, `engines`, `.env*` ignored. No tests yet.
+
+### 2026-12-22 — subtask 2, server and configuration (2c01fbe)
+`compose.yaml`, `src/db/config.ts`, `db:up` / `db:down`. Product tests: 32.
+Divergence: the logic of `src/cli/db.ts` is in `src/cli/db-commands.ts`, so
+that tests can import it without running the command. `up` passes
+`-f compose.yaml` and drops `COMPOSE_FILE` / `COMPOSE_PROJECT_NAME`.
+
+### 2026-12-22 — subtask 3, vocabulary, migrations, database tests (273bb7c)
+Ten tables, `db:migrate` / `db:reset`, the throwaway database. Product tests: 96.
+Divergences: `eval_case.expected_section_ids` is an array, which can't carry a
+foreign key, so two triggers reject a missing section and the deletion of an
+expected one (B5). `edge` has a composite primary key and no id, as the brief
+lists none.
+
+### 2026-12-22 — subtask 4, lint boundaries (c5d6caf)
+Layer rules, `max-lines`, `no-floating-promises`, each with a breaking sample.
+Product tests: 129. Additions: `typescript-eslint`'s recommended set; in
+`src/domain/`, `globalThis` and `import('…')` types are refused too.
+
+### 2026-12-22 — subtask 5, one verify (873bb58)
+`scripts/verify.mjs` and `verify-lib.mjs`, 8 kit tests. Divergence: Vitest's
+test and hook timeouts are 30 s, because creating a database took more than the
+default 5 s while the other checks ran. One verify takes about 2 minutes here.
+
+### 2026-12-22 — subtask 6, kit rules (5c7a45e)
+`CORE_CODE`, `BUDGETED`, prompts as source; the baseline stays `{}`. Kit
+tests: 705. Divergences: two "core code" samples in `scripts/deliver.test.mjs`
+(not listed under Risks' files) moved to `src/domain/`; lint globs cover
+`.tsx`, `.mts` and `.cts` as the budget does (product tests: 131); the Python
+and Go exclusions left `BUDGET_EXCLUDE` with their languages.
+
+### 2026-12-22 — subtask 7, records (de40023, b226742)
+The documents in S7. Product tests: 132; kit tests: 705. The Reviewed tier
+keeps a shorter "by meaning" clause beside the named paths, so that naming them
+loosens nothing. `b226742` fixes a leak found on re-reading: a malformed
+`DATABASE_URL` would have been printed, password included.
+Run by hand in a fresh clone (not the official live check): steps 1 to 4
+behaved as written; step 5 is the owner's. Left for the coordinator:
+`OVERVIEW.md` still says the stack is to be confirmed by §1 (AC13).
+These entries were written together at the end, not after each phase.
+
+### 2026-12-22 — rework after review round 1 (e75e60d)
+- F1: tests for the exit codes of `verify` and `db:*`; `runChecks` takes its
+  `spawn`, so that a killed check can be faked.
+- F2: the database is listed right after the first `ensureDatabase`.
+- F3: `0002_tables.sql` edited in place (unmerged), then `db:reset`. The section
+  trigger also fires on `UPDATE OF id`; a `BEFORE TRUNCATE` trigger was added.
+  The comment names the limit that remains (REPEATABLE READ and SERIALIZABLE).
+  New `src/db/triggers.test.ts` for the concurrent delete.
+- F4: Vitest timeouts 180 s, connect timeout 60 s. A closed port still fails at
+  once. Three simultaneous verifies were not repeated here.
+- F5: `dockerEnv` in `db-commands.ts` drops the four `COMPOSE_*` variables,
+  whatever their case, and sets `COMPOSE_DISABLE_ENV_FILE=1`.
+- F6: a non-literal `import()` is refused outside `src/domain/`, `global` is
+  restricted, the layer globs cover `js`, `mjs` and `cjs`.
+  `docs/architecture.md` says so.
+- F7: `--max-warnings 0` and `strict` are asserted.
+- F8: reversed ranges, the setup's two clean-ups (`src/db/testing.test.ts`) and
+  the `pgdata` mount are tested.
+
+The 21 survivors listed in `review.md` were each applied again, and a test fails
+for every one. Product tests: 175; kit tests: 711. Divergences: none from the
+plan's scope. `max-lines` stays on TypeScript only, and ESLint does not read
+`.jsx` files.
+
+### 2026-12-22 — rework after review round 2
+- F1: the six `npm run deliver` suite limits and the `npm run queue` one are
+  180 s. No assertion changed. Three simultaneous verifies were not repeated.
+- F2: `schema.test.ts` edits the heading of a named section. Kills SN2
+  ("lets the other columns … be edited").
+- F3: the comment in `0002` names "a delete, id change or truncate"; `db:reset`
+  run for this worktree.
+- F4: the killed-check test uses a command that would pass. Kills VN1
+  ("fails a check that was killed …").
+- F7: "model prompts and" is back in the by-meaning list of `REVIEW-POLICY.md`.
+- F8: `allowOnly: false`; by hand, a temporary `it.only` gave exit 1. One
+  assertion in `verify-lib.test.mjs` holds the setting.
+- F10: `resolveDbConfig` accepts only `postgres:` and `postgresql:`. The three
+  refusal cases failed before the change. Removing the condition fails them;
+  removing `postgres:` or `postgresql:` fails "accepts a … URL". `CLAUDE.md`
+  and `README.md` name the form.
+Product tests: 181; kit tests: 712. No divergence from the plan.
+
+### 2026-12-22 — rework after review round 3
+- F1 (decided a): `DATABASE_URL` must begin `postgres://` or `postgresql://`,
+  in any case, and have no unencoded `@` in its path; otherwise the same fixed
+  error. The five new refusal cases failed before the change. Mutants: without
+  the slashes, "refuses postgres:/h/db" fails; without the `@` rule, the
+  `postgres:///…` and `postgres://u:12/…` cases; without `postgres` or
+  `postgresql`, the "accepts …" cases for it; case-sensitive, the two
+  upper-case scheme cases.
+- F2: the `.only` comment and `allowOnly` moved above the checkpoint note.
+  Removing `allowOnly` fails "fails the product tests on a stray .only".
+Product tests: 190; kit tests: 712. No divergence from the plan.
