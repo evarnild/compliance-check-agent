@@ -21,7 +21,7 @@ delivered:               # written by `npm run deliver`: YYYY-MM-DDTHH:MMZ <hand
 konmari:                 # empty, or `skip` (the owner's words in a comment): skips the KonMari tidy-up step. NOT a gate
 auto_authorized: 2026-12-22T16:59Z by-agent eric@laptop-ddhcbne9    # eric@laptop-ddhcbne9: "/auto 1, refuse URLs without postgres://, with both additions"
 auto_round: 3
-auto_stopped: out of rounds, open findings below
+auto_stopped:
 follows_up:              # fix only: id of the intent whose change caused this defect, if known
 links:
 # Hard prerequisites only: "cannot be built correctly until that intent is

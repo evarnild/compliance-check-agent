@@ -3,11 +3,11 @@
 
 **What changed.** The repository gets its product skeleton (PostgreSQL 16 + pgvector, migrations for ten tables, one database per worktree, lint-enforced layers, one `verify`, the kit rules and policy paths), and this rework makes `DATABASE_URL` refuse every mistyped form round 3 found.
 
-**Verdict.** rework — 1 finding needs rework, 1 of them your decision.
+**Verdict.** escalate — no finding needs rework; Reviewed tier: read `## Read before approving`, then approve.
 
-**You.** Choose a, b, c or d for F1 (for example "§1 F1: d"). Everything else is ready. With d nothing in the code changes, so no further round is needed.
+**You.** Nothing yet: the tidy-up and the live check come next. Then read `## Read before approving` and the live-check page, do the owner-only step, and say "record live_checked for §1".
 
-verdict: rework
+verdict: escalate
 tier: reviewed
 reviewed-commit: aa31f831e9cbf4d1fd4fa7334f6711d9217f6521
 round: 4
@@ -30,7 +30,8 @@ Round 3's F1 is fixed for every case it listed, and its F2 is fixed. The escape 
 | `name%40y` | exit 1, `database "name%40y" does not exist` | the same error, and an empty database `name@y` is left on the server |
 
 A name with `@` therefore worked before this rework and now cannot be used at all. The new test "accepts an @ written %40 in the database name" passes because it checks only the parsing, never a connection. `%23` (`#`) fails the same way; that is older than this rework. No password is shown and no data is lost, and such names are rare.
-Needs decision:
+Decided d (eric@laptop-ddhcbne9: "yes, leave the gap and go on with the tidy-up"): a known gap in §1. The fix (b) and the missing `jdbc:` test are on §3's list, in its intent. Until then the comment at `src/db/config.ts:75-79` is wrong about `%40`.
+The options were:
 a) make `%40` work: hand the driver the URL with a bare `@` in the name, after the check · b) refuse a name the driver would read differently (`%40`, `%23` and similar) with the same fixed error, and correct the comment · c) keep the behaviour and only correct the comment and the test's claim · d) (added by the coordinator) accept it as a known gap: change nothing now, and put b on §3's list, which works on the database code anyway
 The reviewer recommends b: it is one more condition, leaves no stray database, and covers `#` too; nobody has asked for such names.
 Recommend d (coordinator): b is the right fix, but any code change now costs another review round, and this only affects a database name with `@` or `#`, fails with a clear error and loses nothing.
