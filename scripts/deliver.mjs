@@ -25,10 +25,10 @@ import { fileURLToPath } from 'node:url';
 import { evidenceFolders } from './deliver-evidence.mjs';
 import { hasOrigin } from './branch-copy-io.mjs';
 import { cleanup, errText, gitOk, leftoverFolder, remoteDryNote, remoteStartProblem, Stop, worktreeRowOf } from './deliver-cleanup.mjs';
-import { parseGate, parseMetadata, parseReviewHeader } from './intent-check-lib.mjs';
+import { isApprovalStale, parseGate, parseMetadata, parseReviewHeader } from './intent-check-lib.mjs';
 import { whoami } from './maintainers-io.mjs';
 import { stampNow } from './maintainers-lib.mjs';
-import { appendEvent, findIntentDir, git, mainCheckout, readIntentMetadataFromBranch } from './session-io.mjs';
+import { appendEvent, findIntentDir, git, mainCheckout, owedSince, readIntentMetadataFromBranch } from './session-io.mjs';
 import { branchFor, pathKey } from './session-lib.mjs';
 import {
   checkPreconditions,
@@ -114,6 +114,12 @@ function checkStart(root, loc, dryRun) {
   if (behind) throw new Stop('start', behind);
 }
 
+/** Whether `live_checked:` holds an approval that covers what the branch's review asks one for. */
+function coversReview(root, loc) {
+  const gate = parseGate(loc.metadata.live_checked);
+  return gate.state === 'recorded' && !isApprovalStale(gate, owedSince(root, readReview(root, loc.branch, loc.dir).header));
+}
+
 function readState(root, id, loc, opts) {
   const merged = !loc.branchExists || gitOk(root, 'merge-base', '--is-ancestor', loc.branch, 'main');
   const wt = loc.branchExists ? worktreeRowOf(root, loc.branch) : undefined;
@@ -133,7 +139,7 @@ function readState(root, id, loc, opts) {
     wt,
     state: {
       liveCheckRequested: opts.liveChecked !== null,
-      liveCheckRecorded: parseGate(loc.metadata.live_checked).state === 'recorded',
+      liveCheckRecorded: coversReview(root, loc),
       merged,
       bookkept,
       // Not "pushed" before the bookkeeping commit: main will still move.
