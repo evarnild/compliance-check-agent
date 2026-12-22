@@ -15,13 +15,13 @@ review_tier:             # empty = REVIEW-POLICY.md's path table decides; set on
 intent_accepted: 2026-12-22T12:33Z by-agent eric@laptop-ddhcbne9
 spec_accepted: 2026-12-22T12:43Z by-agent eric@laptop-ddhcbne9    # eric@laptop-ddhcbne9: "yes, all recommended, record spec_accepted for §1"
 plan_approved: 2026-12-22T12:45Z by-agent eric@laptop-ddhcbne9    # auto: eric@laptop-ddhcbne9 "/auto 1" (auto_authorized 2026-12-22T12:36Z by-agent eric@laptop-ddhcbne9)
-live_checked:            # only when review.md says live-check: owed — the day you approved the live-check result (review.md -> ## Live check links its page)
+live_checked: 2026-12-22T21:55Z by-agent eric@laptop-ddhcbne9    # eric@laptop-ddhcbne9: "live checked" (https://claude.ai/artifact/Vcn5ahppNFYZuzZ5iL7dXM)
 merged:                  # merge commit hash
 delivered:               # written by `npm run deliver`: YYYY-MM-DDTHH:MMZ <handle>@<computer> of the person who asked
 konmari:                 # empty, or `skip` (the owner's words in a comment): skips the KonMari tidy-up step. NOT a gate
 auto_authorized: 2026-12-22T16:59Z by-agent eric@laptop-ddhcbne9    # eric@laptop-ddhcbne9: "/auto 1, refuse URLs without postgres://, with both additions"
 auto_round: 3
-auto_stopped: live check owed
+auto_stopped: ready for /deliver
 follows_up:              # fix only: id of the intent whose change caused this defect, if known
 links:
 # Hard prerequisites only: "cannot be built correctly until that intent is
