@@ -172,3 +172,11 @@ this line is the implementer's to edit. -->
 - Shipped: `liveCheckRecorded` is true only for an approval that isn't stale.
 - Tests: two new cases (ids 62, 63); line 583's test got a current date as data, assertions
   unchanged. deliver.test.mjs 42 pass.
+
+### Phase 3: queue, inbox, drain (2026-12-22)
+- Commits: "§12: the queue, inbox and drain ignore an old approval".
+- Shipped: the queue entry's `reviewedAt` (from the speaking copy's review.md, only for a
+  recorded approval of an unfinished intent that owes a live check) and `live_checked`
+  false for a stale approval. `drain-lib.mjs` and `inbox-lib.mjs` unchanged.
+- Tests: 3 cases in queue.test.mjs, 1 in queue-lib.test.mjs, 1 in inbox-io.test.mjs
+  (inbox and `canMove` together); they and the related files pass.
