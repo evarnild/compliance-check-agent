@@ -20,7 +20,7 @@ merged:                  # merge commit hash
 delivered:               # written by `npm run deliver`: YYYY-MM-DDTHH:MMZ <handle>@<computer> of the person who asked
 konmari:                 # empty, or `skip` (the owner's words in a comment): skips the KonMari tidy-up step. NOT a gate
 auto_authorized: 2026-12-22T12:36Z by-agent eric@laptop-ddhcbne9    # eric@laptop-ddhcbne9: "/auto 1"
-auto_round:              # /auto only: the review round a stopped run is in, 1 to 3
+auto_round: 1
 auto_stopped:
 follows_up:              # fix only: id of the intent whose change caused this defect, if known
 links:
