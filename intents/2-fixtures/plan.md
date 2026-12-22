@@ -197,3 +197,19 @@ Bounds are tested at both sides: 59/60 and 200/201 words, 3/4 and 8/9 sections,
 <!-- The implementer appends here, one entry per phase: date, commits, what
 shipped, test counts, anything that diverged from the plan. Nothing above
 this line is the implementer's to edit. -->
+
+### 2026-12-22 — subtask 0, re-read on the merged base (7f5d846)
+
+Every "Verified against the codebase" entry holds; none changed in meaning.
+
+- `vocabulary.ts`, `eslint.config.js:35-45`, `src/db/config.ts:7`, `tsconfig.json`,
+  `intent-check-lib.mjs:191-192`, `REVIEW-POLICY.md:40` (row still on that line,
+  text extended by §1's rework), `package.json` without `zod`: as written.
+- `0002_tables.sql`: only a comment changed since 85bcc6d (the truncate limit).
+- `vitest.config.ts:6` still sets `src/**/*.test.ts`; `allowOnly: false` was
+  added below it.
+- `intent-check-lib.test.mjs`: the product path rules block starts at line 570 and
+  now ends past 594 (at about line 598).
+- `src/db/config.ts` `resolveDbConfig` was tightened; `worktreeRoot` is untouched.
+
+Commits: this entry. Tests: none yet.
