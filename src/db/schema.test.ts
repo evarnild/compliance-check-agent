@@ -171,6 +171,11 @@ describe('eval_case.expected_section_ids', () => {
     expect(await rejection(client.query('DELETE FROM section'))).toEqual(rejected);
   });
 
+  it('lets the other columns of a section an eval case names be edited', async () => {
+    await valid();
+    expect((await client.query("UPDATE section SET heading = 'new'")).rowCount).toBe(1);
+  });
+
   it('keeps its id from being changed', async () => {
     await valid();
     await client.query('DELETE FROM citation');

@@ -131,9 +131,9 @@ CREATE TABLE eval_case (
 -- key. These triggers stand in for one: no missing section can be named, and a
 -- named section can't be deleted, given a new id or truncated away.
 --
--- One limit remains. Under REPEATABLE READ or SERIALIZABLE, a delete or id
--- change whose snapshot is older than a concurrently committed eval case does
--- not see that case, and leaves it naming a missing section. A real foreign key
+-- One limit remains. Under REPEATABLE READ or SERIALIZABLE, a delete, id change
+-- or truncate whose snapshot is older than a concurrently committed eval case
+-- does not see that case, and leaves it naming a missing section. A real foreign key
 -- would not. READ COMMITTED, the default, has no such gap.
 CREATE FUNCTION eval_case_expected_sections_exist() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE

@@ -60,7 +60,7 @@ afterAll(() => {
   rmSync(sandbox, { recursive: true, force: true });
 });
 
-describe('npm run queue', { timeout: 60_000 }, () => {
+describe('npm run queue', { timeout: 180_000 }, () => {
   it('reads an unmerged branch for status and main for the rest, and says which', () => {
     const r = queue();
     expect(r.status).toBe(0);

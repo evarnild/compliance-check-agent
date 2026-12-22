@@ -27,7 +27,7 @@ npm run verify           # typecheck, lint, product tests, kit tests
 
 `npm run db:down` stops the server and keeps the data; `npm run db:reset`
 rebuilds this checkout's database from the migrations. `CCA_DB_PORT` changes the
-port and `DATABASE_URL` the whole connection. The password in `compose.yaml` is
+port and `DATABASE_URL` the whole connection (a `postgres://` URL). The password in `compose.yaml` is
 a development default, and the port is reachable from this machine only.
 
 ## Commands

@@ -109,6 +109,31 @@ describe('resolveDbConfig', () => {
     expect(inspect(error)).not.toContain('hunter2');
   });
 
+  // Each parses as a URL, with something else as its scheme: `pg` would ignore
+  // the host, and the "database name" that is printed could hold the password.
+  it.each(['user:FAKEPW@127.0.0.1/db', 'localhost:5432/cca', 'http://someone:FAKEPW@db.example/name'])(
+    'refuses %s, which is not a postgres URL, without showing any of it',
+    (DATABASE_URL) => {
+      let error: unknown;
+      try {
+        resolveDbConfig({ DATABASE_URL }, root, 'win32');
+      } catch (e) {
+        error = e;
+      }
+      // Fixed text, with no cause and no property that could carry the value.
+      expect((error as Error | undefined)?.message).toBe('DATABASE_URL is not a valid URL');
+      expect((error as Error).cause).toBeUndefined();
+      expect(Object.keys(error as Error)).toEqual([]);
+      expect(inspect(error)).not.toContain('FAKEPW');
+      expect(inspect(error)).not.toContain(DATABASE_URL);
+    },
+  );
+
+  it.each(['postgres', 'postgresql'])('accepts a %s: URL', (scheme) => {
+    const DATABASE_URL = `${scheme}://u:p@h:1/other`;
+    expect(resolveDbConfig({ DATABASE_URL }, root, 'win32')).toMatchObject({ url: DATABASE_URL, database: 'other', overridden: true });
+  });
+
   it('rejects a DATABASE_URL that names no database', () => {
     expect(() => resolveDbConfig({ DATABASE_URL: 'postgres://u:p@h:1' }, root, 'win32')).toThrow(/database/);
   });

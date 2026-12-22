@@ -56,7 +56,7 @@ describe('runChecks', () => {
       return child;
     };
     let output = '';
-    const code = await runChecks([{ name: 'killed', command: 'anything' }], { cwd: dir, spawn: killed, write: (text) => (output += text) });
+    const code = await runChecks([passing('killed')], { cwd: dir, spawn: killed, write: (text) => (output += text) });
     expect(code).toBe(1);
     expect(output).toContain('FAIL killed\n');
   });
@@ -129,6 +129,10 @@ describe('npm run verify', () => {
   it('typechecks in strict mode', () => {
     const { compilerOptions } = JSON.parse(readFileSync(new URL('../tsconfig.json', import.meta.url), 'utf8'));
     expect(compilerOptions.strict).toBe(true);
+  });
+
+  it('fails the product tests on a stray .only', () => {
+    expect(readFileSync(new URL('../vitest.config.ts', import.meta.url), 'utf8')).toMatch(/^ {4}allowOnly: false,/m);
   });
 
   it('keeps the kit tests runnable alone, on Node', () => {

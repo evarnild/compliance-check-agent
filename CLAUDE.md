@@ -52,7 +52,7 @@ and Docker.
   name `npm run db:up`. They are never skipped. Keep it one command.
 - **The database.** All worktrees share one server; each has its own database,
   named after its folder (`src/db/config.ts`). `DATABASE_URL` overrides the
-  connection, `CCA_DB_PORT` the port (set it the same in every worktree: the
+  connection (a `postgres://` or `postgresql://` URL), `CCA_DB_PORT` the port (set it the same in every worktree: the
   server is shared). No `.env` file is loaded. Tests run in a throwaway database
   that is dropped afterwards. `db:down` stops the server for every worktree.
 - **Migrations** are plain SQL files in `src/db/migrations/`, forward only, each

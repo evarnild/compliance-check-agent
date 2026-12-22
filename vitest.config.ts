@@ -7,6 +7,8 @@ export default defineConfig({
     // Dropping a database forces a server checkpoint. With parallel worktrees
     // running verify on the shared server, one took 40 s, and 30 s limits failed
     // correct code.
+    // A stray `.only` fails the run instead of quietly skipping the other tests.
+    allowOnly: false,
     testTimeout: 180_000,
     hookTimeout: 180_000,
     // Makes the throwaway database; fails the run when the server is down.

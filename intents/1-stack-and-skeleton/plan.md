@@ -270,3 +270,21 @@ The 21 survivors listed in `review.md` were each applied again, and a test fails
 for every one. Product tests: 175; kit tests: 711. Divergences: none from the
 plan's scope. `max-lines` stays on TypeScript only, and ESLint does not read
 `.jsx` files.
+
+### 2026-12-22 — rework after review round 2
+- F1: the six `npm run deliver` suite limits and the `npm run queue` one are
+  180 s. No assertion changed. Three simultaneous verifies were not repeated.
+- F2: `schema.test.ts` edits the heading of a named section. Kills SN2
+  ("lets the other columns … be edited").
+- F3: the comment in `0002` names "a delete, id change or truncate"; `db:reset`
+  run for this worktree.
+- F4: the killed-check test uses a command that would pass. Kills VN1
+  ("fails a check that was killed …").
+- F7: "model prompts and" is back in the by-meaning list of `REVIEW-POLICY.md`.
+- F8: `allowOnly: false`; by hand, a temporary `it.only` gave exit 1. One
+  assertion in `verify-lib.test.mjs` holds the setting.
+- F10: `resolveDbConfig` accepts only `postgres:` and `postgresql:`. The three
+  refusal cases failed before the change. Removing the condition fails them;
+  removing `postgres:` or `postgresql:` fails "accepts a … URL". `CLAUDE.md`
+  and `README.md` name the form.
+Product tests: 181; kit tests: 712. No divergence from the plan.

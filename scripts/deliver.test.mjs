@@ -134,7 +134,7 @@ afterAll(() => {
   rmSync(sandbox, { recursive: true, force: true });
 });
 
-describe('npm run deliver', { timeout: 90_000 }, () => {
+describe('npm run deliver', { timeout: 180_000 }, () => {
   it('refuses to run without an id', () => {
     const r = ship([]);
     expect(r.status).toBe(1);
@@ -385,7 +385,7 @@ const snapshot = (w) => ({
   branch: w ? git(repo, 'rev-parse', w.branch) : null,
 });
 
-describe('npm run deliver: preconditions, wiring and refusals', { timeout: 90_000 }, () => {
+describe('npm run deliver: preconditions, wiring and refusals', { timeout: 180_000 }, () => {
   it('refuses a commit added after the reviewed commit, naming the file, and changes nothing', () => {
     const w = makeIntent(28, {
       afterReview: (p) => {
@@ -607,7 +607,7 @@ describe('npm run deliver: preconditions, wiring and refusals', { timeout: 90_00
   });
 });
 
-describe('npm run deliver: failures after the merge', { timeout: 90_000 }, () => {
+describe('npm run deliver: failures after the merge', { timeout: 180_000 }, () => {
   const hook = () => join(repo, '.git', 'hooks', 'pre-commit');
   const marker = () => join(repo, '.git', 'reject-commit');
 
@@ -696,7 +696,7 @@ describe('npm run deliver: failures after the merge', { timeout: 90_000 }, () =>
   });
 });
 
-describe('npm run deliver: leftovers and what a commit may hold', { timeout: 90_000 }, () => {
+describe('npm run deliver: leftovers and what a commit may hold', { timeout: 180_000 }, () => {
   const slashes = (t) => t.replace(/\\/g, '/').toLowerCase();
 
   it('reports a folder left behind after git unregistered the worktree, until the folder is gone', () => {
@@ -764,7 +764,7 @@ describe('npm run deliver: leftovers and what a commit may hold', { timeout: 90_
   });
 });
 
-describe('npm run deliver: KonMari commits after the review', { timeout: 90_000 }, () => {
+describe('npm run deliver: KonMari commits after the review', { timeout: 180_000 }, () => {
   const commitFile = (p, rel, text, message) => {
     mkdirSync(dirname(join(p, rel)), { recursive: true });
     writeFileSync(join(p, rel), text);
@@ -805,7 +805,7 @@ describe('npm run deliver: KonMari commits after the review', { timeout: 90_000 
   });
 });
 
-describe('npm run deliver: the intent\'s remote branch', { timeout: 90_000 }, () => {
+describe('npm run deliver: the intent\'s remote branch', { timeout: 180_000 }, () => {
   const originHas = (b) => {
     try {
       git(origin, 'rev-parse', '--verify', '--quiet', `refs/heads/${b}`);

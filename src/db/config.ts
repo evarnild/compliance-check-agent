@@ -71,8 +71,11 @@ export function resolveDbConfig(env: NodeJS.ProcessEnv, worktreePath: string, pl
   if (env.DATABASE_URL) {
     // The value is never echoed: it may hold a password. Node's own error for a
     // bad URL carries the whole input, so it is replaced.
-    if (!URL.canParse(env.DATABASE_URL)) throw new Error('DATABASE_URL is not a valid URL');
-    const database = decodeURIComponent(new URL(env.DATABASE_URL).pathname.slice(1));
+    // Without the scheme check, `user:password@host/db` parses, with `user:` as
+    // the scheme and the password in what would be taken for the database name.
+    const parsed = URL.canParse(env.DATABASE_URL) ? new URL(env.DATABASE_URL) : null;
+    if (parsed?.protocol !== 'postgres:' && parsed?.protocol !== 'postgresql:') throw new Error('DATABASE_URL is not a valid URL');
+    const database = decodeURIComponent(parsed.pathname.slice(1));
     if (!database) throw new Error('DATABASE_URL names no database');
     return { url: env.DATABASE_URL, database, worktreeDatabase, overridden: true };
   }
