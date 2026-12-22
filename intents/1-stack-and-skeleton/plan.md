@@ -198,3 +198,51 @@ Re-read on `main` at `9369cf2`.
 <!-- The implementer appends here, one entry per phase: date, commits, what
 shipped, test counts, anything that diverged from the plan. Nothing above
 this line is the implementer's to edit. -->
+
+### 2026-12-22 — subtask 0, re-read
+No commit. Every "Verified against the codebase" line matched; `main` differed
+from `9369cf2` only in the plan and the gate.
+
+### 2026-12-22 — subtask 1, toolchain (efd23f0)
+The listed packages at the listed versions, `@types/node` 22.20.8. `tsconfig`,
+Vitest config, scripts, `engines`, `.env*` ignored. No tests yet.
+
+### 2026-12-22 — subtask 2, server and configuration (2c01fbe)
+`compose.yaml`, `src/db/config.ts`, `db:up` / `db:down`. Product tests: 32.
+Divergence: the logic of `src/cli/db.ts` is in `src/cli/db-commands.ts`, so
+that tests can import it without running the command. `up` passes
+`-f compose.yaml` and drops `COMPOSE_FILE` / `COMPOSE_PROJECT_NAME`.
+
+### 2026-12-22 — subtask 3, vocabulary, migrations, database tests (273bb7c)
+Ten tables, `db:migrate` / `db:reset`, the throwaway database. Product tests: 96.
+Divergences: `eval_case.expected_section_ids` is an array, which can't carry a
+foreign key, so two triggers reject a missing section and the deletion of an
+expected one (B5). `edge` has a composite primary key and no id, as the brief
+lists none.
+
+### 2026-12-22 — subtask 4, lint boundaries (c5d6caf)
+Layer rules, `max-lines`, `no-floating-promises`, each with a breaking sample.
+Product tests: 129. Additions: `typescript-eslint`'s recommended set; in
+`src/domain/`, `globalThis` and `import('…')` types are refused too.
+
+### 2026-12-22 — subtask 5, one verify (873bb58)
+`scripts/verify.mjs` and `verify-lib.mjs`, 8 kit tests. Divergence: Vitest's
+test and hook timeouts are 30 s, because creating a database took more than the
+default 5 s while the other checks ran. One verify takes about 2 minutes here.
+
+### 2026-12-22 — subtask 6, kit rules (5c7a45e)
+`CORE_CODE`, `BUDGETED`, prompts as source; the baseline stays `{}`. Kit
+tests: 705. Divergences: two "core code" samples in `scripts/deliver.test.mjs`
+(not listed under Risks' files) moved to `src/domain/`; lint globs cover
+`.tsx`, `.mts` and `.cts` as the budget does (product tests: 131); the Python
+and Go exclusions left `BUDGET_EXCLUDE` with their languages.
+
+### 2026-12-22 — subtask 7, records (de40023, b226742)
+The documents in S7. Product tests: 132; kit tests: 705. The Reviewed tier
+keeps a shorter "by meaning" clause beside the named paths, so that naming them
+loosens nothing. `b226742` fixes a leak found on re-reading: a malformed
+`DATABASE_URL` would have been printed, password included.
+Run by hand in a fresh clone (not the official live check): steps 1 to 4
+behaved as written; step 5 is the owner's. Left for the coordinator:
+`OVERVIEW.md` still says the stack is to be confirmed by §1 (AC13).
+These entries were written together at the end, not after each phase.
