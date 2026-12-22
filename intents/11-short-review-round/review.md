@@ -32,21 +32,25 @@ The policy section carries the accepted rule word for word. F1 to F4 are gaps in
 Needs decision:
 a) add: "The tier and `live-check:` are decided again from the whole branch's diff, and every pass that applies to the fix is run on it." · b) a fix that is the first to touch a runtime or Reviewed path gets a full round · c) leave it, and rely on the reviewer noticing
 Recommend a: it costs a look at the list of changed files, and leaves both gates as they are today.
+Decided a (eric@laptop-ddhcbne9: "/auto 11, all recommended").
 
 **F2 · MEDIUM** `REVIEW-POLICY.md:372` — a fix that weakens a test can still get a short round. The 60 lines leave tests out, breakages are tried only for changed behaviour, and earlier results are carried over. If a fix loosens an existing assertion, breakages caught in round 1 may now get through, and nobody re-runs them.
 Needs decision:
 a) add the condition "They remove or loosen no existing test assertion" · b) re-run the earlier breakages that the changed tests caught · c) leave it
 Recommend a: such a fix is rare, and a full round is the right answer to it.
+Decided a (eric@laptop-ddhcbne9: "/auto 11, all recommended").
 
 **F3 · LOW** `REVIEW-POLICY.md:374` — the rule protects the spec and the plan, but not `intent.md`. An adjustment has neither, so its intent is what the change is checked against, and a fix could change it and still get a short round.
 Needs decision:
 a) write "change neither the intent, the spec nor the approved plan" · b) leave it
 Recommend a: one word. It also means §11's own next round is a full one if you choose any change here, because the intent changes with it.
+Decided a (eric@laptop-ddhcbne9: "/auto 11, all recommended").
 
 **F4 · LOW** `REVIEW-POLICY.md:379-380` — "carried over … which is named" doesn't say whether the new report repeats the carried parts or only refers to them. Three readers use only the current `review.md`: you, for `## Read before approving`; `/live-check`, for its steps; and `/konmari` step 3, for the killed breakages.
 Needs decision:
 a) copy `## Read before approving`, the live-check steps, `## Not checked` and the breakages into the new report, marked "carried from r<n>" · b) copy all of those except the breakages, which may be named by round · c) leave it
 Recommend a: it is only copying, and no other file has to change.
+Decided a (eric@laptop-ddhcbne9: "/auto 11, all recommended").
 
 **F5 · LOW** `REVIEW-POLICY.md:39`, `.claude/skills/auto/SKILL.md` step 5, item 4 — two unchanged sentences now contradict the rule. The Attested row says "`/review` runs every pass", and step 5 gives the second reader all the hunks of `## Read before approving`.
 Needs rework: add "(fewer in a short round)" to the first, and "(a short round: only the changed risky hunks)" to the second.
