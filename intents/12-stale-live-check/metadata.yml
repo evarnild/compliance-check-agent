@@ -14,7 +14,7 @@ review_tier: reviewed    # empty = REVIEW-POLICY.md's path table decides; set on
 # `YYYY-MM-DD by-agent` stay valid. Leave empty until passed.
 intent_accepted: 2026-12-22T22:43Z by-agent eric@laptop-ddhcbne9    # eric@laptop-ddhcbne9: "yes, record intent_accepted for §12"
 spec_accepted:           # feature only
-plan_approved:           # feature, fix, refactor
+plan_approved: 2026-12-22T22:44Z by-agent eric@laptop-ddhcbne9    # auto: eric@laptop-ddhcbne9 "/auto 12" (auto_authorized 2026-12-22T22:43Z by-agent eric@laptop-ddhcbne9)
 live_checked:            # only when review.md says live-check: owed — the day you approved the live-check result (review.md -> ## Live check links its page)
 merged:                  # merge commit hash
 delivered:               # written by `npm run deliver`: YYYY-MM-DDTHH:MMZ <handle>@<computer> of the person who asked
