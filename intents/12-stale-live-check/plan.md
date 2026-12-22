@@ -156,3 +156,13 @@ this line is the implementer's to edit. -->
 - Commits: this one.
 - Every entry under "Verified against the codebase" means what the plan says; no line moved
   in a way that matters. No code yet.
+
+### Phase 1: the rule and the check (2026-12-22)
+- Commits: "§12: an approval older than the reviewed commit fails check:intent".
+- Failing test first: `check:intent` passed the old approval (`expected 0 to be 1`).
+- Shipped: `isApprovalStale`, `checkChange`'s `reviewedAt`, the message, `commitTime` and
+  `owedSince` in `session-io.mjs`, and `check-intent.mjs` passing the time.
+- Tests: check-intent.test.mjs 26 pass, intent-check-lib.test.mjs green.
+- Divergence: `owedSince` gives a time only when the header says `live-check: owed`, so every
+  reader asks nothing of an old approval on a `not-needed` review (intent, Constraints).
+  `commitTime` uses `rev-list --timestamp`, which user config cannot change.
