@@ -1,41 +1,37 @@
 <!-- generated-by: compliance-check-agent/review@0.5.0 -->
-# §12 review, round 1 — An old live-check approval no longer covers a later fix
+# §12 review, round 2 — An old live-check approval no longer covers a later fix
 
-**What changed.** An approval in `live_checked:` that is older than the commit the current review covers no longer counts, in `check:intent`, `deliver`, the queue, the inbox and the drain.
+**What changed.** An approval in `live_checked:` that is older than the commit the current review covers no longer counts, in `check:intent`, `deliver`, the queue, the inbox and the drain; since round 1, `sdlc.md` and the drain skill say so too.
 
-**Verdict.** rework — 1 finding needs rework, 0 of them your decision.
+**Verdict.** escalate — no finding needs rework; Reviewed tier: read `## Read before approving`, then approve.
 
-**You.** Nothing to decide: the code is right and proven, and two sentences in other texts need correcting (F1); the auto run sends that to the implementer, then a short round 2.
+**You.** Nothing to decide: the auto run goes on to the KonMari step and the ship dry run; then read `## Read before approving` and type `/deliver 12`.
 
-verdict: rework
+verdict: escalate
 tier: reviewed
-reviewed-commit: 3435d8caf51506aac1c8240381b264c8e30128e6
-round: 1
+reviewed-commit: 3034d138da5ecf09f9a708c1d7c74d3ede962153
+round: 2
 sampled: no
 run: auto
 live-check: not-needed
 diff-read: not-needed
 
+Short round: round 1 (reviewed at `3435d8c`) ran every pass and had one finding needing rework, a LOW. The only fix since, `7af6662`, changes 6 lines (added plus removed) in two text files, plus a Progress entry. It adds no dependency and touches no code or test, nor the intent or the approved plan. The other two commits only record the review.
+
 ## Findings
 
-**F1 · LOW** `sdlc.md:96-97`, `.claude/skills/drain/SKILL.md:96-104` — Two texts still state the old rule, and the plan doesn't mention either file.
-- `sdlc.md` says "`check:intent` blocks the merge until the date is there". With an old date there, it now still blocks.
-- The drain skill says a `live check owed` stop is resumed "once `live_checked` is" recorded, that "A recorded gate drops its stop from the inbox", and that the stop stays "while their gate is missing". With an old approval recorded, the stop stays in the inbox and `canMove` is false (I ran this case).
-- Nothing merges wrongly because of this: the code decides, and `REVIEW-POLICY.md` wins over `sdlc.md`.
+None new. r1's F1 is closed: `sdlc.md:96-97` and `.claude/skills/drain/SKILL.md:97-99` state the new rule.
 
-Needs rework: in `sdlc.md`, say "until an approval that isn't older than the reviewed commit is there". In the drain skill, say once that a `live_checked` older than the reviewed commit counts as not recorded (`REVIEW-POLICY.md` → "Live checks"). No code or test changes.
-
-**F2 · LOW** `intents/12-stale-live-check/plan.md`, "Where this goes" — "the kit's `.mjs` files are outside the budget" is false: `docs/architecture.md` principle 8 covers them, and `isBudgeted('scripts/intent-check-lib.mjs')` returns true. It has no effect here: no changed script is over 500 lines. `intent-check-lib.mjs` is now at 490, so the next intent that adds to it will meet the limit.
-Worth a look.
-
-**F3 · LOW** `scripts/deliver.mjs:118-121` — When the review says `not-needed` and an old approval is recorded, `deliver --live-checked "<words>"` merges and drops the new words without a message (I ran this case). `main` does the same for any recorded approval, and a `not-needed` review asks for none, so the outcome is right. Only the silence is unhelpful.
-Worth a look.
-
-**F4 · LOW** `scripts/intent-check-lib.mjs:93` (not in this diff) — `parseGate` accepts impossible day-only dates. `live_checked: 2026-13-45` passes `check:intent` and sorts as later than the commit. Named stamps are validated. It passed before this change too.
-Worth a look.
+r1's F2 (the plan's budget sentence), F3 (`deliver` drops unneeded approval words silently) and F4 (impossible day-only dates are accepted) stay "Worth a look", unchanged.
 
 ## The change
 
+New in this round:
+- `sdlc.md` — says `check:intent` blocks the merge until an approval that isn't older than the reviewed commit is there (r1 F1).
+- `.claude/skills/drain/SKILL.md` — says a `live_checked` older than the reviewed commit counts as not recorded, and points to the policy (r1 F1).
+- `intents/12-stale-live-check/` — a Progress entry, the round number and round 1's report.
+
+Carried from r1:
 - `scripts/intent-check-lib.mjs` — `isApprovalStale` holds the one rule: compare to the minute in UTC, or by UTC day for a day-only date; the same minute or day counts. `checkChange` takes the commit's time, and `checkLiveCheck` fails an owed live check whose approval is older, with a message naming both and the next step (plan step 1).
 - `scripts/session-io.mjs` — `commitTime` reads a commit's committer time, or null when the value names no commit. `owedSince` gives that time only for a review that says `owed` (step 1).
 - `scripts/check-intent.mjs` — passes that time to the check (step 1).
@@ -43,11 +39,12 @@ Worth a look.
 - `scripts/queue-io.mjs`, `scripts/queue-lib.mjs` — `live_checked` in the queue's data is false for an old approval. The inbox and drain read that value and needed no change (step 3).
 - `REVIEW-POLICY.md`, `intents/README.md` — state the rule (step 4).
 - Six test files — new cases for each of the above. One existing test got new data.
-- `intents/12-stale-live-check/` — progress and status.
 
 ## Read before approving
 
-**1. The rule** — `scripts/intent-check-lib.mjs:118-128`
+Hunks 1 to 7 and their second readings are carried from r1; those files haven't changed since. Hunk 8 is new.
+
+**1. The rule** — `scripts/intent-check-lib.mjs:118-128` (carried from r1)
 
 ```diff
 +/**
@@ -66,7 +63,7 @@ Worth a look.
 Both sides are ISO UTC text cut to the same length, so text order is time order. Six mutants of these lines die, including `<` to `<=`.
 Second reading: agrees.
 
-**2. Passing the time through** — `scripts/intent-check-lib.mjs:215-220, 270`
+**2. Passing the time through** — `scripts/intent-check-lib.mjs:215-220, 270` (carried from r1)
 
 ```diff
 + * @param {string|null} [input.reviewedAt] ISO UTC commit time of the review's `reviewed-commit`, or null
@@ -81,7 +78,7 @@ Second reading: agrees.
 The library stays pure: the caller reads git. A caller that passes no time gets the old behaviour.
 Second reading: agrees.
 
-**3. The new failure** — `scripts/intent-check-lib.mjs:318-342`
+**3. The new failure** — `scripts/intent-check-lib.mjs:318-342` (carried from r1)
 
 ```diff
 - * blocks the merge until a maintainer records `live_checked: <stamp>` (or an agent on their request). Unlike
@@ -105,7 +102,7 @@ Second reading: agrees.
 The existing "owed and not recorded" branch is unchanged, and the new one only adds an error. The message is what the intent asks for, and a test holds its full text.
 Second reading: agrees.
 
-**4. The check's caller** — `scripts/check-intent.mjs:20, 170`
+**4. The check's caller** — `scripts/check-intent.mjs:20, 170` (carried from r1)
 
 ```diff
 +import { owedSince } from './session-io.mjs';
@@ -117,7 +114,7 @@ Second reading: agrees.
 `review` is the branch's or the working tree's, as before. Both modes fail the intent's reproduction.
 Second reading: agrees.
 
-**5. Reading the commit's time** — `scripts/session-io.mjs:16-36` (not a Reviewed path; quoted because the rule depends on it)
+**5. Reading the commit's time** — `scripts/session-io.mjs:16-36` (carried from r1; not a Reviewed path, quoted because the rule depends on it)
 
 ```diff
 +/**
@@ -143,10 +140,10 @@ Second reading: agrees.
 +}
 ```
 
-No shell is used, and a value starting with `-` can't become an option: `--all`, `--output=pwned`, `-` and `^<hash>` all gave null and wrote no file. Where null lets an old approval pass the check, `deliver` refused the branch in every case I tried.
+No shell is used, and a value starting with `-` can't become an option: `--all`, `--output=pwned`, `-` and `^<hash>` all gave null and wrote no file. Where null lets an old approval pass the check, `deliver` refused the branch in every case r1 tried.
 Second reading: agrees.
 
-**6. Deliver** — `scripts/deliver.mjs:28, 31, 117-121, 142`
+**6. Deliver** — `scripts/deliver.mjs:28, 31, 117-121, 142` (carried from r1)
 
 ```diff
 -import { parseGate, parseMetadata, parseReviewHeader } from './intent-check-lib.mjs';
@@ -168,7 +165,7 @@ Second reading: agrees.
 This decides only whether your new words get recorded; the merge itself is still guarded by `check:intent`. With the branch gone, `readReview` gives no header, so a run resumed after the merge is unaffected.
 Second reading: agrees.
 
-**7. The policy** — `REVIEW-POLICY.md:196-202`
+**7. The policy** — `REVIEW-POLICY.md:196-202` (carried from r1)
 
 ```diff
  - **Enforced.** `npm run check:intent` fails while the current review says
@@ -182,20 +179,38 @@ Second reading: agrees.
 +  check does not change the verdict.
 ```
 
-Each clause matches what I saw the commands do.
+Each clause matches what r1 saw the commands do.
+Second reading: agrees.
+
+**8. The drain skill** — `.claude/skills/drain/SKILL.md:97-99` (new in this round)
+
+```diff
+   closed session, `blocked by <n>` once every blocker is merged, `spec drafted`
+-  once `spec_accepted` is recorded, `live check owed` once `live_checked` is,
++  once `spec_accepted` is recorded, `live check owed` once `live_checked` is
++  (one older than the reviewed commit counts as not recorded,
++  `REVIEW-POLICY.md` → "Live checks"),
+   and `ready for /deliver` for its dry run, **once per drain** (note `main`'s
+```
+
+This matches the code: the queue gives `live_checked` false for an old approval, so `gateClearsStop` doesn't clear the stop. The two later sentences in the same bullet ("A recorded gate drops its stop", "while their gate is missing") are right once "recorded" is read this way.
 Second reading: agrees.
 
 ## Live check
 
-- not needed — no runtime path and no `.claude/settings.json` in the diff, and nothing under "Not checked" that only a live run can show. The real commands ran in a throwaway repository.
+- not needed — decided again on the whole branch's diff: no runtime path (`src/`, `compose.yaml`) and no `.claude/settings.json`, and nothing under "Not checked" that only a live run can show. The drain sentence describes what tested code decides, and round 1 ran the real commands in a throwaway repository.
 
 ## Not checked
 
-- `npm run verify` as one command, and the 190 product tests: left to the coordinator's run in the worktree. I ran its typecheck, lint and kit-test parts.
+Carried from r1. Its item about `npm run verify` as one command is dropped: this round ran it.
 - An ambiguous short hash that matches several commits. A too-short one (3 characters) gives null and `deliver` refuses it; a unique 4-character one works.
-- The drain and `/auto` as agents following their skill texts. I called `canMove`, the queue and the inbox directly.
+- The drain and `/auto` as agents following their skill texts, the new drain sentence included. r1 called `canMove`, the queue and the inbox directly.
 - Clocks that are really wrong on two computers (the plan's accepted weak point). With a commit dated 2030, `deliver --live-checked` commits the new approval on the branch, then stops, and `main` doesn't move.
-- The repository's own `origin`: nothing was pushed or fetched.
+- The repository's own `origin`: this review pushed and fetched nothing.
+
+## Earlier rounds
+
+- r1: rework — F1 fixed; F2 to F4 worth a look, no change asked
 
 ---
 Evidence: what the verdict rests on.
@@ -204,36 +219,32 @@ Evidence: what the verdict rests on.
 
 | # | Pass | Result |
 | --- | --- | --- |
-| 1 | Intent and plan match | pass; both divergences are right (below); F3 worth a look |
+| 1 | Intent and plan match | pass: the fix does what r1's F1 asked and nothing more |
 | 2 | Type check | pass |
-| 3 | Behaviour against the spec | pass: every outcome in `intent.md` met, and its reproduction fails now |
-| 4 | Tests prove the behaviour | pass: 32 mutants, 29 killed, 3 equivalent |
+| 3 | Behaviour against the spec | pass, carried from r1: no code changed. Both new sentences match the code |
+| 4 | Tests prove the behaviour | pass, carried from r1: 32 mutants, 29 killed, 3 equivalent. The fix has no line of code to break |
 | 5 | Conventions | pass |
-| 6 | Numbers in prose | pass for the counts; F2 (a false statement about the budget) |
-| 7 | Documentation | findings (1): F1 |
-| 8 | Guardrails and hygiene | pass: lint and types clean, no dependency, no secret, no value reaches a shell |
+| 6 | Numbers in prose | pass: the fix adds none; r1's F2 stays worth a look |
+| 7 | Documentation | pass: F1 closed; no other text I found in the Markdown files contradicts the rule |
+| 8 | Guardrails and hygiene | pass: lint and types clean, no dependency, no secret in the fix |
 | 9 | Repository-specific footguns | pass (the list is empty) |
-| 10 | Architecture | pass: one rule with one home, pure part in the library, git in `session-io.mjs` |
+| 10 | Architecture | pass, carried from r1: the fix adds no code; the skill points to the policy for the details |
 
-**The tests prove the behaviour**; they don't merely pass.
+**The tests prove the behaviour**; they don't merely pass (carried from r1). The two new sentences are text, which no test checks for this rule.
 
-**Divergences.**
-- `owedSince` judging only an `owed` review follows the intent's constraint that `not-needed` asks for no approval. Without it the queue would disagree with the check (mutant S8).
-- `rev-list --timestamp` gives the committer time in seconds, as the plan asks. The author-time mutant dies.
-
-**The changed existing test** (`deliver.test.mjs`, "does not re-record"): only its data changed, from 2026-10-01 to tomorrow's date. That is the only line removed from any test file. It still proves that a valid approval isn't replaced.
-
-**Tier:** Reviewed, by the path table (policy, check and deliver scripts) and by `review_tier`.
+**Tier:** Reviewed, decided again on the whole branch: the policy, the check and deliver scripts, and now `.claude/skills/**`; `review_tier` says the same. It is not higher than r1's.
 
 ## Type check
 
 ```
 type-check: PASS (intent 12, fix)
-  note:  13 file(s), 366 line(s) changed outside intents/.
+  note:  15 file(s), 372 line(s) changed outside intents/.
 ```
-Exit 0, in working-tree mode; branch mode printed the same.
+Exit 0, in working-tree mode; branch mode printed the same. r1 had 13 files and 366 lines; the difference is this fix.
 
 ## Mutants
+
+None new: the fix changes no code. The whole table is carried from r1, and nothing in it was run again.
 
 | Mutant | Result |
 | --- | --- |
@@ -270,31 +281,24 @@ Exit 0, in working-tree mode; branch mode printed the same.
 | QL1 the queue ignores staleness | killed by queue-lib.test |
 | QL2 the queue doesn't require a recorded gate | killed by queue-lib.test |
 
-The three survivors match the implementer's #9, #11 and #20. F1's fix is text only, so no mutant is expected from the rework.
-
 ## Verified myself vs. taken on trust
 
-Verified myself:
-- **The defect and the fix.** On the same scratch branch, `main`'s `check-intent.mjs` reports PASS (exit 0) and this branch's reports FAIL (exit 1) with the new message.
-- **The real commands in a throwaway repository** (`check-intent`, `queue --json`, `inbox --json`, `canMove`, `deliver`), reviewed commit at 10:15:40Z on 2026-12-22:
-  - Old, so refused everywhere and still waiting in the inbox: 2026-10-02; the minute before; the day before; day 22 against a commit at 23:30-05:00; an approval before a commit dated 2030.
-  - Counts everywhere: the same minute; the same day; day 22 against 01:00+02:00 on the 23rd; an approval at 11:00Z with later review, evidence and KonMari commits on top; `not-needed` with an old date.
-  - Other values of `reviewed-commit` with an old approval: a full, 4-character or upper-case hash, a range, a branch name and `HEAD` are judged by their commit and fail. Missing, empty, unknown, 3 characters, in backticks, with a note after it, `^{tree}`, `-`, `--all`, `--output=pwned` and `^<hash>` count as today, and the `deliver` dry run refused each one.
-  - Malformed approvals (`yes`, 25:99Z, a time with no person) fail the check and don't count in the queue. A person missing from `maintainers.yml` fails the check, but the queue shows the approval as recorded; that person check is not part of this change.
-  - An intent on origin only: `live_checked` false, `canMove` false.
-- **Deliver, there.** With an old approval and no words: exit 1, `main` and the branch unchanged. With `--live-checked`: delivered, and the new words replaced the old. Its dry run changed nothing. Resumed after a red `verify` that followed the merge: completed without touching the approval.
-- **Rebase.** The rebased commit has a new committer time, so the approval is old for it. The old hash is no longer an ancestor, which `deliver`'s precondition refuses.
-- **Suites.** Whole kit suite in a clone: 731 pass, 0 fail. check-intent.test 27 (26 at phase 1, one added in phase 5) and deliver.test 42 pass. `npm run typecheck` and `npm run lint` in the worktree: exit 0.
+Verified myself in this round:
+- **The short-round conditions.** I read every commit since `3435d8c`. `git diff` over `scripts`, `src`, `REVIEW-POLICY.md` and `intents/README.md` since then is empty, and so is the one over `intent.md`. `plan.md` only gained lines, below its Progress marker. `main` is still the branch's base (`8448c7b`).
+- **F1 is closed.** I read both sentences with the text around them, and searched the repository's Markdown files for `live_checked` and the live-check stop. `sdlc.md:127-128` ("any owed live check is recorded") is a short summary that points to the policy, and doesn't contradict it.
+- **The drain sentence against the code.** For a commit at 10:15:40Z, I combined the real `parseGate`, `isApprovalStale` and `gateClearsStop`. An approval from 2026-10-02, one from 10:14Z and an empty one don't clear the stop; one from 10:15Z does.
+- **`npm run verify`** in the worktree at `3034d13`: exit 0, four PASS, 190 product and 731 kit tests, 0 failed.
+- **`npm run check:intent`**: PASS, exit 0, in both modes.
 - **§2.** `git merge-tree` with `feat/2-fixtures` as it stands: no conflict.
 - **Sampling.** `npm run sdlc:scan -- --sample-due auto --exclude 12`: 2nd approved auto change, every 3rd, `sampled: no`.
-- **Clean state.** Mutants ran only in three scratch clones (push URL `DISABLED`), restored by copy; the clones, the worktree and the main checkout end with an empty `git status --short`. Nothing pushed and no gate recorded in this repository.
+- **Clean state.** No tracked file edited; the worktree and the main checkout end with an empty `git status --short`. Nothing pushed and no gate recorded.
 
-- **Coordinator, re-run:** `npm run verify` in the worktree at `3435d8c`: exit 0, four PASS, 190 product and 731 kit tests. Matches the implementer's run.
-- **Coordinator, re-run:** `npm run check:intent`: PASS, 13 files, 366 lines. Matches.
-- **Coordinator, re-run:** the three surviving mutants (S1, S2, Q1), each against the whole kit suite: all survive, 731 pass. Matches.
-- **Second reading:** a fresh agent that saw the hunks, the intent and the plan, not this report, agrees with every hunk. It noticed the drain skill's wording too (F1).
+Carried from r1, not repeated: the runs of the real commands in a throwaway repository, the mutants and the hunks' second readings. The details are in `review-history.md`, round 1.
+
+- **Coordinator, re-run:** `npm run verify` in the worktree at `3034d13`: exit 0, four PASS, 190 product and 731 kit tests. Matches.
+- **Coordinator, re-run:** `npm run check:intent`: PASS, 15 files, 372 lines. Matches. No mutant to re-run: the fix changes no code, and older survivors are not repeated in a short round.
+- **Second reading:** a fresh agent that saw only the two changed texts, the intent and the plan agrees with both.
 
 Taken on trust:
-- The full `npm run verify` with the 190 product tests (the coordinator's run).
-- That the test was written before the fix. The commit contains both; I confirmed only that it fails without the fix (mutants L9, C1).
-- The implementer's own mutant count (25 tried, 22 killed). I made my own list.
+- That the test was written before the fix (carried from r1). r1 confirmed that it fails without the fix.
+- The implementer's statement that `verify` and `check:intent` ran before the rework commit. The Progress entry gives no result; my own runs on the commit after it are green.
