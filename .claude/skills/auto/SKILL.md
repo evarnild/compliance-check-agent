@@ -210,7 +210,8 @@ table marks "no new round" does not come through here):
    **On the Reviewed tier, launch the second reading yourself here**,
    as `/review` step 4 says (the reviewer agent cannot launch an agent): a
    fresh `compliance-check-agent-reviewer` given only the hunks of `## Read before
-   approving`, the spec and the plan, never the report; record each answer
+   approving` (a short round: only the changed risky hunks), the spec and the
+   plan, never the report; record each answer
    under its hunk ("second reading: agrees" or its objection) before you
    commit. Commit it on the branch, then `npm run push-branch -- <id>`.
 5. Act on the verdict. For `attest` and `escalate`, **first run the KonMari
