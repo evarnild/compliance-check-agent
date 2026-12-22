@@ -45,6 +45,7 @@ Worth a look: a candidate for its own intent.
 Needs decision:
 a) add "a tier higher than the previous round's" to what makes the round full, and, for F1, "copies what the fix didn't change of the previous report's …" · b) add only the first · c) leave it
 Recommend a: both are a few words in lines that change anyway, and a rise in tier is rare.
+Decided a (eric@laptop-ddhcbne9: "/auto 11, F4 a").
 
 **F5 · LOW** `REVIEW-POLICY.md:39` — the words added to the Attested row make this branch conflict with §2's, which changes the next row (tried with `git merge-tree`). Whichever merges second would stop.
 Needs rework: restore the row, and say it in the line under "Passes" instead, for example "A short round runs less than all of them, at every tier ("Short rounds")". Check with `git merge-tree --write-tree feat/2-fixtures <branch>`.

@@ -53,12 +53,12 @@ someone other than the author has to read each fix.
   3. On the Reviewed tier, the second reader reads only the changed risky hunks.
   4. The coordinator re-runs `verify`, `check:intent`, the breakages the fix had
      to catch and those that survived this round, but not older survivors.
-  5. A new HIGH or CRITICAL finding, or a fix that reaches further than expected,
-     makes the round full.
+  5. A new HIGH or CRITICAL finding, a tier higher than the previous round's, or a
+     fix that reaches further than expected, makes the round full.
   6. The report says `Short round: <why it qualifies>` under the header, updates
-     `reviewed-commit`, and counts as a round like any other. It copies the
-     previous report's `## Read before approving`, live-check steps, `## Not checked`
-     and breakages, marked "carried from r<n>".
+     `reviewed-commit`, and counts as a round like any other. It copies what
+     the fix didn't change of the previous report's `## Read before approving`,
+     live-check steps, `## Not checked` and breakages, marked "carried from r<n>".
 
   The `/review` and `/auto` skills and the reviewer agent (Claude and Codex
   versions) each point to that section where they describe a new round.
@@ -74,6 +74,10 @@ someone other than the author has to read each fix.
   Added to the rule: a changed intent or a loosened test assertion makes the round
   full; the tier and the live check are decided again, and the fix gets every pass
   that applies; the report copies the carried parts.
+
+- 2026-12-22T22:23Z eric@laptop-ddhcbne9: "/auto 11, F4 a" (review round 2). Added: a tier higher than the
+  previous round's makes the round full; the report copies only what the fix
+  didn't change.
 
 ## Assumptions I made
 
