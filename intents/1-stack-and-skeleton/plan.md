@@ -288,3 +288,15 @@ plan's scope. `max-lines` stays on TypeScript only, and ESLint does not read
   removing `postgres:` or `postgresql:` fails "accepts a … URL". `CLAUDE.md`
   and `README.md` name the form.
 Product tests: 181; kit tests: 712. No divergence from the plan.
+
+### 2026-12-22 — rework after review round 3
+- F1 (decided a): `DATABASE_URL` must begin `postgres://` or `postgresql://`,
+  in any case, and have no unencoded `@` in its path; otherwise the same fixed
+  error. The five new refusal cases failed before the change. Mutants: without
+  the slashes, "refuses postgres:/h/db" fails; without the `@` rule, the
+  `postgres:///…` and `postgres://u:12/…` cases; without `postgres` or
+  `postgresql`, the "accepts …" cases for it; case-sensitive, the two
+  upper-case scheme cases.
+- F2: the `.only` comment and `allowOnly` moved above the checkpoint note.
+  Removing `allowOnly` fails "fails the product tests on a stray .only".
+Product tests: 190; kit tests: 712. No divergence from the plan.

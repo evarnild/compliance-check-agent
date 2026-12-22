@@ -109,10 +109,21 @@ describe('resolveDbConfig', () => {
     expect(inspect(error)).not.toContain('hunter2');
   });
 
-  // Each parses as a URL, with something else as its scheme: `pg` would ignore
-  // the host, and the "database name" that is printed could hold the password.
-  it.each(['user:FAKEPW@127.0.0.1/db', 'localhost:5432/cca', 'http://someone:FAKEPW@db.example/name'])(
-    'refuses %s, which is not a postgres URL, without showing any of it',
+  // Each parses as a URL, but not the one meant: the host would be ignored or
+  // wrong, and the "database name" that is printed could hold the password.
+  it.each([
+    'user:FAKEPW@127.0.0.1/db',
+    'localhost:5432/cca',
+    'http://someone:FAKEPW@db.example/name',
+    // A slash missing.
+    'postgres:/u:FAKEPW@h/db',
+    'postgresql:u:FAKEPW@h/db',
+    'postgres:/h/db',
+    // Both slashes, and the password still lands in the path.
+    'postgres:///u:FAKEPW@h/db',
+    'postgres://u:12/FAKEPW@h/db',
+  ])(
+    'refuses %s, a wrong or mistyped postgres URL, without showing any of it',
     (DATABASE_URL) => {
       let error: unknown;
       try {
@@ -132,6 +143,15 @@ describe('resolveDbConfig', () => {
   it.each(['postgres', 'postgresql'])('accepts a %s: URL', (scheme) => {
     const DATABASE_URL = `${scheme}://u:p@h:1/other`;
     expect(resolveDbConfig({ DATABASE_URL }, root, 'win32')).toMatchObject({ url: DATABASE_URL, database: 'other', overridden: true });
+  });
+
+  it.each([
+    ['an @ written %40 in the database name', 'postgres://u:p@h:1/a%40b', 'a@b'],
+    ['an @ written %40 in the password', 'postgres://u:p%40ss@h:1/other', 'other'],
+    ['an upper-case scheme', 'POSTGRESQL://u:p@h:1/other', 'other'],
+    ['an upper-case short scheme', 'Postgres://u:p@h:1/other', 'other'],
+  ])('accepts %s', (_name, DATABASE_URL, database) => {
+    expect(resolveDbConfig({ DATABASE_URL }, root, 'win32')).toMatchObject({ url: DATABASE_URL, database, overridden: true });
   });
 
   it('rejects a DATABASE_URL that names no database', () => {
