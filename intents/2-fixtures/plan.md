@@ -233,3 +233,14 @@ Choices the plan left open: a case names a document by its title, and two
 documents with one title fail; an applicable case without elements fails; an
 entry of the wrong form still counts under its reference, so one fault gives one
 message. No divergence.
+
+### 2026-12-22 — subtask 3, requirements
+
+`fixtures/requirements.json`: the 24, written with the consolidated text of
+2026-01-01 open (downloaded to the session's scratch folder, not committed).
+Longest paraphrase 53 words. The longest run of words shared with the official
+text is 10 (21.2). Tests: unchanged (160); the file is tested from subtask 4 on.
+
+Paraphrase 4 leaves out the law's "where appropriate, training": no element
+judges it, and a document sentence about training would touch the gap planted
+under section 5.
