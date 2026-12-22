@@ -3,9 +3,9 @@
 
 **What changed.** The repository gets its product skeleton (PostgreSQL 16 + pgvector, migrations for ten tables, one database per worktree, lint-enforced layers, one `verify`, the kit rules and policy paths), and this rework fixes all seven of round 2's findings except for one gap in F10.
 
-**Verdict.** rework — 1 finding needs rework, 1 of them your decision.
+**Verdict.** rework — 2 findings need rework, 1 of them your decision (F1, decided).
 
-**You.** Decide F1 (option a is recommended). This was the last round an auto run allows, so §1 continues by hand: say "fix §1 F1, option a", then `/review feat/1-stack-and-skeleton`.
+**You.** Nothing more to decide: the implementer fixes F1 (option a) and F2, then one more review runs by hand, because the auto run's three rounds are used up.
 
 verdict: rework
 tier: reviewed
@@ -34,11 +34,12 @@ Eric's decision was "refuse URLs without postgres://", and `CLAUDE.md` promises 
 The second reading found a case with both slashes in place: `postgres://u:12/FAKEPW@h/db` (a password with an unencoded `/` after digits) gives the database name `FAKEPW@h/db`, and so does a third slash, `postgres:///u:FAKEPW@h/db` (`u:FAKEPW@h/db`). The coordinator confirmed both with the real `resolveDbConfig`.
 Needs decision: the first rule below follows from the earlier decision, the second goes beyond it.
 a) require `postgres://` or `postgresql://` with both slashes, and refuse an unencoded `@` in the database name; same fixed error · b) only require both slashes; the last two cases stay open · c) leave it
+Decided a (eric@laptop-ddhcbne9: "yes, fix it with both rules and move the comment").
 Recommend a: together the rules refuse every case found, each needs one condition, and a name that really contains `@` can be written with `%40`.
 Add all four mistyped forms, and `postgres:/h/db`, to the "refuses %s" cases, and one accepted name with `%40`. Must kill R10 (the rule without `\/\/`) and the `@` rule removed. The reviewer tried the first rule in a clone: 183 of 183 product tests, typecheck and lint pass.
 
 **F2 · LOW** `vitest.config.ts:7-13` — `allowOnly: false` was inserted between the timeouts and the comment that explains them. The note on slow checkpoints and 30 s limits now sits above `allowOnly`.
-Worth a look. If F1 is fixed, move the `.only` comment and `allowOnly` above that note in the same pass.
+Needs rework: move the `.only` comment and `allowOnly` above that note. (Offered as "Worth a look"; eric@laptop-ddhcbne9 asked for it: "move the comment".)
 
 **F3 · LOW** `docs/sdlc-grid.md:21` — the row still says "`npm run verify` runs the kit's 254 tests; there is no product suite". This branch adds the product suite, and the kit now has 712 tests. B14 does not list this file, and `/grid` regenerates it.
 Worth a look: run `/grid` after the merge.
