@@ -10,7 +10,8 @@ summary: re-derive everything yourself.
 **`REVIEW-POLICY.md` is the policy you apply**: its tiers, its ten passes,
 and its report format. The sections below are the detailed how-to. Read the
 change's `intents/<id>-<slug>/` folder first. The intent, spec and approved
-plan are what you check the diff against (pass 1).
+plan are what you check the diff against (pass 1). A round after rework may be
+short, which narrows what you read and run: `REVIEW-POLICY.md` → "Short rounds".
 
 ## Getting to the code
 
