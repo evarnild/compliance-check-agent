@@ -1,0 +1,61 @@
+import { describe, expect, it } from 'vitest';
+import { parseDocument } from './markdown.ts';
+
+const lines = [
+  '# Manual',
+  '',
+  'Version: 1.2',
+  '',
+  '## Use',
+  '',
+  'Press start.',
+  '',
+  'Then wait.',
+  '',
+  '## Care',
+  '',
+  'Wipe it.',
+  '',
+];
+const sample = lines.join('\n');
+const parsed = {
+  title: 'Manual',
+  version: '1.2',
+  sections: [
+    { heading: 'Use', text: 'Press start.\n\nThen wait.' },
+    { heading: 'Care', text: 'Wipe it.' },
+  ],
+  problems: [],
+};
+
+const problemsOf = (source: string) => parseDocument(source).problems;
+const replaced = (line: string, by: string) => sample.replace(line, by);
+
+describe('parseDocument', () => {
+  it('reads the title, the version and the sections', () => {
+    expect(parseDocument(sample)).toEqual(parsed);
+  });
+
+  it('reads CRLF like LF, with or without a byte order mark', () => {
+    expect(parseDocument(lines.join('\r\n'))).toEqual(parsed);
+    expect(parseDocument(`\uFEFF${sample}`)).toEqual(parsed);
+  });
+
+  it.each([
+    ['a missing title', replaced('# Manual\n', ''), 'no "# Title" line at the start'],
+    ['a missing version', replaced('Version: 1.2\n', ''), 'no "Version: x.y" line under the title'],
+    ['a version of another form', replaced('Version: 1.2', 'Version: draft'), 'no "Version: x.y" line under the title'],
+    ['text before the first section', replaced('Version: 1.2', 'Version: 1.2\n\nA preface.'), 'line 5: text before the first section'],
+    ['a deeper heading', replaced('Then wait.', '### Waiting'), 'line 9: only "##" headings may follow the title'],
+    ['a much deeper heading', replaced('Then wait.', '  #### Waiting'), 'line 9: only "##" headings may follow the title'],
+    ['a second title', replaced('## Care', '# Care'), 'line 11: only "##" headings may follow the title'],
+    ['a repeated heading', replaced('## Care', '## Use'), 'line 11: the heading "Use" repeats'],
+    ['an empty heading', replaced('## Care', '##'), 'line 11: a heading without text'],
+  ])('reports %s', (_name, source, problem) => {
+    expect(problemsOf(source)).toContain(problem);
+  });
+
+  it('does not take a "#" inside a line for a heading', () => {
+    expect(problemsOf(replaced('Wipe it.', 'Wipe unit #2.'))).toEqual([]);
+  });
+});

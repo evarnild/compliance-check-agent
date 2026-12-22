@@ -220,3 +220,16 @@ Commits: this entry. Tests: none yet.
 `src/domain/applicability.ts` (rule form, `appliesTo`) and
 `src/domain/fixtures.ts` (device, requirement and case forms), tests first.
 Tests: 42 in `src/domain/`. No divergence.
+
+### 2026-12-22 — subtask 2, reader and checks
+
+`src/domain/markdown.ts`, `src/domain/fixture-checks.ts`,
+`src/ingest/fixtures.ts`, each with its test. Every check was removed or moved in
+turn (31 mutations, restored by copy); one survived (a section list of the right
+length naming the wrong section), got a test, and is now caught.
+Tests: 160 in `src/domain/`, `src/ingest/` and `src/lint-rules.test.ts`.
+
+Choices the plan left open: a case names a document by its title, and two
+documents with one title fail; an applicable case without elements fails; an
+entry of the wrong form still counts under its reference, so one fault gives one
+message. No divergence.
