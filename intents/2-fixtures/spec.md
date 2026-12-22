@@ -13,29 +13,29 @@ points at them and records the decisions that have no other home.
 
 ## Decisions
 
-What you decide: answer Q1-Q5 (or say all recommended), then `spec_accepted`.
+What you decide: nothing open; Q1-Q5 are answered below.
 
 ### Open questions
 
 **Q1. What separates `met`, `partly_met` and `missing`?** (B6, B7)
 a) each requirement is split into short checkable elements: all supported is `met`, some is `partly_met`, none is `missing` · b) one overall judgement per requirement, with a written reason
-Recommend a: the expected verdict then follows from facts a reader can check one by one, and a test can recompute it. The cost is that the elements have to be written and agreed.
+Recommend a: the expected verdict then follows from facts a reader can check one by one, and a test can recompute it. The cost is that the elements have to be written and agreed. → taken: a
 
 **Q2. Are these 24 requirements the right ones?** (B4)
 a) the list under "The requirements" · b) the list with your changes
-Recommend a: it uses all four verdicts and all four device facts, and tests lookalike wording. It leans towards what an infusion pump really needs.
+Recommend a: it uses all four verdicts and all four device facts, and tests lookalike wording. It leans towards what an infusion pump really needs. → taken: a
 
 **Q3. How do you confirm the expected verdicts?** (B9)
 a) a fresh agent that hasn't seen them labels all 24 first, then you confirm each one, disagreements at the top · b) you confirm them straight from the draft
-Recommend a: the documents and the answers have the same author, so an independent reading is what finds a planted gap that isn't really there. Either way you read 24 short cases.
+Recommend a: the documents and the answers have the same author, so an independent reading is what finds a planted gap that isn't really there. Either way you read 24 short cases. → taken: a
 
 **Q4. Do these files count as code for the gates, and at which tier?** (B10)
 a) yes, all of them, at the Reviewed tier · b) yes, at the Attested tier · c) no, they stay documentation
-Recommend a: a changed answer moves every eval number without any test failing. The cost is a second reading whenever they change.
+Recommend a: a changed answer moves every eval number without any test failing. The cost is a second reading whenever they change. → taken: a
 
 **Q5. Which device facts may an applicability rule use?** (B5)
 a) the brief's four: class, active, has software, sterile · b) more, such as implantable or for lay persons, which changes §1's `device` table
-Recommend a: the brief names these four, and they are enough for this list. The cost is that every "doesn't apply" case here comes from sterility.
+Recommend a: the brief names these four, and they are enough for this list. The cost is that every "doesn't apply" case here comes from sterility. → taken: a
 
 ### Weak points
 
@@ -52,7 +52,7 @@ Recommend a: the brief names these four, and they are enough for this list. The 
 
 ### Answers and amendments
 
-None.
+- 2026-12-22T15:49Z eric@laptop-ddhcbne9: "yes, all recommended, record spec_accepted for §2" — Q1 a, Q2 a, Q3 a, Q4 a, Q5 a
 
 ## Sources that apply
 
