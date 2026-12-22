@@ -166,3 +166,9 @@ this line is the implementer's to edit. -->
 - Divergence: `owedSince` gives a time only when the header says `live-check: owed`, so every
   reader asks nothing of an old approval on a `not-needed` review (intent, Constraints).
   `commitTime` uses `rev-list --timestamp`, which user config cannot change.
+
+### Phase 2: deliver (2026-12-22)
+- Commits: "§12: deliver records a new approval over one older than the reviewed commit".
+- Shipped: `liveCheckRecorded` is true only for an approval that isn't stale.
+- Tests: two new cases (ids 62, 63); line 583's test got a current date as data, assertions
+  unchanged. deliver.test.mjs 42 pass.
