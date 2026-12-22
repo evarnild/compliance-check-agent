@@ -10,6 +10,19 @@ The agent itself is built in the steps of [`docs/brief.md`](docs/brief.md).
 The rest of the stack is DBOS Transact, the Vercel AI SDK with zod, and
 OpenTelemetry, each added by the step that first uses it.
 
+The data the agent will be measured on is in the repository, all of it invented
+apart from the law:
+
+- [`fixtures/flowsure-300/`](fixtures/flowsure-300/): a fictional Class IIb
+  infusion pump, FlowSure 300, and six documents of its technical file, with
+  gaps planted on purpose;
+- [`fixtures/requirements.json`](fixtures/requirements.json): 24 requirements
+  from Annex I of EU MDR 2017/745, paraphrased, each with an applicability rule;
+- [`evals/cases/flowsure-300.json`](evals/cases/flowsure-300.json): the expected
+  verdict and evidence sections for each.
+
+`npm run verify` fails when the three stop fitting together.
+
 See [`sdlc.md`](sdlc.md) for how a change moves from intent to merge,
 [`OVERVIEW.md`](OVERVIEW.md) for the snapshot, and `npm run queue` for what is
 queued.

@@ -591,7 +591,19 @@ describe('the product path rules', () => {
     expect(unapproved(path).join()).toMatch(/plan_approved.*Code changed before the gate/);
   });
 
-  each(['README.md', 'docs/prompts/check.md', 'evals/reports/2026-12-22.md'])('still does not treat %s as code', (path) => {
-    expect(unapproved(path)).toEqual([]);
+  each([
+    'fixtures/requirements.json',
+    'fixtures/flowsure-300/intended-use.md',
+    'evals/cases/flowsure-300.json',
+    'evals/cases/notes.md',
+  ])('fails a change to the eval data %s before the plan is approved', (path) => {
+    expect(unapproved(path).join()).toMatch(/plan_approved.*Code changed before the gate/);
   });
+
+  each(['README.md', 'docs/prompts/check.md', 'docs/fixtures/notes.md', 'evals/reports/2026-12-22.md', 'evals/casework.md'])(
+    'still does not treat %s as code',
+    (path) => {
+      expect(unapproved(path)).toEqual([]);
+    },
+  );
 });

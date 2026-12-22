@@ -204,16 +204,22 @@ The principles, how each is checked and the recorded exceptions are in
 `docs/architecture.md`; this section is the module map.
 
 ```
-src/domain/     pure logic: vocabulary.ts, the domain's closed lists
+src/domain/     pure logic: vocabulary.ts (the domain's closed lists), the fixture
+                files' forms (fixtures.ts), applicability rules (applicability.ts),
+                the document splitter (markdown.ts), the cross-checks (fixture-checks.ts)
+src/ingest/     reads the fixture files and checks them (fixtures.ts)
 src/db/         connection config, database admin, migrations, test set-up
 src/cli/        entry points: db.ts (db-commands.ts holds its logic)
+fixtures/       the FlowSure 300 device file and six documents; requirements.json,
+                24 requirements from MDR Annex I
+evals/cases/    flowsure-300.json, one seed case per requirement
 scripts/        the SDLC kit, and verify.mjs
 compose.yaml    the database server
 ```
 
-Later steps add the brief's folders: `src/ingest/`, `graph/`, `retrieve/`,
+Later steps add the brief's other folders: `src/graph/`, `retrieve/`,
 `agent/`, `validate/`, `report/` (I/O folders), `src/workflow/`,
-`src/review/` (the expert's page), `evals/`, `fixtures/` and `prompts/`.
+`src/review/` (the expert's page), the rest of `evals/` and `prompts/`.
 
 - **Layers.** Entry points (`src/cli/`, later `src/review/`) → `src/workflow/`
   → I/O folders (`src/db/` and the rest) → `src/domain/`. Imports only go that
@@ -222,6 +228,13 @@ Later steps add the brief's folders: `src/ingest/`, `graph/`, `retrieve/`,
   `src/lint-rules.test.ts` proves each rule fires.
 - **Pure and I/O.** Domain logic is pure functions in `src/domain/`. Model
   calls, storage and channels live in the I/O folders.
+- **Fixtures.** A document is `# Title`, a `Version: x.y` line, then `##`
+  sections; a case names a section by document title and heading. A verdict
+  follows from the case's elements: all supported is `met`, some `partly_met`,
+  none `missing`; a rule that doesn't match the device is `not_applicable`.
+  `npm run verify` fails when the files stop fitting
+  (`src/domain/fixture-checks.ts`). Changes under `fixtures/` and `evals/cases/`
+  count as code for the gates. The documents never hint at what they leave out.
 - **Lists.** Verdicts, routings, review decisions, eval-case sources and edge
   triples live in `src/domain/vocabulary.ts`. The migrations repeat them as
   check constraints, and `src/db/schema.test.ts` fails when they differ.

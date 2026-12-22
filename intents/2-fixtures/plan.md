@@ -260,3 +260,15 @@ pumping; the intended purpose no longer says rate and volume are chosen by the
 user; the benefit statement no longer claims accuracy; the usability standard is
 no longer named (it covers user profiles, section 5); a warning about flammable
 anaesthetics is gone (readable as a restriction on combinations, 14.1).
+
+### 2026-12-22 — subtask 5, gates and policy
+
+`isSource` in `scripts/intent-check-lib.mjs` counts everything under `fixtures/`
+and `evals/cases/` as code (test written first and seen to fail);
+`REVIEW-POLICY.md`'s Reviewed row names both (that row only, for §11's sake);
+`CLAUDE.md` and `README.md` describe the files.
+`npm run verify` green: typecheck, lint, 294 product tests (13 files), 718 kit
+tests. Subtask 6 (blind labels) is the coordinator's and is not done.
+
+Not changed, as the plan does not list it: `intents/README.md:61-62` names only
+`prompts/` as code whatever its extension.
