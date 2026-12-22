@@ -44,6 +44,12 @@ decide from measurements.
 - **Providers:** one config switch, as the brief says. A dependency or provider
   beyond its stack needs Eric's yes.
 - **Database:** migrations only go forward, and §1's constraints hold.
+- **Carried over from §1** (its review, round 4, F1 and F2; Eric chose to leave them
+  for this step): `DATABASE_URL` accepts a database name with `@` or `#` written
+  `%40` or `%23`, but the `pg` driver doesn't decode them, so `db:migrate` leaves an
+  empty database behind and fails. Refuse such names with the same fixed error,
+  correct the comment in `src/db/config.ts`, and test that
+  `jdbc:postgresql://h/db` is refused.
 - **Out of scope:** the check, the judge and routing (steps 5 and 6); applicability
   in the product (step 4); DBOS (step 7); verdict metrics and the full eval report
   (step 8); formats other than Markdown.
