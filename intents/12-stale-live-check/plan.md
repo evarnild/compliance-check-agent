@@ -180,3 +180,7 @@ this line is the implementer's to edit. -->
   false for a stale approval. `drain-lib.mjs` and `inbox-lib.mjs` unchanged.
 - Tests: 3 cases in queue.test.mjs, 1 in queue-lib.test.mjs, 1 in inbox-io.test.mjs
   (inbox and `canMove` together); they and the related files pass.
+
+### Phase 4: text (2026-12-22)
+- Commits: "§12: the policy says an approval older than the reviewed commit doesn't count".
+- Shipped: `REVIEW-POLICY.md` "Enforced" and the gates row in `intents/README.md`.
