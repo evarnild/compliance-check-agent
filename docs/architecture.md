@@ -21,9 +21,9 @@ Each principle says how it is checked:
    import Vitest. *Enforced* by `eslint.config.js`;
    `src/lint-rules.test.ts` proves each rule fires.
 2. **Dependencies point one way.** Entry points (`src/cli/`, later
-   `src/review/`) → `src/workflow/` → I/O folders (`src/db/`, `src/ingest/`,
-   later `graph/`, `retrieve/`, `agent/`, `validate/`, `report/`) →
-   `src/domain/`, never back up; skipping a layer downwards is allowed. Every
+   `src/review/`) → `src/workflow/` → I/O folders (`src/db/`, `src/models/`,
+   `src/ingest/`, `src/retrieve/`, `src/report/`, `src/testing/`, later
+   `graph/`, `agent/`, `validate/`) → `src/domain/`, never back up; skipping a layer downwards is allowed. Every
    folder under `src/` other than `domain/`, `workflow/`, `cli/` and `review/`
    is an I/O folder. Outside `src/domain/`, `import()` takes a plain string, so
    that the rule can read it. The layer rules cover `.js`, `.mjs` and `.cjs`
@@ -77,4 +77,6 @@ Each principle says how it is checked:
 | Exception | Principle | Reason |
 | --- | --- | --- |
 | The domain's lists are written again as check constraints in `src/db/migrations/` | 4 | The database must reject a bad value itself; `src/db/schema.test.ts` fails when the two differ |
+| The searched text of a section (heading, line end, body) is written in `src/domain/search-text.ts` and again in migration 0003 | 4 | PostgreSQL generates the full-text column and the embedding key from it; `src/db/schema.test.ts` fails when the two differ |
+| `src/models/` is an I/O folder that the brief doesn't name | 12 | Loading and retrieval both call models, and the check will; keys and providers stay in one place |
 | The development user, password and port appear in `compose.yaml` and `src/db/config.ts` | 4 | Compose can't import TypeScript; `src/db/config.test.ts` fails when they differ |

@@ -24,6 +24,8 @@ export interface LoadOptions {
 }
 
 export interface LoadResult {
+  /** The device the files describe. */
+  deviceId: string;
   /** Rows of the device, documents, requirements and cases that were written. */
   written: number;
   /** Texts embedded, by model. */
@@ -130,14 +132,14 @@ async function storeCases(client: Client, deviceId: string, cases: CaseContent[]
   return count;
 }
 
-async function store(client: Client, content: FixtureContent): Promise<number> {
+async function store(client: Client, content: FixtureContent) {
   const device = await storeDevice(client, content.device);
-  return (
+  const count =
     device.count +
     (await storeDocuments(client, device.id, content.documents)) +
     (await storeRequirements(client, content.requirements)) +
-    (await storeCases(client, device.id, content.cases))
-  );
+    (await storeCases(client, device.id, content.cases));
+  return { deviceId: device.id, written: count };
 }
 
 async function embed(client: Client, content: FixtureContent, options: LoadOptions): Promise<LoadResult['embedded']> {
@@ -175,8 +177,8 @@ export function load(url: string, options: LoadOptions): Promise<LoadResult> {
     const content = fixtureContent(sources);
     const embedded = await embed(client, content, options);
     await client.query('BEGIN');
-    const count = await store(client, content);
+    const stored = await store(client, content);
     await client.query('COMMIT');
-    return { written: count, embedded };
+    return { ...stored, embedded };
   });
 }

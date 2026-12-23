@@ -28,7 +28,9 @@
     "db:up": "node src/cli/db.ts up",
     "db:down": "node src/cli/db.ts down",
     "db:migrate": "node src/cli/db.ts migrate",
-    "db:reset": "node src/cli/db.ts reset"
+    "db:reset": "node src/cli/db.ts reset",
+    "ingest": "node src/cli/ingest.ts",
+    "eval:retrieval": "node src/cli/eval-retrieval.ts"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "4.0.127",

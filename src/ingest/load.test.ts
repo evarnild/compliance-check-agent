@@ -97,7 +97,7 @@ describe('loading the real files', () => {
       embedders: [embedder],
       beforeCalls: async (models) => void needed.push([...models]),
     });
-    expect(result).toEqual({ written: 0, embedded: {} });
+    expect(result).toEqual({ deviceId: expect.any(String), written: 0, embedded: {} });
     expect(embedder.calls).toEqual([]);
     expect(needed).toEqual([[]]);
     expect(await everyRow()).toEqual(before);

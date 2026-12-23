@@ -9,8 +9,9 @@ compliance-check-agent: A prototype AI agent that checks a medical device's tech
 
 The repository holds the
 AI-native SDLC kit (from ai-sdlc-kit, first built for heraklios) and the
-product's skeleton: the database, its migrations, the layers and the checks.
-No agent behaviour exists yet; the steps are in `docs/brief.md`.
+product so far: the database, its migrations, the layers and the checks, and
+the loading of the documents and retrieval of passages from them. Nothing judges
+a requirement yet; the steps are in `docs/brief.md`.
 
 The stack is TypeScript (strict) on Node.js 22.18 or later, PostgreSQL 16 +
 pgvector, DBOS Transact, Vercel AI SDK + zod, Vitest and OpenTelemetry. Product
@@ -25,6 +26,8 @@ npm run db:up          # start PostgreSQL 16 + pgvector (Docker Compose), 127.0.
 npm run db:migrate     # create this worktree's database if needed, apply pending migrations
 npm run db:reset       # drop and rebuild this worktree's database (refuses with DATABASE_URL set)
 npm run db:down        # stop the server, keep the data
+npm run ingest         # load the fixture files into this worktree's database, embedding only new texts
+npm run eval:retrieval # ingest, then recall@5 and MRR of the configured route; -- --compare measures every candidate
 npm run verify        # THE check before a change is done: typecheck, lint, test, test:kit
 npm run typecheck     # tsc, strict, no output
 npm run lint          # ESLint, fails on any warning (product code; the kit's .mjs stay outside)
@@ -55,6 +58,13 @@ and Docker.
   connection (a `postgres://` or `postgresql://` URL), `CCA_DB_PORT` the port (set it the same in every worktree: the
   server is shared). No `.env` file is loaded. Tests run in a throwaway database
   that is dropped afterwards. `db:down` stops the server for every worktree.
+- **Models and keys.** `CCA_EMBEDDING_MODEL` and `CCA_RERANKER` override the
+  default choice in `src/domain/model-catalog.ts`, which lists the known names.
+  Keys come from `VOYAGE_API_KEY` and `ANTHROPIC_API_KEY` only, read in
+  `src/models/providers.ts`; no `.env` file is loaded. The `ollama:` model needs
+  Ollama on this computer and no key. `ingest` and `eval:retrieval` call models,
+  so they are not part of `verify`, and tests can't reach the network. A command
+  names what is missing before its first call. Reports go to `evals/reports/`.
 - **Migrations** are plain SQL files in `src/db/migrations/`, forward only, each
   in its own transaction. Add a new file; don't edit an applied one.
 - **Shipping.** `npm run deliver` runs verify in the main checkout, which may
@@ -206,10 +216,16 @@ The principles, how each is checked and the recorded exceptions are in
 ```
 src/domain/     pure logic: vocabulary.ts (the domain's closed lists), the fixture
                 files' forms (fixtures.ts), applicability rules (applicability.ts),
-                the document splitter (markdown.ts), the cross-checks (fixture-checks.ts)
-src/ingest/     reads the fixture files and checks them (fixtures.ts)
+                the document splitter (markdown.ts), the cross-checks (fixture-checks.ts),
+                the model catalog, rank fusion, the metrics and the retrieval report
 src/db/         connection config, database admin, migrations, test set-up
-src/cli/        entry points: db.ts (db-commands.ts holds its logic)
+src/models/     the only place that builds a provider or reads a key
+src/ingest/     reads the fixture files, loads them, saves embeddings
+src/retrieve/   keyword and vector search, reranking, the route for a requirement
+src/report/     measures retrieval over the seed cases
+src/testing/    test helpers, fake models, and the block on the network
+src/cli/        entry points: db, ingest, eval-retrieval (logic in *-commands.ts)
+prompts/        versioned prompts
 fixtures/       the FlowSure 300 device file and six documents; requirements.json,
                 24 requirements from MDR Annex I
 evals/cases/    flowsure-300.json, one seed case per requirement
@@ -217,9 +233,9 @@ scripts/        the SDLC kit, and verify.mjs
 compose.yaml    the database server
 ```
 
-Later steps add the brief's other folders: `src/graph/`, `retrieve/`,
-`agent/`, `validate/`, `report/` (I/O folders), `src/workflow/`,
-`src/review/` (the expert's page), the rest of `evals/` and `prompts/`.
+Later steps add the brief's other folders: `src/graph/`, `agent/`, `validate/`
+(I/O folders), `src/workflow/`, `src/review/` (the expert's page) and the rest
+of `evals/`.
 
 - **Layers.** Entry points (`src/cli/`, later `src/review/`) → `src/workflow/`
   → I/O folders (`src/db/` and the rest) → `src/domain/`. Imports only go that

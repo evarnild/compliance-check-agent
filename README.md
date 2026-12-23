@@ -4,11 +4,13 @@ A prototype AI agent that checks a medical device's technical documentation agai
 
 Run with the AI-native SDLC from the start.
 
-So far there is the skeleton: a PostgreSQL 16 + pgvector database with its
-migrations, TypeScript (strict) on Node.js, and one command that checks it all.
-The agent itself is built in the steps of [`docs/brief.md`](docs/brief.md).
-The rest of the stack is DBOS Transact, the Vercel AI SDK with zod, and
-OpenTelemetry, each added by the step that first uses it.
+So far there is a PostgreSQL 16 + pgvector database with its migrations,
+TypeScript (strict) on Node.js, one command that checks it all, and the first
+part of the agent: it loads the documents and finds the five passages for a
+requirement, by keyword and vector search, merged and reranked. Model calls go
+through the Vercel AI SDK. The agent is built in the steps of
+[`docs/brief.md`](docs/brief.md); DBOS Transact and OpenTelemetry are added by
+the step that first uses each.
 
 The data the agent will be measured on is in the repository, all of it invented
 apart from the law:
@@ -42,6 +44,24 @@ npm run verify           # typecheck, lint, product tests, kit tests
 rebuilds this checkout's database from the migrations. `CCA_DB_PORT` changes the
 port and `DATABASE_URL` the whole connection (a `postgres://` URL). The password in `compose.yaml` is
 a development default, and the port is reachable from this machine only.
+
+## Loading and measuring
+
+```
+npm run ingest                      # load the files; a second run does nothing
+npm run eval:retrieval              # recall@5 and MRR of the configured route
+npm run eval:retrieval -- --compare # every embedding model with every reranker
+```
+
+Run `npm run db:migrate` first. `CCA_EMBEDDING_MODEL` is one of
+`ollama:qwen3-embedding:0.6b`, `voyage:voyage-4-large` and
+`voyage:voyage-4-lite`; `CCA_RERANKER` is `none`, `voyage:rerank-3` or
+`anthropic:claude-haiku-5-5`. The local model needs [Ollama](https://ollama.com)
+running and `ollama pull qwen3-embedding:0.6b`. The others need
+`VOYAGE_API_KEY` or `ANTHROPIC_API_KEY` in the shell; only the invented
+documents and our paraphrases are sent. Each run prints its tokens and dollars.
+`eval:retrieval` writes a report to `evals/reports/` and exits 1 when the
+configured route's recall@5 is below 0.95 or below keyword search alone.
 
 ## Commands
 
