@@ -12,29 +12,29 @@ points at them and records the decisions that have no other home.
 
 ## Decisions
 
-What you decide: answer Q1-Q5 (or say all recommended), then `spec_accepted`.
+What you decide: nothing open; Q1-Q5 are answered below.
 
 ### Open questions
 
 **Q1. Which embedding models are compared?** (B7, B14)
 a) two from Voyage AI, `voyage-4-large` and `voyage-4-lite`, and one that runs on your computer, `qwen3-embedding:0.6b` through Ollama · b) the local one only: no account, no key · c) Voyage only
-Recommend a: Anthropic has no embedding model, so this needs a provider beyond the brief's stack or a local model, and the comparison shows whether paying is worth it. It needs a Voyage account and key, and a 640 MB download.
+Recommend a: Anthropic has no embedding model, so this needs a provider beyond the brief's stack or a local model, and the comparison shows whether paying is worth it. It needs a Voyage account and key, and a 640 MB download. → taken: a
 
 **Q2. Which rerankers are compared?** (B10, B14)
 a) Voyage's `rerank-3` and Claude Haiku 5.5, each against no reranking · b) Claude Haiku 5.5 only · c) `rerank-3` only
-Recommend a: the brief allows "an LLM or a reranker", and either may turn out not to earn its place. It needs an Anthropic key too, which step 5 needs anyway.
+Recommend a: the brief allows "an LLM or a reranker", and either may turn out not to earn its place. It needs an Anthropic key too, which step 5 needs anyway. → taken: a
 
 **Q3. What result is good enough?** (B15)
 a) recall@5 of at least 0.95, and not below keyword search alone; the command fails otherwise · b) at least 0.90 · c) no target, report only
-Recommend a: keyword search alone already reaches 0.91 (see "Weak points"), so 0.90 would prove nothing about the rest. If no route reaches 0.95, the build stops and you decide.
+Recommend a: keyword search alone already reaches 0.91 (see "Weak points"), so 0.90 would prove nothing about the rest. If no route reaches 0.95, the build stops and you decide. → taken: a
 
 **Q4. What happens to a document's old version when it changes?** (B5)
 a) it stays in the database with its sections, marked as replaced, and is no longer searched · b) it is overwritten
-Recommend a: later findings cite sections, and an audit has to show the text as it was. The cost is one more column and a filter in every search.
+Recommend a: later findings cite sections, and an audit has to show the text as it was. The cost is one more column and a filter in every search. → taken: a
 
 **Q5. Who runs the measurement that calls the providers?** (B14)
 a) you, with one command in your own terminal, where you set the keys; the build pauses for it once, and I read the report it writes · b) an agent, after you set the keys in this session's environment and say it may call both providers
-Recommend a: the keys then stay out of every agent session. It is a few minutes of your time.
+Recommend a: the keys then stay out of every agent session. It is a few minutes of your time. → taken: a
 
 ### Weak points
 
@@ -56,7 +56,8 @@ Recommend a: the keys then stay out of every agent session. It is a few minutes 
 
 ### Answers and amendments
 
-None.
+- 2026-12-23T09:53Z eric@laptop-ddhcbne9: "accept 3", in answer to "Do you accept all five
+  recommendations, and may I record spec_accepted for §3?" — Q1 a, Q2 a, Q3 a, Q4 a, Q5 a
 
 ## Sources that apply
 
