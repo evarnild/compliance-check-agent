@@ -33,6 +33,10 @@ None.
   law doesn't. For 21.2, only Alarms says that wrong delivery is signalled: Safety
   architecture and Fault handling no longer mention an alarm. No verdict changes.
   The blind labels are redone for the cases this touches.
+- 2026-12-23T08:35Z eric@laptop-ddhcbne9: "/auto 2, F5 a" (review round 2).
+  Requirement 3 also asks that risks are controlled, so case 3 gets that element,
+  supported by Risk control measures, which becomes an expected section. The
+  verdict stays `met`. The blind label is redone.
 
 ## Goal
 
@@ -135,7 +139,7 @@ Elements and where each is supported ("—" is a planted gap):
 
 | Ref | Elements |
 | --- | --- |
-| 3 | documented plan → Risk management process; hazards identified and analysed → Hazard analysis; risks evaluated for intended use and foreseeable misuse → Hazard analysis; production and market experience fed back → Production and post-production information |
+| 3 | documented plan → Risk management process; hazards identified and analysed → Hazard analysis; risks evaluated for intended use and foreseeable misuse → Hazard analysis; risks controlled → Risk control measures; production and market experience fed back → Production and post-production information |
 | 4 | safe design first → Risk control measures; protective measures and alarms next → Risk control measures; users told of residual risks → Warnings and residual risks |
 | 5 | ergonomics and use environment reduce use error → Use-related risks; users' knowledge, experience and training taken into account → — |
 | 6 | lifetime stated → —; performance kept over it under normal stress → — |

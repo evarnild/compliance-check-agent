@@ -48,6 +48,7 @@ Needs rework: name these remaining risks in Warnings and residual risks, in one 
 Needs decision:
 a) add the element "risks controlled → Risk control measures" to case 3 and to the plan's Elements table · b) leave it: B4 asks only that the paraphrase covers the elements, not the reverse
 Recommend a: it is one element in a file that round 3 reviews anyway, and the search is then measured against all of requirement 3.
+Decided a — 2026-12-23T08:35Z eric@laptop-ddhcbne9: "/auto 2, F5 a".
 
 ### Round 1's findings
 
