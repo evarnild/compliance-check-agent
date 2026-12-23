@@ -12,21 +12,21 @@ at them and records the decisions that have no other home.
 
 ## Decisions
 
-What you decide: answer Q1 to Q3 (or say all recommended), then `spec_accepted`.
+What you decide: nothing open; Q1 to Q3 are answered below.
 
 ### Open questions
 
 **Q1. What looks for secrets?** (B2)
 a) our own short list of key formats, in the kit · b) `secretlint`, an npm package with a maintained list; it brings 27 packages · c) `gitleaks`, a separate program with the longest list, to install on each computer
-Recommend a: it needs no dependency, so it also works before a push from a fresh worktree, and it covers Voyage keys, which neither `secretlint`'s standard rules nor GitHub's own list mention. It knows fewer formats; GitHub's push protection covers many of the others.
+Recommend a: it needs no dependency, so it also works before a push from a fresh worktree, and it covers Voyage keys, which neither `secretlint`'s standard rules nor GitHub's own list mention. It knows fewer formats; GitHub's push protection covers many of the others. → taken: a
 
 **Q2. When does a vulnerable dependency fail `verify`?** (B6)
 a) when the change itself brings it in, from severity "high" up; anything else is a clear warning · b) always, from "high" up · c) never, warnings only
-Recommend a: b would let a vulnerability published overnight stop a delivery that has nothing to do with it. The cost of a is that somebody has to act on the warnings.
+Recommend a: b would let a vulnerability published overnight stop a delivery that has nothing to do with it. The cost of a is that somebody has to act on the warnings. → taken: a
 
 **Q3. Who may accept a finding, so that it no longer fails?** (B8)
 a) only you: an agent stops and asks, and your words go into the record · b) an agent may, with a reason, and the review looks at it
-Recommend a: otherwise an agent could wave its own key through, and the branch is pushed before the review. It should be rare, because test keys are put together from pieces and don't match.
+Recommend a: otherwise an agent could wave its own key through, and the branch is pushed before the review. It should be rare, because test keys are put together from pieces and don't match. → taken: a
 
 ### Weak points
 
@@ -41,7 +41,7 @@ Recommend a: otherwise an agent could wave its own key through, and the branch i
 
 ### Answers and amendments
 
-None.
+- 2026-12-23T10:06Z eric@laptop-ddhcbne9: "yes, all recommended, record spec_accepted for §14 and §15" — Q1 a, Q2 a, Q3 a
 
 ## Sources that apply
 
