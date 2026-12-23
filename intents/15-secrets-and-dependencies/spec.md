@@ -45,6 +45,9 @@ Recommend a: otherwise an agent could wave its own key through, and the branch i
 - **A1.** 2026-12-23T10:23Z eric@laptop-ddhcbne9: "/auto 15, count address passwords from 3 characters", in answer to the
   build's stop: a one-letter stand-in password in the product's own tests was a finding, while AC8
   accepts four values and no others. B2 changed.
+- **A2.** 2026-12-23T11:10Z eric@laptop-ddhcbne9: "/auto 15, all recommended", in answer to review round 1
+  (F6 a, F7 a, F8 a, F13 a). B1: UTF-16 files. B2: more ways to write an assignment. B6: what
+  the change is compared with. B8: a date in the future.
 
 ## Sources that apply
 
@@ -73,11 +76,14 @@ What I tried on this repository, on 2026-12-23:
 - **B1.** `npm run check:secrets` is a new check in `npm run verify`. It reads the files Git
   tracks, new files that Git doesn't ignore, and every commit of this branch that isn't on
   `origin` yet, with its message. So a key that was added and removed again is found. Without
-  a remote, it reads the branch's whole history. Binary files are skipped.
+  a remote, it reads the branch's whole history. Binary files are skipped; a file that starts with a UTF-16 mark is
+  read as text *(A2)*.
 - **B2.** It looks for *(Q1)*: keys of Anthropic, Voyage AI, OpenAI, GitHub, AWS, Google, Slack
   and npm; private key blocks; signed web tokens; a web or database address with a password of
   3 characters or more in it *(A1)*; and a literal text of 12 characters or more assigned to a name like `api_key`, `secret`,
-  `token` or `password`.
+  `token` or `password`. That holds with and without quotes, in either case, inline as in
+  `NAME=value command`, in JSON inside JSON, and as a fallback after `||` or `??`. An unquoted
+  value that is code doesn't count: one that holds `(`, or starts with a name and a dot *(A2)*.
 - **B3.** A finding fails the check. It shows the file and line, or the commit, the kind, and
   a short fingerprint. It never shows the value or any part of it, on any path, errors
   included.
@@ -92,8 +98,8 @@ What I tried on this repository, on 2026-12-23:
   the versions in `package-lock.json`, development tools included, and lists each vulnerable
   package with its severity and the version that fixes it, if there is one.
 - **B6.** It fails *(Q2)* for a vulnerability of severity "high" or "critical" in a package
-  version that the change adds: one that isn't in the lockfile of `main` (on a branch) or of
-  `origin/main` (on `main`). Every other vulnerability is a warning.
+  version that the change adds: one that isn't in the lockfile of the commit where the branch
+  left `main` *(A2)*, or of `origin/main` (on `main`). Every other vulnerability is a warning.
 - **B7.** When npm can't be reached, or its answer can't be read, the check says "not
   checked". That is a warning if the lockfile is unchanged, and a failure if it changed.
 
@@ -102,7 +108,7 @@ What I tried on this repository, on 2026-12-23:
 - **B8.** Accepted findings are in one file, `accepted-findings.json` *(Q3)*. A secret is
   listed by kind and fingerprint, a vulnerability by its public number and package, each with
   a reason, the date and who accepted it. An accepted vulnerability counts again after 90
-  days. A malformed entry fails the check.
+  days. A malformed entry fails the check, and so does a date in the future *(A2)*.
 - **B9.** `verify` runs its six checks side by side. Its closing list shows warnings beside
   the result, for example `PASS check:dependencies (2 warnings)`, so that a green run doesn't
   hide them.

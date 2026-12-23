@@ -24,7 +24,9 @@ None.
 
 ### Answers and amendments
 
-None.
+- **A2.** 2026-12-23T11:10Z eric@laptop-ddhcbne9: "/auto 15, all recommended", in answer to review round 1
+  (F6 a, F7 a, F8 a, F13 a). S1, S2 and S4 follow the spec's A2 where they say otherwise: the
+  assignment patterns, UTF-16 files, the base lockfile, and a date in the future.
 
 ## Goal
 

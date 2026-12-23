@@ -58,7 +58,7 @@ Needs rework: let the value run to the last `@` before the next `/`, quote or sp
 
 Needs decision:
 a) find these forms too, but not an unquoted value that is code: one that holds `(`, or starts with a name and a dot (F12) · b) keep today's rule and write its limits into B2
-Recommend a: I tried patterns for the lower-case, inline and escaped forms on this branch and on §3's. The only hit was the development password in `compose.yaml`, which is already accepted. I did not try the fallback form.
+Recommend a: I tried patterns for the lower-case, inline and escaped forms on this branch and on §3's. The only hit was the development password in `compose.yaml`, which is already accepted. I did not try the fallback form. → taken: a (eric@laptop-ddhcbne9, 2026-12-23T11:10Z)
 
 **F7 · MEDIUM** `scripts/secrets-io.mjs:44,93` — A text file saved as UTF-16 is skipped as binary.
 - Any zero byte makes a file binary, and UTF-16 text is full of them. Windows PowerShell 5.1 writes UTF-16 with `>`, so a saved log can be one.
@@ -67,7 +67,7 @@ Recommend a: I tried patterns for the lower-case, inline and escaped forms on th
 
 Needs decision:
 a) read files that start with a UTF-16 mark as text, in both scans; other files with a zero byte stay skipped · b) keep it and name it as a weak point
-Recommend a: such files are text to whoever writes them, and the repository is public.
+Recommend a: such files are text to whoever writes them, and the repository is public. → taken: a (eric@laptop-ddhcbne9, 2026-12-23T11:10Z)
 
 **F8 · MEDIUM** `scripts/check-dependencies.mjs:30-36` — A branch that is behind `main` can fail for a dependency it never touched.
 - The check compares with `main` as it is now. When `main` has upgraded a vulnerable package, an older branch still has the old version, which then counts as "added here".
@@ -76,7 +76,7 @@ Recommend a: such files are text to whoever writes them, and the repository is p
 
 Needs decision:
 a) compare with the commit where the branch left `main` · b) keep it, so that a branch must be rebased
-Recommend a: it is what "the change adds" means, and after a merge `main`'s newer lockfile counts anyway.
+Recommend a: it is what "the change adds" means, and after a merge `main`'s newer lockfile counts anyway. → taken: a (eric@laptop-ddhcbne9, 2026-12-23T11:10Z)
 
 **F9 · MEDIUM** `scripts/check-dependencies.mjs:18` — With npm set to offline, the check says "no known vulnerabilities" although nobody was asked.
 - With `npm_config_offline=true`, npm answers with an empty list and exit 0. The check printed "no known vulnerabilities" and passed.
@@ -105,7 +105,7 @@ Worth a look. The second reading objects as well: a line that sets it to `z.stri
 **F13 · LOW** `scripts/accepted-lib.mjs:58-61` — A vulnerability accepted with a date in the future never expires until 90 days after that date. A typing mistake in the year is enough. The second reading objects: B8 says 90 days.
 Needs decision:
 a) a date in the future is a malformed entry, so the check fails and says so · b) such an entry just does not count
-Recommend a: the mistake is named where it is.
+Recommend a: the mistake is named where it is. → taken: a (eric@laptop-ddhcbne9, 2026-12-23T11:10Z)
 
 **F14 · LOW** `scripts/push-branch.mjs:50-60`, `scripts/deliver.mjs:275-279` — The check reads one commit, and the push then sends the branch by name. A commit made in between (well under a second here) would go out unread. Sending the checked commit's hash would close it. Worth a look.
 
