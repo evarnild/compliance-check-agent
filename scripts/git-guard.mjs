@@ -7,7 +7,7 @@
 // It only reads: the one git command it runs is `rev-parse`.
 import { execFileSync } from 'node:child_process';
 import { readFileSync, statSync } from 'node:fs';
-import { homedir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -60,6 +60,7 @@ try {
     dialect: event.tool_name === 'PowerShell' ? 'powershell' : 'bash',
     cwd: event.cwd,
     home: homedir(),
+    tmp: tmpdir(),
     folder: folderReader(projectDir),
   });
   if (verdict) refuse(verdict.message);

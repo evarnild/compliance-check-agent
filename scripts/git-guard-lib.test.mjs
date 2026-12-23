@@ -12,6 +12,7 @@ const FOLDERS = {
   [`${MAIN}/src`]: { inRepo: true, isMain: true },
   [WT]: { inRepo: true, isMain: false },
   [OTHER]: { inRepo: false, isMain: false },
+  'C:/Users/ada/Temp/scratch': { inRepo: true, isMain: false },
   'C:/Users/ada': { inRepo: false, isMain: false },
 };
 const folder = (dir) => {
@@ -19,7 +20,7 @@ const folder = (dir) => {
   return key ? { exists: true, ...FOLDERS[key] } : { exists: false };
 };
 const ask = (command, { cwd = MAIN, dialect = 'bash' } = {}) =>
-  judge({ command, cwd, dialect, folder, home: 'C:\\Users\\ada', platform: 'win32' });
+  judge({ command, cwd, dialect, folder, home: 'C:\\Users\\ada', tmp: 'C:\\Users\\ada\\Temp', platform: 'win32' });
 /** The id of the refusal, or null. */
 const verdict = (command, options) => ask(command, options)?.id ?? null;
 
@@ -222,6 +223,14 @@ describe('B4: the folder a call acts on', () => {
 
   it('no current folder is unreadable', () => {
     expect(ask('git push', { cwd: null })?.message).toContain('write the path out');
+  });
+
+  it("reads Git Bash's /tmp as the temporary folder, and PowerShell's as it is", () => {
+    expect(verdict('git -C /tmp/scratch push', { cwd: OTHER })).toBe('push');
+    expect(verdict('cd /tmp/scratch && git reset --hard', { cwd: OTHER })).toBe('reset');
+    expect(verdict('git push', { cwd: '/tmp/scratch' })).toBe('push');
+    expect(verdict('git -C /tmp/scratch push', { cwd: OTHER, dialect: 'powershell' })).toBeNull();
+    expect(verdict('git -C /tmpx/scratch push', { cwd: OTHER })).toBeNull();
   });
 
   it('PowerShell: Set-Location, $variables, $env: and backslashes', () => {

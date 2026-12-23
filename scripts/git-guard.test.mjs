@@ -3,7 +3,8 @@
 // in the temporary folder (§14 B1, B4, B8, B9). One set of repositories.
 import { spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { join, relative } from 'node:path';
 import { after, describe, it } from 'node:test';
 import { each, expect } from './expect.mjs';
 import { CLOSING } from './git-guard-lib.mjs';
@@ -71,7 +72,10 @@ describe('the folder, asked of git', () => {
   it('follows cd and -C, in the forms a folder is written on this computer', () => {
     const forward = MAIN.replace(/\\/g, '/');
     const forms = [MAIN, forward];
-    if (process.platform === 'win32') forms.push(forward.replace(/^([a-z]):/i, (_, d) => `/${d.toLowerCase()}`), forward.toUpperCase());
+    if (process.platform === 'win32') {
+      forms.push(forward.replace(/^([a-z]):/i, (_, d) => `/${d.toLowerCase()}`), forward.toUpperCase());
+      forms.push(`/tmp/${relative(tmpdir(), MAIN).replace(/\\/g, '/')}`); // Git Bash's name for the temporary folder
+    }
     for (const form of forms) {
       refused(event(`git -C "${form}" merge x`, CLONE), /npm run deliver/);
       refused(event(`cd "${form}" && git merge x`, CLONE), /npm run deliver/);

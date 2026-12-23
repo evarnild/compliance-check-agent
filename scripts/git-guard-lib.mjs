@@ -108,12 +108,18 @@ function slashes(path, win32) {
   return win32 ? p.replace(/^\/(?:cygdrive\/)?([a-z])(?=\/|$)/i, (_, drive) => `${drive.toUpperCase()}:/`) : p;
 }
 
+/** A path as Bash reads it: on Windows, Git Bash's `/tmp` is the temporary folder. */
+function bashPath(path, ctx) {
+  const p = ctx.win32 && ctx.tmp ? path.replace(/^\/tmp(?=\/|$)/, () => ctx.tmp) : path;
+  return slashes(p, ctx.win32);
+}
+
 /** `target` seen from `base`, or null when it cannot be read from the text. */
 function resolveFolder(base, target, ctx) {
   let t = target.replace(/^~(?=$|[\\/])/, () => ctx.home);
   t = t.replace(/\$\{((?:env:)?\w+)\}|\$((?:env:)?\w+)/gi, (all, braced, plain) => ctx.lookup(braced ?? plain) ?? all);
   if (/[$*?]/.test(t) || t.startsWith('~')) return null;
-  t = slashes(t, ctx.win32);
+  t = ctx.ps ? slashes(t, ctx.win32) : bashPath(t, ctx);
   if (/^([a-z]:)?\//i.test(t)) return posix.normalize(t);
   return base === null ? null : posix.join(base, t);
 }
@@ -140,7 +146,7 @@ function collect(text, dialect, start, ctx, out) {
     scope.vars.set(key(name), value);
   };
   const lookup = (name) => (name === 'HOME' ? ctx.home : scope.vars.get(key(name)));
-  const folderCtx = { ...ctx, lookup };
+  const folderCtx = { ...ctx, ps, lookup };
   const expand = (value) =>
     value.replace(/^~(?=$|\/)/, () => ctx.home).replace(/\$\{((?:env:)?\w+)\}|\$((?:env:)?\w+)/gi, (all, a, b) => lookup(a ?? b) ?? all);
 
@@ -240,11 +246,11 @@ const refusal = (id, text) => ({ id, message: `git guard: refused ${text}\n${CLO
  * `folder(dir)` returns `{ exists, inRepo, isMain }`; it is asked only when a
  * rule could apply.
  */
-export function judge({ command, dialect = 'bash', cwd, home, folder, platform = process.platform }) {
+export function judge({ command, dialect = 'bash', cwd, home, tmp, folder, platform = process.platform }) {
   const win32 = platform === 'win32';
-  const ctx = { win32, home: slashes(home ?? '', win32) };
+  const ctx = { win32, home: slashes(home ?? '', win32), tmp: slashes(tmp ?? '', win32) };
   const out = { calls: [], unclosed: false, worktreeAdd: false };
-  const start = { dir: cwd ? posix.normalize(slashes(cwd, win32)) : null, vars: new Map(), gitEnv: false };
+  const start = { dir: cwd ? posix.normalize(bashPath(cwd, ctx)) : null, vars: new Map(), gitEnv: false };
   collect(command, dialect, start, ctx, out);
 
   if (out.unclosed) {
