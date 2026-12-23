@@ -14,6 +14,7 @@ const FOLDERS = {
   [OTHER]: { inRepo: false, isMain: false },
   'C:/': { inRepo: false, isMain: false },
   'C:/Users/ada/Temp/scratch': { inRepo: true, isMain: false },
+  'C:/Users/ada/Tempx/scratch': { inRepo: true, isMain: false },
   'C:/Users/ada': { inRepo: false, isMain: false },
 };
 const folder = (dir) => {
@@ -212,6 +213,10 @@ describe('B4: the folder a call acts on', () => {
   each([
     ['cd "$SOMEWHERE" && git push'],
     ['cd "$SOMEWHERE"; cd sub; git push'], // relative to a folder that can't be read
+    ['cd "$SOMEWHERE"; cd C:/nowhere; git push'], // a full path that isn't there leaves the shell in it
+    // F13: brackets and bash -c inherit GIT_DIR
+    ['export GIT_DIR=x; (git push)'],
+    ['export GIT_DIR=x; bash -c "git push"'],
     ['cd $(git rev-parse --show-toplevel) && git checkout x'],
     ['git -C "$T/repo" push'],
     ['cd - && git push'],
@@ -251,6 +256,25 @@ describe('B4: the folder a call acts on', () => {
       expect(verdict(`${other}; cd C:\\new; git push`, ps), other).toBe('push');
     }
     expect(verdict('Set-Location C:\\nowhere; git push', ps)).toBe('push');
+  });
+
+  it('PowerShell: an unreadable folder stays so through a cd to a missing one', () => {
+    expect(ask('cd "$SOMEWHERE"; cd C:\\nowhere; git push', { dialect: 'powershell' })?.message).toContain('write the path out');
+  });
+
+  it('git is asked once per folder, however many calls act on it', () => {
+    const asked = [];
+    const counted = (dir) => {
+      asked.push(dir);
+      return folder(dir);
+    };
+    expect(judge({ command: 'git reset --hard; git clean -fd', cwd: OTHER, folder: counted, platform: 'win32' })).toBeNull();
+    expect(asked).toEqual([OTHER]);
+  });
+
+  it('outside Windows /tmp is the folder it names', () => {
+    const only = (dir) => ({ exists: true, inRepo: dir === '/tmp/s', isMain: false });
+    expect(judge({ command: 'git -C /tmp/s push', cwd: '/home/a', tmp: '/var/t', folder: only, platform: 'linux' })?.id).toBe('push');
   });
 
   it('a missing folder that passes does not end the check', () => {

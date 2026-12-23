@@ -148,7 +148,7 @@ function folderPath(node, keep) {
     }
   }
   if (path !== null && /^[a-z]:$/i.test(path)) path += '/'; // `C:` alone means the drive's current folder
-  if (path !== null && moved && !keep(path)) path = folderPath(from, keep) ?? path;
+  if (path !== null && moved && !keep(path)) path = folderPath(from, keep);
   node.path = path;
   return path;
 }
@@ -299,6 +299,9 @@ export function judge({ command, dialect = 'bash', cwd, home, tmp, folder, exist
     return refusal('quoting', "a git command whose quoting can't be followed. Close the quote, or write the message to a file and use `git commit -F <file>`.");
   }
 
+  // git is asked once per folder, however many calls act on it (plan S2)
+  const answers = new Map();
+  const about = (dir) => answers.get(dir) ?? answers.set(dir, folder(dir)).get(dir);
   // a folder that isn't there is kept when this command may make it
   const keep = (dir) => out.creates || out.worktreeAdd || exists(dir);
   for (const call of out.calls) {
@@ -309,7 +312,7 @@ export function judge({ command, dialect = 'bash', cwd, home, tmp, folder, exist
       refusal(call.id, `${label} (${what}): the folder it acts on can't be read, so write the path out (\`git -C <full path> …\`). Rule: ${rule}.`);
     const dir = folderPath(call.dir, keep);
     if (dir === null) return unreadable();
-    const at = folder(dir);
+    const at = about(dir);
     if (!at.exists) {
       // a folder that isn't there yet is usually a clone made by this command; a new worktree is ours
       if (out.worktreeAdd) return unreadable();
