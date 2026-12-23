@@ -31,6 +31,10 @@
     "db:reset": "node src/cli/db.ts reset"
   },
   "dependencies": {
+    "@ai-sdk/anthropic": "4.0.127",
+    "@ai-sdk/openai-compatible": "3.0.111",
+    "@ai-sdk/voyage": "2.0.100",
+    "ai": "7.1.18",
     "node-pg-migrate": "9.0.1",
     "pg": "8.23.1",
     "zod": "4.6.7"

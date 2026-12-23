@@ -13,5 +13,7 @@ export default defineConfig({
     hookTimeout: 180_000,
     // Makes the throwaway database; fails the run when the server is down.
     globalSetup: ['src/db/testing.ts'],
+    // No test reaches a provider.
+    setupFiles: ['src/testing/no-network.ts'],
   },
 });
