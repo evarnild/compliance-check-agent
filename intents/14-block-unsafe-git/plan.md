@@ -175,3 +175,12 @@ Choices the plan left to the implementer, or that differ from it:
 - `zsh`, `dash` and `pwsh` are followed like `sh` and `powershell`.
 - A bracket ends its `cd` in Bash only: PowerShell has one location.
 - `GIT_WORK_TREE=` makes a folder unreadable like `GIT_DIR=`.
+
+### 2026-12-23 — subtask 4: switched on
+
+Commit: `9327dfb`.
+
+- Shipped: the `PreToolUse` entry in `.claude/settings.json` and the test that pins its five
+  values. Run by hand with an event on standard input, the script refused a push and a
+  checkout in the main checkout and let `restore --staged` pass. No Claude session was started.
+- `npm run verify` green (1000 kit tests, 0 failed). No divergence.
