@@ -22,6 +22,11 @@ mkdirSync(join(MAIN, 'sub'));
 mkdirSync(OTHER);
 mkdirSync(PLAIN);
 git(OTHER, 'init', '-q', '-b', 'main');
+// a repository git itself cannot read
+const UNREADABLE = join(sandbox.sandbox, 'unreadable');
+mkdirSync(UNREADABLE);
+git(UNREADABLE, 'init', '-q', '-b', 'main');
+writeFileSync(join(UNREADABLE, '.git', 'config'), '[\n');
 
 /** Runs the hook on `input`, as Claude Code does, for the project in `MAIN`. */
 function hook(input, { script = join(SCRIPTS, 'git-guard.mjs'), env = {} } = {}) {
@@ -82,6 +87,22 @@ describe('the folder, asked of git', () => {
   });
 });
 
+describe('how the hook reads the event and its surroundings', () => {
+  it('reads the command of the PowerShell tool as PowerShell', () => {
+    refused(event('Write-Host `"x; git push', MAIN, 'PowerShell'), /npm run push-branch/);
+  });
+
+  it('asks git about the folder itself, whatever GIT_DIR it inherited', () => {
+    passes(event('git push', CLONE), { env: { GIT_DIR: join(MAIN, '.git') } });
+  });
+
+  it('takes the repository it lies in when no project folder is named', () => {
+    mkdirSync(join(MAIN, 'scripts'), { recursive: true });
+    for (const f of ['git-guard.mjs', 'git-guard-lib.mjs', 'shell-words.mjs']) copyFileSync(join(SCRIPTS, f), join(MAIN, 'scripts', f));
+    refused(event('git push'), /npm run push-branch/, { script: join(MAIN, 'scripts', 'git-guard.mjs'), env: { CLAUDE_PROJECT_DIR: '' } });
+  });
+});
+
 describe('what passes without asking git', () => {
   each([
     'git status',
@@ -114,6 +135,10 @@ describe('B8: when the hook cannot judge', () => {
   it('refuses when git cannot be run', () => {
     const env = Object.fromEntries(Object.keys(GIT_ENV).filter((k) => /^path$/i.test(k)).map((k) => [k, PLAIN]));
     refused(event('git push'), broken, { env: { ...env, PATH: PLAIN } });
+  });
+
+  it('refuses when git fails to read the folder', () => {
+    refused(event('git push', UNREADABLE), broken);
   });
 
   it('refuses when the project folder is no repository', () => {

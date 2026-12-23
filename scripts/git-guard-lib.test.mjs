@@ -29,6 +29,7 @@ describe('B2: refused in every checkout of the repository', () => {
     ['git push origin main', 'push'],
     ['git push --force origin feat/x', 'push'],
     ['git push --delete origin feat/x', 'push'],
+    ['git push -on origin x', 'push'], // -o takes the n as its value: no dry run
     ['git reset --hard', 'reset'],
     ['git reset --hard HEAD~1', 'reset'],
     ['git reset --merge', 'reset'],
@@ -40,6 +41,7 @@ describe('B2: refused in every checkout of the repository', () => {
     ['git restore --staged --worktree a', 'restore'],
     ['git restore -SW a', 'restore'],
     ['git restore -s HEAD~1 a', 'restore'],
+    ['git restore -sSTABLE a', 'restore'], // the S belongs to the source's name
     ['git checkout -- src/a.ts', 'checkout-discard'],
     ['git checkout .', 'checkout-discard'],
     ['git checkout HEAD -- a', 'checkout-discard'],
@@ -93,6 +95,7 @@ describe('the harmless neighbour of each passes, also in the main checkout', () 
     'git branch --show-current',
     'git branch -vv',
     'git branch -u origin/main',
+    'git branch -uorigin/dev',
     'git branch new-one',
     'git worktree remove ../x',
     'git worktree list',
@@ -155,6 +158,9 @@ describe('B4: the folder a call acts on', () => {
     [`git -C .. -C clone push`, MAIN],
     [`cd .. && cd clone && git push`, MAIN],
     [`pushd ${OTHER} && git push; popd`, MAIN],
+    [`if true; then cd ${OTHER}; git push; fi`, MAIN],
+    [`git checkout -bfix`, WT],
+    [`git switch -cfix`, WT],
     [`cd ~ && git push`, MAIN],
     [`cd && git push`, MAIN],
     [`cd "$HOME" && git push`, MAIN],
@@ -278,6 +284,7 @@ describe('B5: finding the git call', () => {
     'cat notes | grep "git push"',
     '# git push',
     'ls # then git push',
+    'node tool.mjs --grep "git" push',
     'npm run push-branch -- 14',
     'bash scripts/x.sh',
   ])('%j passes', (command) => {
