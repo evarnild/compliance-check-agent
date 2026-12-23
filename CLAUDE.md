@@ -60,6 +60,8 @@ and Docker.
   that is dropped afterwards. `db:down` stops the server for every worktree.
 - **Models and keys.** `CCA_EMBEDDING_MODEL` and `CCA_RERANKER` override the
   default choice in `src/domain/model-catalog.ts`, which lists the known names.
+  The default was not chosen by a comparison, which has not been run, and it
+  misses the recall target: `docs/retrieval.md`.
   Keys come from `VOYAGE_API_KEY` and `ANTHROPIC_API_KEY` only, read in
   `src/models/providers.ts`; no `.env` file is loaded. The `ollama:` model needs
   Ollama on this computer and no key. `ingest` and `eval:retrieval` call models,

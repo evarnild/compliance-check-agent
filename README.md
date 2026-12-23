@@ -65,6 +65,12 @@ configured route's recall@5 is below 0.95 or below keyword search alone, or when
 a reranker failed; a comparison then finishes the other routes and names the
 failed one.
 
+The default is `ollama:qwen3-embedding:0.6b` with no reranker, because it is
+free and needs no key, not because a comparison chose it: none has been run
+against Voyage or Anthropic. It misses the 0.95 target.
+[`docs/retrieval.md`](docs/retrieval.md) has its numbers and how to run the
+comparison.
+
 Before a comparison, add a payment method to the Voyage account: without one it
 allows 3 requests and 10,000 tokens a minute, too few for `--compare`.
 
