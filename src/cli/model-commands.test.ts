@@ -185,6 +185,15 @@ describe('npm run eval:retrieval', () => {
     expect(lines).toContain(`Target not met: the configured route ${LOCAL} + voyage:rerank-3 failed at requirement 3: voyage:rerank-3 failed (HTTP 429)`);
   });
 
+  it("hands a finished run's tokens to the report and to the screen", async () => {
+    const { deps, lines, reports } = setup();
+    deps.usage['voyage:rerank-3'] = { input: 4000, output: 0 };
+    expect(await runEvalRetrieval([], deps)).toBe(0);
+    const spent = 'voyage:rerank-3: 4000 input and 0 output tokens, $0.0002';
+    expect(reports[0]!.content).toContain(spent);
+    expect(lines).toContain(spent);
+  });
+
   it('refuses another argument', async () => {
     const { deps, errors } = setup();
     expect(await runEvalRetrieval(['--all'], deps)).toBe(1);

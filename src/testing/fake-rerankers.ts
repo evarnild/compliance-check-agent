@@ -31,10 +31,10 @@ export const arrangingLlm = (arrange: (numbers: number[]) => number[]) =>
 
 /** A reranking model that orders whatever it gets by `arrange` of its positions. */
 export function arrangingRanker(arrange: (positions: number[]) => number[]) {
-  const calls: { query: string }[] = [];
+  const calls: { query: string; documents: string[] }[] = [];
   const model = new MockRerankingModelV4({
     doRerank: async ({ query, documents }) => {
-      calls.push({ query });
+      calls.push({ query, documents: documents.values as string[] });
       const order = arrange((documents.values as string[]).map((_, at) => at));
       return {
         ranking: order.map((index, place) => ({ index, relevanceScore: 1 - place / 100 })),

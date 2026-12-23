@@ -124,6 +124,8 @@ describe('a failed route', () => {
     expect(report).toContain('Failed at requirement 4: voyage:rerank-3 failed (HTTP 429). Not scored, not priced, and not a candidate.');
     // In the route's own stage table.
     expect(report).toContain('| reranked | failed | failed |\n');
+    // And per case: no score and no list of missed sections.
+    expect(report).toContain('| 3 | 1.000 / 1.000 | 1.000 / 1.000 | 1.000 / 1.000 | failed | failed |');
   });
 
   it('is said plainly when it is the configured route', () => {

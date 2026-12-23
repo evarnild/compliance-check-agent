@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { worktreeRoot } from '../db/config.ts';
 import { searchText } from '../domain/search-text.ts';
@@ -117,6 +119,20 @@ describe('measure', () => {
     await db.client.query('ROLLBACK');
   });
 
+  it("does not price the text of another device's document", async () => {
+    const run = async () =>
+      (await measure(db.client, { deviceId, embedding: MODEL, rerankers: [{ kind: 'none', name: 'none' }], usage: {}, clock: () => 0 }))[0]!;
+    const before = (await run()).embeddingTokens;
+    await db.client.query('BEGIN');
+    await db.client.query(
+      `WITH other AS (INSERT INTO device (name, class, is_active, has_software, is_sterile, version) VALUES ('Other', 'IIb', true, true, false, '1') RETURNING id),
+            theirs AS (INSERT INTO document (device_id, title, version, sha256) SELECT id, 'Theirs', '1.0', 'theirs' FROM other RETURNING id)
+       INSERT INTO section (document_id, heading, ordinal, text, start_offset, end_offset) SELECT id, 'Theirs', 1, repeat('x', 900), 0, 900 FROM theirs`,
+    );
+    expect((await run()).embeddingTokens).toBe(before);
+    await db.client.query('ROLLBACK');
+  });
+
   // F6: what came back is kept, with every stage's place and score.
   it("keeps each route's first five sections with their places and scores", async () => {
     const reversing = arrangingRanker((positions) => positions.reverse());
@@ -177,6 +193,32 @@ describe('measure', () => {
       return part!.text.slice(0, part!.text.indexOf('<sections>'));
     });
     expect(asked).toEqual(measuredParaphrases().map((p) => `<requirement>\n${p}\n</requirement>\n\n`));
+  });
+
+  // The expected sections score a route; a reranker must not be told which they
+  // are (§3 spec, B13). So the whole of what each one gets is compared.
+  it('gives each reranker the merged sections as they are in the files, and nothing more', async () => {
+    const shippedSections = new Map<string, string>(
+      shipped.sources.documents
+        .map((d) => parseDocument(d.source))
+        .flatMap((d) => d.sections.map((s) => [`${d.title}: ${s.heading}`, `${s.heading}\n${s.text}`] as const)),
+    );
+    const instructions = readFileSync(path.join(worktreeRoot, 'prompts/rerank-v1.md'), 'utf8');
+    const ranker = arrangingRanker((positions) => positions);
+    const llm = arrangingLlm((numbers) => numbers);
+    const [route] = await measure(db.client, { deviceId, embedding: MODEL, rerankers: [ranker.reranker, llm.reranker], usage: {}, clock: () => 0 });
+    const texts = route!.cases.map((c) => c.stages.merged.map((name) => shippedSections.get(name)!));
+    expect(ranker.calls.map((c) => c.documents)).toEqual(texts);
+    expect(llm.model.doGenerateCalls.map((c) => c.prompt)).toEqual(
+      texts.map((sections, at) => {
+        const numbered = sections.map((text, i) => `<section number="${i + 1}">\n${text}\n</section>`).join('\n');
+        const user = `<requirement>\n${measuredParaphrases()[at]}\n</requirement>\n\n<sections>\n${numbered}\n</sections>`;
+        return [
+          { role: 'system', content: instructions },
+          { role: 'user', content: [{ type: 'text', text: user }] },
+        ];
+      }),
+    );
   });
 
   it('does not count a case from expert review', async () => {
