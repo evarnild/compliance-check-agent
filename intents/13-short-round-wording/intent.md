@@ -42,8 +42,9 @@ look like a fresh one.
 - **Exactly what changes:** `REVIEW-POLICY.md` → "Short rounds" says that:
   1. earlier findings that are still open as "Worth a look" are named in one line
      under `## Findings`, with their round (`r1 F2 to F4`), and not argued again;
-  2. a changed sentence that agents follow gets no breakage: the reviewer compares
-     it with the code or rule it describes, and says so;
+  2. a changed sentence that agents follow (in a skill, an agent file, `CLAUDE.md`
+     or the policy) gets no breakage unless a test checks it: the reviewer
+     compares it with the code or rule it describes, and says so;
   3. the pass table lists all ten passes, each one not run on the fix marked
      "carried from r<n>"; "Verified myself" lists only what this round ran, and
      points to `review-history.md` for the rest;
@@ -52,6 +53,14 @@ look like a fresh one.
   5. the 60 lines are added plus removed, as `npm run check:intent` counts them.
 - **Blast radius:** one file, `REVIEW-POLICY.md`, about 15 lines, no core code. It
   is a Reviewed-tier file, so the change gets a full first review.
+
+## Amendments
+
+- 2026-12-23T09:03Z eric@laptop-ddhcbne9: "/auto 13, all recommended" (review round 1, F1 and F2). Answer 2 names the
+  places, and keeps the breakage when a test checks the sentence. The Problem's "No
+  test can catch a change to one" was wrong: a few kit tests check such sentences.
+  Answer 5 is worded "Added and removed lines both count, as in
+  `npm run check:intent`", since that command also counts tests and the whole branch.
 
 ## Assumptions I made
 
