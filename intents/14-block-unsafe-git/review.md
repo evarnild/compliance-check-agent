@@ -3,11 +3,11 @@
 
 **What changed.** Before every Bash and PowerShell command, a new hook reads the text and refuses git calls that push by hand, lose work, or change the main checkout around `npm run deliver`; this round closes the last gap with a failed `cd`, adds the missing tests and asks git once per folder.
 
-**Verdict.** escalate — no finding needs rework; Reviewed tier: read `## Read before approving`, then approve.
+**Verdict.** rework — 1 finding needs rework (one test case), 0 of them your decision. This was the last round `/auto` allows.
 
-**You.** Read `## Read before approving`. The run goes on with the tidy-up and the live check; steps 3 to 6 of that are yours.
+**You.** Say whether F17's test case is added and checked in one more short round, by hand.
 
-verdict: escalate
+verdict: rework
 tier: reviewed
 reviewed-commit: 4633bf0fa31d7998364dd7c912dc410a46e02df7
 round: 3
@@ -27,6 +27,9 @@ Closed: r2 F12, F13 and F14, each checked with my own cases or breakages.
 - **F14:** 20 guarded calls in a clone now take about as long as one.
 
 Still open as "Worth a look": r1 F9 and r2 F15.
+
+**F17 · HIGH** `scripts/git-guard-lib.test.mjs`, "cannot be read" table — no test proves that a relative `git -C` after an unreadable folder is refused. The code is right: `cd "$X"; git -C sub push` is refused. But with M29 (lib:144, an unreadable folder read as `/`) it passes, and so do `git -C "$X" -C sub push` and `cd - ; git -C sub reset --hard`, while 324 of 324 guard tests stay green. Until round 2 the row `cd "$SOMEWHERE"; cd sub; git push` caught M29. Since F12's fix a failed `cd` falls back to the unreadable folder anyway, so that row no longer does. Found by the coordinator after the tidy-up; it is the same at `9e643e7`, before it.
+Needs rework: add `cd "$SOMEWHERE"; git -C sub push` to the table. M29 must then be killed.
 
 **F16 · LOW** `scripts/git-guard-lib.mjs:151` — The F12 fix refuses one harmless form that passed before. All of these must hold: the earlier folder can't be read, a full path to a missing folder follows, and something the hook doesn't know creates that folder. Example: `D=$(mktemp -d); cd "$D" && gh repo clone a/b C:/new && cd C:/new && git push`. This follows from B4, which names `git clone`, `git init` and `mkdir` only; with those three it still passes. The refusal says to write the path out with `git -C`, and that works.
 Worth a look.
@@ -378,7 +381,7 @@ Evidence: what the verdict rests on.
 | 1 | Intent and plan match | pass: the commit does F12 to F14 and nothing more; plan S2's "once per folder" now holds |
 | 2 | Type check | pass; the only error is the owed live check |
 | 3 | Behaviour against the spec | pass for the fix (B4 with A1, AC8); the rest carried from r2 |
-| 4 | Tests prove the behaviour | pass: every changed line has a breakage that a test catches, so the tests prove the fix and don't only pass; the rest carried from r2 |
+| 4 | Tests prove the behaviour | finding (F17): the changed lines are proven, but the fix left an older rule without a test |
 | 5 | Conventions | pass on the fix |
 | 6 | Numbers in prose | pass: 308 product, 1062 kit and 324 guard tests reproduced, and the 7 changed lines. The progress entry's times were higher than mine, but show the same thing: 10 calls cost about as much as 1 |
 | 7 | Documentation | carried from r2 (pass); no document changed, and the fix makes none untrue |
@@ -426,9 +429,10 @@ Carried from r2, not run again. Dropped there: the rows for M56b, N1, N15 and N1
 | N26 lib:44, `--sort` skipped for every verb | survived; no other guarded verb has `--sort` |
 | N29 lib:245, any quoted first word is read, not only git | survived; the spec speaks of git only (r2 F15, quoted shell) |
 | N39 lib:152, a folder's path isn't remembered | survived; same verdict, only slower on long chains of failed `cd`s |
-| N40 lib:144, a path starting with `/` not absolute | survived on Windows; not run on Linux |
+| N40 lib:144, a path starting with `/` not absolute | survived in r2; killed at `c736f91` (corrected by the coordinator) |
 | N41 git-guard.mjs:38, a file counts as a folder | survived; by reading, git then fails and the hook refuses |
-| M5, M29, M36, M54, M55, M56 (round 1's six) | killed by `git-guard-lib.test.mjs` |
+| M29 lib:144, an unreadable folder read as `/` | killed in r2; **survives now** (F17, corrected by the coordinator) |
+| M5, M36, M54, M55, M56 (round 1's other five) | killed by `git-guard-lib.test.mjs` |
 | The missing folder and what creates one, lib:151, 229, 278, 306 (N2 to N8, N10 to N12) | killed by the B4 and A1 tables |
 | Drive root, lib:150 (N13) | killed by `cd .. && cd clone && git push` |
 | `/tmp` not mapped, mapped in PowerShell, not for the session folder, not passed by the hook (N14, N16, N17, N19) | killed by the `/tmp` test and `git-guard.test.mjs` |
@@ -480,3 +484,13 @@ Taken on trust:
 - Claude Code's documentation, as the spec quotes it, on `PreToolUse`, `onFailure` and `!`.
 - Rounds 1 and 2 for everything the fix didn't touch, including round 2's replay of 1,318 past commands.
 - The exact times in the implementer's progress entry; I reproduced their pattern, not the values.
+
+## KonMari check
+
+Outcome: kept (`konmari.md`). Three tidy-ups in `scripts/git-guard-lib.mjs`: `7817cdf` (one helper fills in variables), `858851f` (a null check no caller can reach), `d0cc2c6` (a comment).
+
+- **Coordinator, re-run:** `npm run verify` at `c736f91`: exit 0, four PASS, 308 product and 1062 kit tests, no lint warning. Same counts as the review.
+- **Coordinator, re-run:** `npm run check:intent`: the owed live check only, 11 files, 1481 lines.
+- **Coordinator, re-run:** all of round 2's breakages but N1, which is the code now, and round 3's 12, on the tidied code. Every one recorded as killed is still killed, except M29. M29 survives at `9e643e7` too, the commit before the tidy-up, and is killed at `0a16647`. So the record was wrong and the tidy-up is not the cause; it is kept, and M29 is F17. N9, N20, N26, N29, N39 and N41 survive as recorded; N40 is now killed.
+- **Coordinator:** no test file, size ceiling, dependency or lint suppression changed.
+- **The reviewer's read** of `9e643e7..c736f91`: behaviour is unchanged (0 differences between the old and the new `judge` in 397,548 cases), the commits stay within the reach, the judged principles are respected, and `konmari.md` is truthful as far as it was checked. No finding: keep.
