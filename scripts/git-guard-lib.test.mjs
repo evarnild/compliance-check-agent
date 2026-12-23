@@ -293,6 +293,24 @@ describe('B2, B4: a brace inside a word does not end the command', () => {
   });
 });
 
+describe('B5, A1: a quoted git program counts when it is the command', () => {
+  each([
+    ['"git" push', 'bash'],
+    ['"C:/Program Files/Git/cmd/git.exe" push', 'bash'],
+    ["'/usr/bin/git' push", 'bash'],
+    ['FOO=1 "git" push', 'bash'],
+    ['if true; then "git" push; fi', 'bash'],
+    ['& "C:\\Program Files\\Git\\cmd\\git.exe" push', 'powershell'],
+    ['$x = 1; & "git" push', 'powershell'],
+  ])('%j (%s)', (command, dialect) => {
+    expect(verdict(command, { dialect })).toBe('push');
+  });
+
+  each(['node tool.mjs "git" push', '"git push"', 'x="git" y push', 'ls "C:/Git/cmd/git.exe" push'])('%j is text', (command) => {
+    expect(verdict(command)).toBeNull();
+  });
+});
+
 describe('B5: finding the git call', () => {
   each([
     'git status && git push',

@@ -226,15 +226,19 @@ function collect(text, dialect, start, ctx, out) {
       out.creates = true;
     }
 
-    findCall(words, dialect, scope, folderCtx, out);
+    findCall(words, from, dialect, scope, folderCtx, out);
   }
 }
 
-/** The git call of one simple command, or the commands a shell is handed. */
-function findCall(words, dialect, scope, ctx, out) {
+/**
+ * The git call of one simple command, or the commands a shell is handed. `from`
+ * is the command's own word: quoted, it still names git (B5, A1); any other
+ * quoted word is text.
+ */
+function findCall(words, from, dialect, scope, ctx, out) {
   for (let g = 0; g < words.length; g++) {
-    if (words[g].quoted) continue;
     const name = basename(words[g].value);
+    if (words[g].quoted && !(g === from && name === 'git')) continue;
     if (PRINTS.has(name)) return; // what follows is text
     const rest = words.slice(g + 1).map((w) => w.value);
     if (SHELLS.has(name)) {
