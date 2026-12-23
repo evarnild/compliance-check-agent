@@ -20,7 +20,7 @@ const dayOf = (date) => {
   return /^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(ms) && new Date(ms).toISOString().startsWith(date) ? ms / 86_400_000 : null;
 };
 
-function problem(entry) {
+function problem(entry, today) {
   if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return 'is not an object';
   if (!Object.hasOwn(FIELDS, entry.type)) return 'has a type other than "secret" or "vulnerability"';
   const fields = FIELDS[entry.type];
@@ -29,13 +29,15 @@ function problem(entry) {
   const missing = fields.find((name) => typeof entry[name] !== 'string' || !entry[name].trim());
   if (missing) return `needs a text in "${missing}"`;
   if (dayOf(entry.date) === null) return 'has a "date" that is not a day as YYYY-MM-DD';
+  // A mistyped year would keep a vulnerability accepted for longer than the 90 days.
+  if (dayOf(entry.date) > dayOf(today)) return `has a "date" in the future (today is ${today}, UTC)`;
   if (entry.type === 'secret' && !KINDS.includes(entry.kind)) return `has a "kind" the check does not know (${KINDS.join(', ')})`;
   if (entry.type === 'secret' && !/^[0-9a-f]{12}$/.test(entry.fingerprint)) return 'has a "fingerprint" that is not 12 hexadecimal digits';
   return null;
 }
 
-/** The entries of the file's text; `null` (no file) is none. Throws on anything malformed. */
-export function parseAccepted(text) {
+/** The entries of the file's text; `null` (no file) is none. Throws on anything malformed. `today` is YYYY-MM-DD, UTC. */
+export function parseAccepted(text, today) {
   if (text === null) return [];
   let entries;
   try {
@@ -45,7 +47,7 @@ export function parseAccepted(text) {
   }
   if (!Array.isArray(entries)) throw new Error(`${ACCEPTED_FILE} must hold a list of entries`);
   entries.forEach((entry, i) => {
-    const wrong = problem(entry);
+    const wrong = problem(entry, today);
     if (wrong) throw new Error(`${ACCEPTED_FILE}: entry ${i + 1} ${wrong}`);
   });
   return entries;

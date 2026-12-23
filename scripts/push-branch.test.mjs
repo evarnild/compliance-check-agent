@@ -1,5 +1,5 @@
 // push-branch against two clones of a throwaway bare origin.
-import { rmSync, writeFileSync } from 'node:fs';
+import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { after as afterAll, before as beforeAll, describe, it } from 'node:test';
 import { expect } from './expect.mjs';
@@ -77,6 +77,17 @@ describe('npm run push-branch', { timeout: 120_000 }, () => {
     git(wt, 'reset', '-q', '--hard', base);
     commit('accepted-findings.json', `[${value}`);
     refused('could not run');
+
+    // B3, errors included: here Git's own message holds the value.
+    git(wt, 'reset', '-q', '--hard', base);
+    const config = join(t.a, '.git', 'config');
+    const kept = readFileSync(config, 'utf8');
+    git(t.a, 'config', 'diff.orderFile', value); // read by the check's own `log -p` alone
+    try {
+      refused("orderfile '<hidden>'");
+    } finally {
+      writeFileSync(config, kept);
+    }
 
     git(wt, 'reset', '-q', '--hard', base);
     commit('key.txt', `${value}\n`);

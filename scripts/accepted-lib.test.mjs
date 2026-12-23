@@ -6,16 +6,17 @@ import { parseAccepted, secretAccepted, vulnerabilityAccepted } from './accepted
 
 const secret = { type: 'secret', kind: 'npm-token', fingerprint: '0123456789ab', reason: 'made up', date: '2026-01-01', by: 'ada@pc' };
 const vulnerability = { type: 'vulnerability', advisory: 'GHSA-aaaa', package: 'left', reason: 'unused', date: '2026-01-01', by: 'ada@pc' };
-const parse = (...entries) => parseAccepted(JSON.stringify(entries));
+const TODAY = '2026-06-01';
+const parse = (...entries) => parseAccepted(JSON.stringify(entries), TODAY);
 
 describe('parseAccepted', () => {
   it('reads both kinds of entry, and no file is no entry', () => {
     expect(parse(secret, vulnerability)).toEqual([secret, vulnerability]);
-    expect(parseAccepted(null)).toEqual([]);
+    expect(parseAccepted(null, TODAY)).toEqual([]);
   });
 
   it('fails on a malformed file', () => {
-    const wrong = (text, message) => expect(() => parseAccepted(text)).toThrow(message);
+    const wrong = (text, message) => expect(() => parseAccepted(text, TODAY)).toThrow(message);
     const entry = (e, message) => wrong(JSON.stringify([secret, e]), message);
     wrong('[', 'is not valid JSON');
     wrong('{}', 'must hold a list');
@@ -32,12 +33,20 @@ describe('parseAccepted', () => {
     entry({ ...secret, fingerprint: '0123456789AB' }, '"fingerprint"');
   });
 
+  it('takes a date of today, and fails one in the future, for both types', () => {
+    for (const entry of [secret, vulnerability]) {
+      expect(parse({ ...entry, date: TODAY })).toHaveLength(1);
+      expect(() => parse({ ...entry, date: '2026-06-02' })).toThrow('entry 1 has a "date" in the future (today is 2026-06-01, UTC)');
+      expect(() => parse({ ...entry, date: '2062-06-01' })).toThrow('in the future');
+    }
+  });
+
   it('never quotes the file in an error', () => {
     const value = ['np', 'm_', 'Ab1x'.repeat(9)].join('');
     for (const text of [`[${value}`, JSON.stringify([{ ...secret, [value]: 'x' }]), JSON.stringify([{ ...secret, kind: value }])]) {
       let message = '';
       try {
-        parseAccepted(text);
+        parseAccepted(text, TODAY);
       } catch (error) {
         message = error.message;
       }
@@ -66,6 +75,7 @@ describe('what is accepted', () => {
 
 describe('the repository\'s own file', () => {
   it('is well formed', () => {
-    expect(() => parseAccepted(readFileSync(new URL('../accepted-findings.json', import.meta.url), 'utf8'))).not.toThrow();
+    const today = new Date().toISOString().slice(0, 10);
+    expect(() => parseAccepted(readFileSync(new URL('../accepted-findings.json', import.meta.url), 'utf8'), today)).not.toThrow();
   });
 });
