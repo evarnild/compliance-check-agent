@@ -34,7 +34,7 @@ None.
   estimated from the texts' length (4.5 characters per token), because a rerun embeds nothing;
   reranking tokens are the counted ones. Before S8, Eric adds a payment method to the Voyage
   account: without one it allows 3 requests and 10,000 tokens a minute.
-- **A2.** 2026-12-23T12:03Z eric@laptop-ddhcbne9: "C:/Program Files/Git/auto 3 not measured but still go to delivery". S8 shrinks to
+- **A2.** 2026-12-23T12:03Z eric@laptop-ddhcbne9: "/auto 3 not measured but still go to delivery". S8 shrinks to
   `docs/retrieval.md` for the present default, from a run on this computer, and the matching
   sentences in README.md and CLAUDE.md. No paid run, no change of the default, no report file.
 

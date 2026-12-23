@@ -62,7 +62,7 @@ Recommend a: the keys then stay out of every agent session. It is a few minutes 
   round 1 (F3 a, F4 a, F5 a, F6 a). B13: the first five sections in the report. B14: a
   route that fails, and what "price" means. No code for F4: Eric adds a payment method to
   the Voyage account before the comparison.
-- **A2.** 2026-12-23T12:03Z eric@laptop-ddhcbne9: "C:/Program Files/Git/auto 3 not measured but still go to delivery". §3 ships without the paid
+- **A2.** 2026-12-23T12:03Z eric@laptop-ddhcbne9: "/auto 3 not measured but still go to delivery". §3 ships without the paid
   comparison. B14: `--compare` is built and tested with fakes, but no winner is named yet; the
   default stays `ollama:qwen3-embedding:0.6b` without a reranker. It misses Q3's target, and
   `docs/retrieval.md` says so. AC12 is not met by §3: it waits until Eric runs the comparison.
