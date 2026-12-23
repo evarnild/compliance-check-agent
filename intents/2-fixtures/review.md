@@ -5,7 +5,7 @@
 
 **Verdict.** rework — 2 findings need rework, 1 of them your decision.
 
-**You.** Answer F5, for example `/auto 2, F5 a`; the implementer then fixes F4 and F5, and round 3 runs.
+**You.** Answer F6, for example `/auto 2, F6 a`; F4 and F5 are fixed (`5a13d98`), and round 3 runs after F6.
 
 verdict: rework
 tier: reviewed
@@ -49,6 +49,11 @@ Needs decision:
 a) add the element "risks controlled → Risk control measures" to case 3 and to the plan's Elements table · b) leave it: B4 asks only that the paraphrase covers the elements, not the reverse
 Recommend a: it is one element in a file that round 3 reviews anyway, and the search is then measured against all of requirement 3.
 Decided a — 2026-12-23T08:35Z eric@laptop-ddhcbne9: "/auto 2, F5 a".
+
+**F6 · LOW** `evals/cases/flowsure-300.json` (3) — added by the coordinator after the rework (`5a13d98`), from the new blind labels. F5's element "risks controlled" has two homes, against the plan's "one home per fact": Risk control measures, and Overall residual risk, which says "After all control measures were applied" and that every risk "has been reduced as far as possible". An agent that cites only the second is right and would be scored wrong, as in round 1's F1. Overall residual risk can't simply drop its statement: case 8 needs it. The verdict is `met` either way.
+Needs decision:
+a) make the element "risks controlled by measures", in the case and the plan; say "then controlled by measures" in requirement 3's paraphrase; and drop "After all control measures were applied" from Overall residual risk · b) remove the element again (F5 b) · c) keep it as it is and accept the second home
+Recommend a: requirement 3 stays fully judged and each element keeps one home. It changes a few words in the case, the paraphrase, the document and the plan's table.
 
 ### Round 1's findings
 

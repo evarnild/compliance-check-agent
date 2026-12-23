@@ -1,29 +1,35 @@
 # §2 — blind labels, and how they compare
 
-A fresh agent labelled all 24 cases on 2026-12-22, at `1a069b2`, after review
-round 1's fixes (plan, subtask 6; spec B9). It had only the six documents,
-`device.json`, `requirements.json`, the elements without their answers, and B7's
-rule, in a folder outside the repository. It reports having opened nothing else and
-seen no answers.
+Two fresh agents labelled the 24 cases on 2026-12-23, at `5a13d98`, after review
+round 2's fixes (plan, subtask 6; spec B9): one the first 12, the other the last 12.
+Each had only the six documents, `device.json`, its requirements, their elements
+without the answers, and B7's rule, in a folder outside the repository. Both report
+having opened nothing else and seen no answers.
 
-**Result: no disagreement.** The same verdict in 24 of 24 cases, the same answer
-for 44 of 44 elements, and the same section for every supported element. Every
-quote was checked by script to occur in the document named. It found **no second
-section** that fully supports any element.
+**Result: no disagreement, one second section.** The same verdict in 24 of 24 cases, the same answer
+for 45 of 45 elements, and the same section for all 34 supported ones. Every quote
+was checked by script to occur in the document named. For
+"risks controlled" (3) the labeller names a **second section** that by itself also
+supports it: Risk management summary / Overall residual risk. It is F6 in `review.md`.
+No other element has one.
 
-What it could infer: three requirements came without elements, which gives away
+For requirement 4 the labeller also looked for a residual risk or side effect that
+some document names and the instructions leave out (round 2, F4). It found none.
+
+What they could infer: three requirements came without elements, which gives away
 `not_applicable`; so does their rule, compared with the device file.
 
-**The first labelling**, by another fresh agent at `f5717fa`, also agreed on all 24
-cases and its 42 elements, but found four elements with a second section. Review
-round 1 judged three of them defects (F1), now fixed. That file is in git history.
+**The two earlier labellings**, each by another fresh agent, also agreed on all 24
+cases: at `f5717fa` (42 elements, four with a second section; review round 1 judged
+three of them defects, F1, now fixed) and at `1a069b2` (44 elements). Both files
+are in git history.
 
 ## Labels
 
 | Ref | Blind label | Confidence | Elements: section that supports each |
 | --- | --- | --- | --- |
-| 3 | met | high | a documented plan: Risk management summary / Risk management process<br>hazards identified and analysed: Risk management summary / Hazard analysis<br>risks evaluated for intended use and foreseeable misuse: Risk management summary / Hazard analysis<br>production and market experience fed back: Risk management summary / Production and post-production information |
-| 4 | met | high | safe design first: Risk management summary / Risk control measures<br>protective measures and alarms next: Risk management summary / Risk control measures<br>users told of residual risks: Labelling and instructions for use / Warnings and residual risks |
+| 3 | met | high | a documented plan: Risk management summary / Risk management process<br>hazards identified and analysed: Risk management summary / Hazard analysis<br>risks evaluated for intended use and foreseeable misuse: Risk management summary / Hazard analysis<br>risks controlled: Risk management summary / Risk control measures<br>production and market experience fed back: Risk management summary / Production and post-production information |
+| 4 | met | medium | safe design first: Risk management summary / Risk control measures<br>protective measures and alarms next: Risk management summary / Risk control measures<br>users told of residual risks: Labelling and instructions for use / Warnings and residual risks |
 | 5 | partly_met | high | ergonomics and use environment reduce use error: Risk management summary / Use-related risks<br>users' knowledge, experience and training taken into account: none |
 | 6 | missing | high | lifetime stated: none<br>performance kept over it under normal stress: none |
 | 7 | met | high | transport and storage conditions given: Labelling and instructions for use / Transport and storage<br>performance shown to be unaffected by them: Labelling and instructions for use / Transport and storage |
@@ -49,22 +55,24 @@ round 1 judged three of them defects (F1), now fixed. That file is in git histor
 
 ## Closest calls
 
-The labeller's own, with the side it took. None is a disagreement.
+The labellers' own, with the side they took. None is a disagreement.
 
-- **4:** the instructions list residual risks but don't say the list is complete.
-  Counted as supported.
+- **4** (medium confidence): the instructions leave out the contra-indications and
+  the wider tolerance below 1 mL/h. The documents present these as limits of use
+  and a performance figure, not as residual risks. Counted as supported.
 - **5:** nurses and physicians are named as users; nothing says their knowledge or
   training shaped the design. Not supported.
-- **6:** a 2,000-hour software run and a twelve-monthly inspection, but no lifetime.
-  Not supported.
+- **6:** a 2,000-hour software run and a twelve-monthly inspection, but neither is
+  tied to a lifetime. Not supported.
 - **14.1:** the FS-series sets are named in the Device description, not on the label
   or in the instructions. Not supported.
-- **17.2:** a looser reader might also cite Risk management process for risk
-  management; that section doesn't mention software.
+- **18.8:** checksums on stored settings protect against faults, not against
+  unauthorised access. Not supported.
+- **20.6:** the only temperatures given are for transport and storage. Not supported.
 - **21.2:** "It does the same if it finds that it is not delivering as programmed"
   needs the sentence before it. Counted as supported.
 
-It saw no sentence that signals a gap. Faintly close: Reporting problems names only
+They saw no sentence that states a gap. Faintly close: Reporting problems names only
 the manufacturer, and Package contents doesn't say which infusion sets.
 
 ## Corrections
