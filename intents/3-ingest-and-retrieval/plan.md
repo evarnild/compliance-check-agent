@@ -58,7 +58,7 @@ the right ones are among them. The models are chosen from that number.
 
 Re-read on `main` at `c932114`.
 
-- `src/domain/markdown.ts:23` — `parseDocument`, the only splitter; it already strips
+- `src/domain/markdown.ts:21` — `parseDocument`, the only splitter; it already strips
   a byte order mark, splits on `\r?\n`, joins with LF and trims (S1)
 - `src/domain/fixture-checks.ts:53`, `src/ingest/fixtures.test.ts:72` — its callers;
   they read `title`, `sections`, `heading`, `text` and `problems` only (S1)
@@ -67,9 +67,9 @@ Re-read on `main` at `c932114`.
 - `src/db/schema.test.ts:228-240` — tests the full-text column, and that there is no
   `embedding` column on `section`, which stays true (S2)
 - `src/db/migrate.test.ts:49` — lists the migrations by name (S2)
-- `src/db/admin.ts:14` — `connected`, not exported (S3)
-- `src/ingest/fixtures.ts:17` — `loadFixtures(root)` returns sources and problems (S3)
-- `src/db/config.ts:72-81` — the `DATABASE_URL` checks and the comment to correct (S7)
+- `src/db/admin.ts:12` — `connected`, not exported (S3)
+- `src/ingest/fixtures.ts:15` — `loadFixtures(root)` returns sources and problems (S3)
+- `src/db/config.ts:71-81` — the `DATABASE_URL` checks and the comment to correct (S7)
 - `src/db/config.test.ts:149` — accepts `%40` in a database name; this case turns
   into a refusal (S7)
 - `node_modules/pg-connection-string/index.js:67` — `decodeURI(pathname)` (S7)
