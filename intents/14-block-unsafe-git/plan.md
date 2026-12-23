@@ -184,3 +184,15 @@ Commit: `9327dfb`.
   values. Run by hand with an event on standard input, the script refused a push and a
   checkout in the main checkout and let `restore --staged` pass. No Claude session was started.
 - `npm run verify` green (1000 kit tests, 0 failed). No divergence.
+
+### 2026-12-23 — subtask 5: the texts
+
+Commit: `445a1fc`.
+
+- Shipped: the git guard bullet under "How work flows" in `CLAUDE.md` and the module map's
+  `scripts/` line; the three guard files beside `session-event.mjs` in `REVIEW-POLICY.md`'s
+  Reviewed tier; `scripts/git-guard-docs.test.mjs` (AC7).
+- AC7 found no instruction the guard refuses, so no skill changed and no skill version moved.
+  `git checkout --detach <branch>` passes in a worktree only, which is where it is told to run.
+- `docs/architecture.md` doesn't name the hooks: unchanged.
+- `npm run verify` green (1003 kit tests, 0 failed). No divergence.
