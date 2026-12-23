@@ -1,6 +1,9 @@
 // push-branch against two clones of a throwaway bare origin.
+import { rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { after as afterAll, before as beforeAll, describe, it } from 'node:test';
 import { expect } from './expect.mjs';
+import { findSecrets } from './secrets-lib.mjs';
 import { commitIntent, git, gitTry, makeTwoClones, run } from './test-support/two-clones.mjs';
 
 let t;
@@ -42,6 +45,53 @@ describe('npm run push-branch', { timeout: 120_000 }, () => {
     expect(rej.stderr).toContain('rejected');
     expect(rej.stderr).toContain('git log fix/27-s27..origin/fix/27-s27');
     expect(originTip('fix/27-s27')).toBe(tipB);
+  });
+
+  it('pushes nothing while an unpushed commit holds a secret, or the check cannot run', () => {
+    commitIntent(t.a, 31, { holder: 'ada@old-laptop' });
+    const wt = join(t.sandbox, 'wt31');
+    git(t.a, 'worktree', 'add', '-q', '-b', 'fix/31-s31', wt);
+    const commit = (name, content) => {
+      writeFileSync(join(wt, name), content);
+      git(wt, 'add', name);
+      git(wt, 'commit', '-q', '-m', name);
+    };
+    // Put together from pieces; no 6 characters of it may show up anywhere.
+    const value = ['np', 'm_', 'Zk9q'.repeat(9)].join('');
+    const refused = (why) => {
+      const r = run(t.a, 'push-branch.mjs', ['31']);
+      expect(r.status).toBe(1);
+      expect(r.stderr).toContain('refused');
+      expect(r.stderr).toContain(why);
+      for (let i = 0; i + 6 <= value.length; i += 1) expect(`${r.stdout}${r.stderr}`).not.toContain(value.slice(i, i + 6));
+      expect(originTip('fix/31-s31')).toBeNull();
+    };
+    const base = git(wt, 'rev-parse', 'HEAD');
+
+    commit('key.txt', `${value}\n`);
+    refused('npm-token');
+    git(wt, 'rm', '-q', 'key.txt');
+    git(wt, 'commit', '-q', '-m', 'undo'); // still in the history
+    refused('key.txt:1');
+
+    git(wt, 'reset', '-q', '--hard', base);
+    commit('accepted-findings.json', `[${value}`);
+    refused('could not run');
+
+    git(wt, 'reset', '-q', '--hard', base);
+    commit('key.txt', `${value}\n`);
+    const [{ kind, fingerprint }] = findSecrets(value);
+    const accepted = JSON.stringify([{ type: 'secret', kind, fingerprint, reason: 'made up', date: '2026-01-01', by: 'ada@pc' }]);
+    // The push takes the accepted findings from the commits it sends, not from a folder.
+    writeFileSync(join(wt, 'accepted-findings.json'), accepted);
+    writeFileSync(join(t.a, 'accepted-findings.json'), accepted);
+    refused('npm-token');
+    rmSync(join(t.a, 'accepted-findings.json'));
+    commit('accepted-findings.json', accepted);
+    const r = run(t.a, 'push-branch.mjs', ['31']);
+    expect(r.status, r.stderr).toBe(0);
+    expect(originTip('fix/31-s31')).toBe(git(wt, 'rev-parse', 'HEAD'));
+    git(t.a, 'worktree', 'remove', '--force', wt);
   });
 
   it('refuses an intent that has no local branch, with exit 1', () => {

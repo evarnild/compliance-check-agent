@@ -76,7 +76,7 @@ const metadataText = (id, eol, live = '', noMerged = false) =>
  * extra file in the work commit and the review text.
  */
 function makeIntent(id, extra = {}) {
-  const { verdict = 'escalate', liveCheck = 'not-needed', file = `docs/t${id}.md`, body = '', eol = '\n', live = '', afterReview, reviewedCommit, noMerged = false } = extra;
+  const { verdict = 'escalate', liveCheck = 'not-needed', file = `docs/t${id}.md`, content = `work ${id}\n`, body = '', eol = '\n', live = '', afterReview, reviewedCommit, noMerged = false } = extra;
   const branch = `feat/${id}-t${id}`;
   const path = wt(`${id}-t${id}`);
   git(repo, 'worktree', 'add', '-q', '-b', branch, path, 'main');
@@ -85,7 +85,7 @@ function makeIntent(id, extra = {}) {
   writeFileSync(join(dir, 'metadata.yml'), metadataText(id, eol, live, noMerged));
   for (const f of ['intent.md', 'spec.md', 'plan.md']) writeFileSync(join(dir, f), `# §${id} ${f}\n`);
   mkdirSync(dirname(join(path, file)), { recursive: true });
-  writeFileSync(join(path, file), `work ${id}\n`);
+  writeFileSync(join(path, file), content);
   git(path, 'add', '.');
   git(path, 'commit', '-q', '-m', `§${id}: work`);
   let reviewed = git(path, 'rev-parse', '--short', 'HEAD');
@@ -928,5 +928,35 @@ describe('npm run deliver: the intent\'s remote branch', { timeout: 180_000 }, (
     git(origin, 'update-ref', '-d', `refs/heads/${w.branch}`);
     git(repo, 'fetch', '-q', '--prune', 'origin');
     expect(ship(['134', '--dry-run']).stdout).toContain(`no origin/${w.branch} (as last fetched)`);
+  });
+});
+
+// Last: a stopped run leaves main ahead of origin, so each case puts the sandbox's main back.
+describe('npm run deliver: the secrets check before the push', { timeout: 180_000 }, () => {
+  // Put together from pieces; no 6 characters of it may show up anywhere.
+  const value = ['np', 'm_', 'Zk9q'.repeat(9)].join('');
+
+  const stopsAtPush = (id, extra, why) => {
+    const before = git(repo, 'rev-parse', 'main');
+    const origins = git(origin, 'rev-parse', 'main');
+    makeIntent(id, extra);
+    try {
+      const r = ship([String(id)]);
+      expect(r.status, out(r)).toBe(1);
+      expect(r.stdout).toMatch(/STOPPED\s+push\s+nothing was pushed/);
+      expect(out(r)).toContain(why);
+      for (let i = 0; i + 6 <= value.length; i += 1) expect(out(r)).not.toContain(value.slice(i, i + 6));
+      expect(git(origin, 'rev-parse', 'main')).toBe(origins);
+    } finally {
+      git(repo, 'reset', '-q', '--hard', before);
+    }
+  };
+
+  it('pushes nothing when an unpushed commit holds a secret', () => {
+    stopsAtPush(140, { content: `${value}\n` }, 'docs/t140.md:1  npm-token');
+  });
+
+  it('pushes nothing when the check cannot run', () => {
+    stopsAtPush(141, { file: 'accepted-findings.json', content: `[${value}` }, 'could not run');
   });
 });

@@ -24,9 +24,9 @@ const PATTERNS = [
   // To the END line, so that two keys don't share a fingerprint; else the next line.
   ['private-key', /-----BEGIN [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----(?:[\s\S]{0,10000}?-----END [A-Z0-9 ]*-----|.*(?:\n.*)?)/g],
   ['web-token', key('eyJ[A-Za-z0-9_-]{8,}\\.eyJ[A-Za-z0-9_-]{4,}\\.[A-Za-z0-9_-]{10,}')],
-  ['address-password', /(?<![A-Za-z0-9+.-])[a-z][a-z0-9+.-]*:\/\/[^\s:@/'"`]*:(?<value>[^\s@/'"`]+)@/gi],
-  // A literal in quotes. Text with a space in it is a sentence, not a key.
-  ['assigned-secret', new RegExp(`(?:${NAME})["']?(?:[ \\t]*:[ \\t]*string)?[ \\t]*(?::=|=|:)[ \\t]*(?<quote>["'\`])(?<value>(?:(?!\\k<quote>)\\S){12,})\\k<quote>`, 'gi')],
+  ['address-password', /(?<![A-Za-z0-9+.-])[a-z][a-z0-9+.-]*:\/\/[^\s:@/'"`]*:(?<value>[^\s@/'"`]{3,})@/gi],
+  // A literal in quotes, on one line. A passphrase may hold spaces.
+  ['assigned-secret', new RegExp(`(?:${NAME})["']?(?:[ \\t]*:[ \\t]*string)?[ \\t]*(?::=|=|:)[ \\t]*(?<quote>["'\`])(?<value>(?:(?!\\k<quote>)[^\\n]){12,})\\k<quote>`, 'gi')],
   // The same without quotes, as YAML, .env and shell files write it: a name in capitals that starts its line.
   [
     'assigned-secret',

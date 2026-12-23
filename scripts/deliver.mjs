@@ -24,6 +24,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { evidenceFolders } from './deliver-evidence.mjs';
 import { hasOrigin } from './branch-copy-io.mjs';
+import { pushBlock } from './secrets-io.mjs';
 import { cleanup, errText, gitOk, leftoverFolder, remoteDryNote, remoteStartProblem, Stop, worktreeRowOf } from './deliver-cleanup.mjs';
 import { isApprovalStale, parseGate, parseMetadata, parseReviewHeader } from './intent-check-lib.mjs';
 import { whoami } from './maintainers-io.mjs';
@@ -271,6 +272,8 @@ function bookkeeping(root, loc, trailers) {
 }
 
 function push(root) {
+  const blocked = pushBlock(root, 'refs/heads/main');
+  if (blocked) throw new Stop('push', blocked);
   const before = gitOk(root, 'rev-parse', '--verify', '-q', 'origin/main') ? git(root, 'rev-parse', '--short', 'origin/main') : 'new';
   try {
     git(root, 'push', 'origin', 'main');

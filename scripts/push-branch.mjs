@@ -2,7 +2,7 @@
 // `npm run push-branch -- <id>`: pushes intent <id>'s own branch
 // to origin, under the same name, and nothing else. Never forced, never main,
 // never another branch, never with a prompt (a missing credential ends as
-// "origin not reached", exit 3). With no remote named origin it says "skipped" and exits 0. It does not fetch. The rules are in
+// "origin not reached", exit 3). Never a commit the secrets check refuses. With no remote named origin it says "skipped" and exits 0. It does not fetch. The rules are in
 // push-branch-lib.mjs; this file only reads facts from git and runs the push.
 import { spawnSync } from 'node:child_process';
 import { whoami } from './maintainers-io.mjs';
@@ -10,6 +10,7 @@ import { mainCheckout, readIntentMetadataFromBranch } from './session-io.mjs';
 import { branchFor } from './session-lib.mjs';
 import { classifyPush, pushPlan, EXIT, PROMPT_FREE_ENV, PUSH_TIMEOUT_MS } from './push-branch-lib.mjs';
 import { describeBranch, hasOrigin, intentRefs, tryGit, verdictFor } from './branch-copy-io.mjs';
+import { pushBlock } from './secrets-io.mjs';
 
 const id = process.argv.slice(2).find((a) => /^\d+$/.test(a));
 const refuse = (message, code = EXIT.refused) => {
@@ -45,6 +46,9 @@ if (plan.skipped) {
   console.log(`push-branch: skipped: ${plan.skipped}`);
   process.exit(EXIT.ok);
 }
+
+const blocked = pushBlock(root, `refs/heads/${found.branch}`);
+if (blocked) refuse(blocked);
 
 const tip = () => tryGit(root, 'rev-parse', '--verify', '--quiet', `refs/remotes/origin/${found.branch}`);
 const before = tip();

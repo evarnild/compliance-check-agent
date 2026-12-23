@@ -13,6 +13,7 @@
     "hold": "node scripts/hold.mjs",
     "push-branch": "node scripts/push-branch.mjs",
     "check:intent": "node scripts/check-intent.mjs",
+    "check:secrets": "node scripts/check-secrets.mjs",
     "size:baseline": "node scripts/size-budget.mjs",
     "sdlc:scan": "node scripts/sdlc-scan.mjs",
     "spawn": "node scripts/spawn-intent.mjs",
