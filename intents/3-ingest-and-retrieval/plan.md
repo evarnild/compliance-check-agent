@@ -253,3 +253,7 @@ this line is the implementer's to edit. -->
   - F5: a route's price is the estimated embedding of every section and measured paraphrase plus its own reranking tokens; `listPrice` is gone.
   - F6: the report has the first five per case and route, one table per case and embedding model.
   - F7: a request whose tokens nobody counted is printed as missing from the total, also for embeddings; a reply naming an unknown position is counted from its body. A failed attempt that a retry then got past is not listed.
+
+- **Rework after review round 2** (2026-12-23, be4d7ba), tests and `src/testing/` only. Verify green: 488 product tests, 738 kit tests. S8 stays open.
+  - F14: `arrangingRanker` records the documents. For each case, the documents and the LLM's whole prompt are compared with the text built from the shipped files in the merged list's order. " EXPECTED" after each expected section, given to the ranker only and to the LLM only: both killed.
+  - F11: one assertion each for `r2-cli-no-usage-in-report`, `r2-missed-cell`, `r2-case-cell` and `r2-price-other-device`; all four killed.
