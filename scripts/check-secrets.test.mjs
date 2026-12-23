@@ -75,6 +75,7 @@ beforeAll(() => {
   remove('merged.txt');
 
   write('new.txt', `${token('new')}\n`);
+  write('new.bin', `\0\n${token('binaryfile')}\n`);
   write('ignored.txt', `${token('ignored')}\n`);
   first = run(t.a, 'check-secrets.mjs');
 }, { timeout: 120_000 });
@@ -96,6 +97,7 @@ describe('npm run check:secrets', { timeout: 60_000 }, () => {
   it('is not put off by a .gitattributes line, and skips binary files', () => {
     expect(reported(first, 'attribute')).toEqual([`commit ${commits.hidden}, secret.hid:1`]);
     expect(reported(first, 'binary')).toEqual([]);
+    expect(reported(first, 'binaryfile')).toEqual([]);
   });
 
   it('leaves out an ignored file and what is already on origin', () => {

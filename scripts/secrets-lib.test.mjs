@@ -43,6 +43,7 @@ const FOUND = [
 
 const PASSED = [
   ['a file name with sk- inside', 'risk-management-summary-and-a-risk-management-file-of-some-length'],
+  ['a long name with a key\'s prefix inside a word', glue('sher', 'pa-', 'and-so-on-'.repeat(5))],
   ['a hash in the lockfile', glue('"integrity": "sha512-', 'Ab1x'.repeat(21), '==",')],
   ['a variable as an address password', address(glue('$', 'PASSWORD'))],
   ['a template as an address password', address(glue('$', '{PASSWORD}'))],
