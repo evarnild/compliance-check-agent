@@ -162,8 +162,8 @@ function newScope(parent) {
 }
 
 /**
- * Every git call of `text` that a rule is about, as `{ rule, label, dir }` (dir
- * null when unreadable), pushed onto `out.calls`.
+ * Pushes every git call of `text` that a rule is about onto `out.calls`, as
+ * `{ id, mainOnly, verb, args, dir }`, with `dir` as `step` keeps a folder.
  */
 function collect(text, dialect, start, ctx, out) {
   const { items, unclosed } = splitCommands(text, dialect);
