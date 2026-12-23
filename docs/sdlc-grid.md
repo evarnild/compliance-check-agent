@@ -1,4 +1,4 @@
-<!-- generated-by: compliance-check-agent/grid@0.1.0 -->
+<!-- generated-by: compliance-check-agent/grid@0.2.0 -->
 # compliance-check-agent — AI-native SDLC grid
 
 One area: the whole repository. Owner: Eric Varnild. Refresh with `/grid` at
@@ -11,31 +11,38 @@ one reads, with humans at the gates. The kit was first built for heraklios
 (github.com/evarnild/heraklios), whose `docs/sdlc-grid.md` is a worked
 example.
 
-## The grid — 2026-12-22 (first fill, before any product code)
+## The grid — 2026-12-23 (five intents delivered: §1, §2, §11, §12, §13)
 
 | Stage | Level | Evidence | Gap to next level |
 | --- | --- | --- | --- |
-| **Intent** | L1 (kit only) | `intents/`, templates, types and the `/intent` skill exist. No intent has been written yet | L2: §1 drafted by `/intent` and accepted through its gate |
-| **Design** | L0 | No spec yet; the `/spec` skill exists | L1: §1's `spec.md`, accepted at its gate (L2 when `/spec` produced it) |
-| **Build** | L1 (kit only) | `CLAUDE.md`; plans are approved before code (enforced by `check:intent`); versioned implementer agent (Claude + Codex); `/build-plan`, `/spawn` + `/sessions` (worktree per intent, session hooks), `/auto` | L2: hooks that block unsafe actions (push, `git checkout` in the main checkout) |
-| **Test** | L0 for product, L1 for kit | `npm run verify` runs the kit's 254 tests; there is no product suite | L1: a product suite in `verify`, plus a dependency and secret check |
-| **Deploy** | L1 (policy only) | Written `REVIEW-POLICY.md` with tiers; `/review` and the reviewer agent; `/deliver` checks the merge preconditions as tested code | L2: every merge goes through `/review` with a stamped `review.md` |
-| **Maintain** | L0 | Nothing runs, so there is nothing to observe | L1: findings written as fix intents once the agent handles real conversations |
+| **Intent** | L2 | All 13 `intent.md` files carry the `/intent` stamp, and each was accepted at its gate. 97% of the changes on `main` name an intent | L3: a report or a monitor drafts an intent by itself |
+| **Design** | L2 (features) | The three specs so far (§1, §2, §3) are by `/spec`; §1's and §2's were accepted before their plans, §3's waits for its gate | L3: accepting an intent starts the spec pass |
+| **Build** | L1 (plans L2) | All three plans (§1, §2, §12) are by `/build-plan` and were approved before code, which `check:intent` enforces. Shared implementer and KonMari agents built and tidied the changes | L2: hooks that block unsafe actions. The hooks in `.claude/settings.json` only log; the rules on push, merge and checkout are text that agents follow |
+| **Test** | L1 | `npm run verify` runs typecheck, lint, 308 product tests and 738 kit tests. The coordinator and a fresh reviewer re-run it, and reviews break the code on purpose to test the tests | Still owed at L1: an automatic dependency and secret check. L2: test files protected during fixes, and an eval suite (§3 and §8) |
+| **Deploy** | L1 | All five merges have a stamped `review.md` from `/review`, all at the Reviewed tier, and went through `npm run deliver`, which checks the preconditions in code | L2: the gates enforced as hooks. Nothing stops a `git merge` or `git push` that goes around `deliver` |
+| **Maintain** | L1 for the kit, L0 for the product | §12 is a fix intent that came from a review finding. §11 and §13 also came from reviews. The product has no agent behaviour yet, so there is nothing to observe | Product L1: findings from real runs written as fix intents, from step 7 on |
 
-**Production release stays human by design**: any deployment and any push
-stay manual gates at every level.
+**Production release stays human by design**: any deployment, any merge
+into `main` and any push of `main` stay manual gates at every level. Agents may push
+only an intent's own branch, through `npm run push-branch`.
 
 **Declared choices** (the scan can't see these, so keep them on refresh):
 - Merges are local. The review report is a committed `review.md`, not a PR
   comment.
 - The stack is TypeScript (strict) on Node.js 22, PostgreSQL 16 + pgvector, DBOS Transact, Vercel AI SDK + zod, Vitest and OpenTelemetry (decided in §1). The kit's scripts need only Node.
 
-## The two we move — Q4 2026
+## The two we move — proposed 2026-12-23, for the owner to confirm
 
-1. **Intent → L2 (climb).** Run `/intent --feature` for §1 (stack and
-   skeleton) and take it through every gate.
-2. **Test → L1 (climb).** `npm run verify` runs the product's typecheck, lint
-   and tests (§1). The dependency and secret check is still open.
+1. **Build → L2, and with it Deploy (climb).** Agents already work for hours
+   without a person watching, and the rules that keep them safe are only text.
+   First step: `/intent --feature` for a hook that refuses a raw `git push`, a
+   `git merge` into `main` outside `deliver`, and a `git checkout` of a branch in
+   the main checkout.
+2. **Test (widen).** §3 brings the first API keys, and the repository is about to go
+   to GitHub. First step: `/intent --feature` for a secret and dependency check in
+   `npm run verify`, open since the first fill.
+
+The moves of 2026-12-22 are done, apart from that check: Intent reached L2, and Test L1.
 
 ## Measures
 
@@ -45,6 +52,13 @@ read throughput without the revert rate beside it.
 | Date | Window | Changes on main | Per week | Reference an intent/§ | Reverts | Intents (stamped) | Attested / reviewed |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 2026-12-22 | repo start | 1 (the kit scaffold) | — | — | 0 | 0 (0) | — |
+| 2026-12-23 | 2026-12-22 to 2026-12-23 | 58, of them 5 intents merged | 58 (2 days only) | 97% | 0 (0.0%) | 13 (13), 5 done | 0 / 5 |
+
+The 58 changes are commits on `main`, most of them drafts, gates and bookkeeping. The
+five merged intents are the real output. No follow-up fix or revert is recorded for
+any of them, but the window is two days, too short to show one. All five reviews took
+two to four rounds. One sampled read is due (§2) and none is done, so the checker
+itself hasn't been tested yet.
 
 ## What each level means here
 
@@ -63,3 +77,6 @@ can be checked.
 ## Changelog
 
 - 2026-12-22: first fill, alongside the kit scaffold.
+- 2026-12-23: refresh after five deliveries. Intent L1 to L2, Design L0 to L2, Test
+  (product) L0 to L1, Maintain (kit) L0 to L1; Build and Deploy stay at L1. Two new moves
+  proposed. The sentence on pushes now matches `CLAUDE.md`.
