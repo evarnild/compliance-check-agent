@@ -373,7 +373,8 @@ whether they do, it is full.
 - The previous round ran every pass that applied, or was itself short.
 - It had no CRITICAL or HIGH finding that needed rework.
 - The commits since its `reviewed-commit` only fix its findings (records in
-  the intent's folder aside), and change at most 60 lines outside tests.
+  the intent's folder aside), and change at most 60 lines outside tests. Added
+  and removed lines both count, as in `npm run check:intent`.
 - They add no dependency, change neither the intent, the spec nor the approved
   plan, and remove or loosen no existing test assertion.
 
@@ -381,10 +382,12 @@ In a short round:
 
 - The reviewer reads the fix and the code that uses it, checks each finding is
   closed, tries a breakage for each changed line of behaviour, and runs
-  `verify` and `check:intent`. Everything else is carried over from the
-  previous report, which is named. The tier and `live-check:` are decided again
-  from the whole branch's diff, and every pass that applies to the fix is run
-  on it.
+  `verify` and `check:intent`. The reviewer compares a changed sentence that
+  agents follow, in a skill, an agent file, `CLAUDE.md` or the policy, with the
+  code or rule it describes, and says so. That sentence gets a breakage only if
+  a test checks it. Everything else is carried over from the previous report,
+  which is named. The tier and `live-check:` are decided again from the whole
+  branch's diff, and every pass that applies to the fix is run on it.
 - On the Reviewed tier, the second reader reads only the changed risky hunks.
 - The coordinator re-runs `verify`, `check:intent`, the breakages the fix had
   to catch and those that survived this round, but not older survivors.
@@ -394,3 +397,10 @@ In a short round:
   `reviewed-commit`, and counts as a round like any other. It copies what
   the fix didn't change of the previous report's `## Read before approving`,
   live-check steps, `## Not checked` and breakages, marked "carried from r<n>".
+  A carried item that this round made untrue is dropped or corrected instead,
+  and the report says which.
+- Earlier findings still open as "Worth a look" are named in one line under
+  `## Findings`, with their round (`r1 F2 to F4`), and not argued again.
+- The pass table lists all ten passes, each one not run on the fix marked
+  "carried from r<n>". "Verified myself" lists only what this round ran, and
+  points to `review-history.md` for the rest.
