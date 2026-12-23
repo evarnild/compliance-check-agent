@@ -11,7 +11,7 @@ verdict: escalate
 tier: reviewed
 reviewed-commit: 24384343ca253e6dfd536ee5ff7453fee67e044e
 round: 2
-sampled: yes
+sampled: no
 run: auto
 live-check: not-needed
 diff-read: not-needed
@@ -151,6 +151,7 @@ Verified myself:
 - **The code and tests the text and the amendment refer to**: `scripts/intent-check-lib.mjs:412-418`, `scripts/check-intent.mjs:77-96`, `scripts/templates-docs.test.mjs:150-205`.
 - **The texts around the rule**: the whole policy, the review template, `/review` steps 0 to 4, `/auto` steps 5 and 6, and a search for every mention of short rounds outside `intents/`.
 - **Sampling.** `npm run sdlc:scan -- --sample-due auto --exclude 13`: 3rd approved auto change, every 3rd, `sampled: yes`.
+- **Coordinator, re-run:** the same scan after §2 was merged: 4th approved auto change, `sampled: no`. §2 is the 3rd.
 - **Clean state.** I edited no file, pushed nothing and recorded no gate. `git status --short` is empty in the worktree and the main checkout.
 
 - **Coordinator, re-run:** `npm run verify` in the worktree at `2438434`: exit 0, four PASS, 190 product and 731 kit tests. Matches.
