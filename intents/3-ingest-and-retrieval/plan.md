@@ -29,7 +29,11 @@ None.
 
 ### Answers and amendments
 
-None.
+- **A1.** 2026-12-23T11:10Z eric@laptop-ddhcbne9: "/auto 3, all recommended", in answer to review
+  round 1 (F3 a, F4 a, F5 a, F6 a). S6 follows the spec's A1. For the price, embedding tokens are
+  estimated from the texts' length (4.5 characters per token), because a rerun embeds nothing;
+  reranking tokens are the counted ones. Before S8, Eric adds a payment method to the Voyage
+  account: without one it allows 3 requests and 10,000 tokens a minute.
 
 ## Goal
 

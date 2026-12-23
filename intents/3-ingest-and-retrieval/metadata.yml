@@ -19,7 +19,7 @@ live_checked:            # only when review.md says live-check: owed — the day
 merged:                  # merge commit hash
 delivered:               # written by `npm run deliver`: YYYY-MM-DDTHH:MMZ <handle>@<computer> of the person who asked
 konmari:                 # empty, or `skip` (the owner's words in a comment): skips the KonMari tidy-up step. NOT a gate
-auto_authorized: 2026-12-23T10:46Z by-agent eric@laptop-ddhcbne9    # eric@laptop-ddhcbne9: "/auto 3 I will measure later"
+auto_authorized: 2026-12-23T11:10Z by-agent eric@laptop-ddhcbne9    # eric@laptop-ddhcbne9: "/auto 3, all recommended"
 auto_round: 1    # /auto only: the review round a stopped run is in, 1 to 3
 auto_stopped: decision needed
 follows_up:              # fix only: id of the intent whose change caused this defect, if known

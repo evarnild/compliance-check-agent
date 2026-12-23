@@ -54,22 +54,22 @@ Needs rework: add one test each.
 **F3 · MEDIUM** `src/cli/eval-retrieval-commands.ts:35`, `src/report/measure.ts:47` — `--compare` is all or nothing. One reranker that fails once for good ends the run with no scores and no report. I ran the real command with a stubbed fetch. When Claude Haiku 5.5 gave a bad order twice on the last of its 51 requests, all other results were lost: exit 1, report 0 bytes. The rerun sends all 102 reranking requests again; only the embeddings are kept. The money is small (about $0.04 in my simulation). But a model that keeps failing on one case means there is never a winner. The spec says a bad order fails (B10), not what the comparison then does.
 Needs decision:
 a) mark that route "failed" with its fixed message, stop calling that reranker for that embedding model, leave the route out of the winner rule, finish the others, write the report and exit 1 · b) save each reply in the database, as embeddings are, so a rerun continues · c) keep it as it is
-Recommend a: it always leaves a report, says which model failed, and needs no new table.
+Recommend a: it always leaves a report, says which model failed, and needs no new table. → taken: a (eric@laptop-ddhcbne9, 2026-12-23T11:10Z)
 
 **F4 · MEDIUM** `src/models/providers.ts:17` — five retries may not get through a low Voyage limit. The waits are 2, 4, 8, 16 and 32 s, 62 s in all. A `rerank-3` request is about 4,400 tokens by my estimate (query times passages, plus the passages, at 4.5 characters per token), and there are 51. An account without a payment method gets 3 requests and 10,000 tokens a minute (Voyage's rate-limits page, checked by the coordinator on 2026-12-23). Then only two requests fit in a minute, the reranking takes at least 25 minutes, and the last retry comes about 2 s after the window clears. If refused requests count too, it may never succeed. With F3 as it is, that loses the run.
 Needs decision:
 a) you add a payment method to the Voyage account first, and the run instructions say so; no code · b) raise `MAX_RETRIES` to 7 (waits up to 254 s) · c) space the Voyage requests out
-Recommend a: the spec's sources say opting out of training needs a payment method anyway, and the free allowance still applies.
+Recommend a: the spec's sources say opting out of training needs a payment method anyway, and the free allowance still applies. → taken: a (eric@laptop-ddhcbne9, 2026-12-23T11:10Z)
 
 **F5 · MEDIUM** `src/domain/model-catalog.ts:64` — "lowest price" adds list prices per million tokens, although a route sends far more tokens to its reranker than to its embedding model. That can order two routes the wrong way round. `voyage-4-large` without reranking counts as 0.12 and `voyage-4-lite` with `rerank-3` as 0.07, so the second wins a tie. In my simulation one pass over the set cost about $0.0007 for the first and $0.0036 for the second, five times as much. It matters only when recall@5 and MRR are both equal. The rule must be fixed before the numbers exist (B14).
 Needs decision:
 a) price a route by what its models cost for the measured set: the embedding tokens of all texts plus its own reranking tokens · b) keep the sum of list prices · c) on a tie, prefer no reranker, then the lower list price
-Recommend a: it is what a user of the route pays. It needs tokens counted per route, and a fixed embedding token count, because a rerun embeds nothing.
+Recommend a: it is what a user of the route pays. It needs tokens counted per route, and a fixed embedding token count, because a rerun embeds nothing. → taken: a (eric@laptop-ddhcbne9, 2026-12-23T11:10Z)
 
 **F6 · MEDIUM** `src/domain/retrieval-report.ts:92` — the report leaves out the retrieval scores. The spec says "Scores go into the report, not into a table", and the brief says to keep them for the eval. The report has recall@5 and reciprocal rank per case and the missed sections, but not which five passages came back, nor any place or score. After a paid run nobody can see what a reranker did without paying again. B13's "the scores per case" can also be read as recall and MRR only.
 Needs decision:
 a) add each route's first five passages per case, with their place and score per stage · b) read B13 as recall and MRR only, and correct the assumption in the spec
-Recommend a: do it before the paid run, since that is the run worth keeping.
+Recommend a: do it before the paid run, since that is the run worth keeping. → taken: a (eric@laptop-ddhcbne9, 2026-12-23T11:10Z)
 
 **F7 · LOW** `src/retrieve/rerank.ts:69,73` — tokens are lost from the count when `rerank-3` names an unknown position, and an answer without a token count is counted as 0. With two such answers of 7,000 tokens each, the run printed no tokens or cost at all. B18 calls the figure an upper bound. At most two requests are affected before the run stops. The second reading objects as well: B18 promises an upper bound.
 Needs rework: count the tokens where the reply carries them; where it does not, print that a refused request is missing from the total.

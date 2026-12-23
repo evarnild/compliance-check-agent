@@ -58,6 +58,10 @@ Recommend a: the keys then stay out of every agent session. It is a few minutes 
 
 - 2026-12-23T09:53Z eric@laptop-ddhcbne9: "accept 3", in answer to "Do you accept all five
   recommendations, and may I record spec_accepted for §3?" — Q1 a, Q2 a, Q3 a, Q4 a, Q5 a
+- **A1.** 2026-12-23T11:10Z eric@laptop-ddhcbne9: "/auto 3, all recommended", in answer to review
+  round 1 (F3 a, F4 a, F5 a, F6 a). B13: the first five sections in the report. B14: a
+  route that fails, and what "price" means. No code for F4: Eric adds a payment method to
+  the Voyage account before the comparison.
 
 ## Sources that apply
 
@@ -130,14 +134,19 @@ Recommend a: the keys then stay out of every agent session. It is a few minutes 
   over the 17 cases with expected sections, for keyword, vector, merged, and merged
   plus reranked. It prints them, and writes a report to `evals/reports/` with the
   models, the scores per case, the sections missed, the tokens, the cost and the
-  time.
+  time. For each case it also lists each route's first five sections, with the place and
+  score each had in every stage *(A1)*.
   - Recall@5 for a case is the share of its expected sections among the five.
   - MRR uses the place of the first expected section in the stage's whole list, or
     0 when there is none.
   - Both are averaged over the cases, each counting the same.
 - **B14.** `npm run eval:retrieval -- --compare` does it for every candidate
   *(Q1, Q2)* and names the winner by a rule fixed here, before the numbers exist:
-  highest recall@5, then MRR, then lowest price. The winner becomes the default, and
+  highest recall@5, then MRR, then lowest price: what the route's models cost for the
+  measured set, that is, embedding all its texts once and the route's own reranking
+  requests *(A1)*. A route whose reranker fails is marked "failed" with its fixed message
+  and is asked nothing more; it can't win. The others finish, the report is written, and
+  the command exits 1 *(A1)*. The winner becomes the default, and
   `docs/retrieval.md` states the choice and its numbers *(Q5)*.
 - **B15.** The command exits 1 when the configured route's recall@5 is below 0.95
   or below keyword search alone *(Q3)*. `npm run verify` holds keyword search, which
