@@ -224,3 +224,5 @@ Read in the published packages, not in this repository (S4, S5):
 <!-- The implementer appends here, one entry per phase: date, commits, what
 shipped, test counts, anything that diverged from the plan. Nothing above
 this line is the implementer's to edit. -->
+
+- **S0-S1** (2026-12-23, 62a723c): re-read on the branch base (80d53c7): no line moved. `parseDocument` returns the normalised text and each section's `start`/`end`; `fusion.ts`, `retrieval-metrics.ts`, `rerank-reply.ts`. Status set to `in-progress`. Verify green (150 s), 146 domain tests. Choices: the reply check works on 0-based positions; the metrics compare averages with a 1e-9 tolerance; of two candidates equal in recall, MRR and price, the first listed wins.
