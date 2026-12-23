@@ -292,3 +292,14 @@ call 140 / 180, 10 guarded calls 143 / 168.
 
 `npm run verify` green (308 product and 1062 kit tests, 0 failed). `npm run check:intent`
 fails only on the owed live check.
+
+### 2026-12-23 — F17, one extra short round
+
+Commit: `43055cf`.
+
+- F17: the row `cd "$SOMEWHERE"; git -C sub push` in the "cannot be read" table. No other
+  change: no product code, no other test.
+- In copies: M29 survived without the row (324 of 324 pass) and is killed with it, by that row
+  only (1 of 325 fails); the unbroken copy passed 325 of 325.
+- `npm run verify` green (308 product and 1063 kit tests, 0 failed). `npm run check:intent`
+  fails only on the owed live check.
