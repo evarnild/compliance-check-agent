@@ -2,7 +2,7 @@
 // always applies (§2 spec, B5). Only the brief's four facts exist.
 import { z } from 'zod';
 
-export const DEVICE_CLASSES = ['I', 'IIa', 'IIb', 'III'] as const;
+const DEVICE_CLASSES = ['I', 'IIa', 'IIb', 'III'] as const;
 
 export const ruleSchema = z.strictObject({
   class: z.array(z.enum(DEVICE_CLASSES)).nonempty().optional(),
@@ -12,12 +12,13 @@ export const ruleSchema = z.strictObject({
 });
 export type ApplicabilityRule = z.infer<typeof ruleSchema>;
 
-export interface DeviceFacts {
-  class: (typeof DEVICE_CLASSES)[number];
-  is_active: boolean;
-  has_software: boolean;
-  is_sterile: boolean;
-}
+export const deviceFactsSchema = z.strictObject({
+  class: z.enum(DEVICE_CLASSES),
+  is_active: z.boolean(),
+  has_software: z.boolean(),
+  is_sterile: z.boolean(),
+});
+export type DeviceFacts = z.infer<typeof deviceFactsSchema>;
 
 export function appliesTo(rule: ApplicabilityRule, device: DeviceFacts): boolean {
   const flags = ['is_active', 'has_software', 'is_sterile'] as const;

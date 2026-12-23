@@ -2,17 +2,14 @@
 // cases (§2 spec, B1 and B4-B6). Every object is strict: an unknown key fails.
 // What the entries say about each other is checked in fixture-checks.ts.
 import { z } from 'zod';
-import { DEVICE_CLASSES, ruleSchema } from './applicability.ts';
+import { deviceFactsSchema, ruleSchema } from './applicability.ts';
 import { VERDICTS } from './vocabulary.ts';
 
 const text = z.string().trim().min(1);
 
 export const deviceSchema = z.strictObject({
   name: text,
-  class: z.enum(DEVICE_CLASSES),
-  is_active: z.boolean(),
-  has_software: z.boolean(),
-  is_sterile: z.boolean(),
+  ...deviceFactsSchema.shape,
   version: text,
 });
 export type Device = z.infer<typeof deviceSchema>;
