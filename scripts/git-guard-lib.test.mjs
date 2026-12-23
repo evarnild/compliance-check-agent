@@ -318,6 +318,15 @@ describe('B5, A1: a quoted git program counts when it is the command', () => {
   });
 });
 
+describe('a long command', () => {
+  // quadratic reading took 40 s for this; the limit is generous for a loaded computer
+  it('of 50,000 words is judged well within the hook\'s 10 seconds', () => {
+    const started = Date.now();
+    expect(verdict(`ls ${'a '.repeat(50_000)}; git push`)).toBe('push');
+    expect(Date.now() - started).toBeLessThan(5000);
+  });
+});
+
 describe('B5: finding the git call', () => {
   each([
     'git status && git push',

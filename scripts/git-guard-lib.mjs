@@ -244,17 +244,20 @@ function findCall(words, from, dialect, scope, ctx, out) {
     const name = basename(words[g].value);
     if (words[g].quoted && !(g === from && name === 'git')) continue;
     if (PRINTS.has(name)) return; // what follows is text
-    const rest = words.slice(g + 1).map((w) => w.value);
+    // only now are the words after it copied: doing so for every word is quadratic (F7)
+    const after = () => words.slice(g + 1).map((w) => w.value);
     if (SHELLS.has(name)) {
+      const rest = after();
       const c = rest.findIndex((a) => /^-[a-z]*c[a-z]*$/i.test(a));
       const script = c < 0 ? undefined : rest.slice(c + 1).find((a) => !a.startsWith('-'));
       if (script !== undefined) return collect(script, 'bash', scope, ctx, out);
     }
     if (name === 'powershell' || name === 'pwsh') {
+      const rest = after();
       const c = rest.findIndex((a) => /^-c(o(m(m(a(nd?)?)?)?)?)?$/i.test(a));
       if (c >= 0) return collect(rest.slice(c + 1).join(' '), 'powershell', scope, ctx, out);
     }
-    if (name === 'git') return readGit(words.slice(0, g), rest, scope, ctx, out);
+    if (name === 'git') return readGit(words.slice(0, g), after(), scope, ctx, out);
   }
 }
 
