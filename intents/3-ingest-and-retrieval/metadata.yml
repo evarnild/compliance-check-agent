@@ -7,7 +7,7 @@ holder: eric@laptop-ddhcbne9
 type: feature            # feature | fix | refactor | adjustment | experiment
 status: accepted         # draft | accepted | in-progress | in-review | done | abandoned | deferred
 title: Ingest and hybrid retrieval, with recall@5 and MRR measured first
-review_tier:             # empty = REVIEW-POLICY.md's path table decides; set only to raise it (attested | reviewed)
+review_tier: reviewed    # empty = REVIEW-POLICY.md's path table decides; set only to raise it (attested | reviewed)
 # Gates: `YYYY-MM-DDTHH:MMZ <handle>@<computer>` (UTC, to the minute) when a maintainer
 # recorded it, or `YYYY-MM-DDTHH:MMZ by-agent <handle>@<computer>` when an agent did on
 # that person's words (`npm run whoami` prints the person). Old `YYYY-MM-DD` and
@@ -21,7 +21,7 @@ delivered:               # written by `npm run deliver`: YYYY-MM-DDTHH:MMZ <hand
 konmari:                 # empty, or `skip` (the owner's words in a comment): skips the KonMari tidy-up step. NOT a gate
 auto_authorized: 2026-12-23T09:46Z by-agent eric@laptop-ddhcbne9    # eric@laptop-ddhcbne9: "/auto 3"
 auto_round:              # /auto only: the review round a stopped run is in, 1 to 3
-auto_stopped:            # /auto only: why it stopped, written without ` #`; cleared on resume
+auto_stopped: spec drafted, waiting for spec_accepted
 follows_up:              # fix only: id of the intent whose change caused this defect, if known
 links:
   - intents/1-stack-and-skeleton    the tables, and the vector column it left to this step
