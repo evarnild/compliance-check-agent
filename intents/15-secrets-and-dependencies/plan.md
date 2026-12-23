@@ -279,8 +279,8 @@ this line is the implementer's to edit. -->
 - Breakages: the review's `mut.mjs` again, 96: 87 killed; N21b, N28, N30 and N34 survive as
   before (no difference); five no longer apply because their text moved (N7, N19d, N19e, N19f,
   N33) and were tried on the new text. N31, N36, N4, N5b, N5c, N6, N17b and N25b are killed.
-  Own: 35 for A4, F26, F27, F32 and the five moved. Two (the same spaces read twice) survived
-  until the test got a longer line; all 35 are caught now.
+  Own: 33, of which 28 for A4, F26, F27 and F32 and the five moved. Two (the same spaces read
+  twice) survived until the test got a longer line; all 33 are caught now.
 - AC9: NOT met for the dependency check in this round. `check:dependencies` took 7634 and
   8795 ms through `npm run` (CPU 17 and 26 %, 12 logical processors), against about 1,8 s
   earlier today. With a stand-in for npm the check takes 0.3 s, so the time is the `npm audit`
