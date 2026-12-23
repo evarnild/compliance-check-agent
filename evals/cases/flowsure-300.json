@@ -2,7 +2,7 @@
   {
     "reference": "3",
     "expected_verdict": "met",
-    "reason": "Plan, hazard analysis, evaluation including misuse, and feedback from production and the market are all described.",
+    "reason": "Plan, hazard analysis, evaluation including misuse, risk control, and feedback from production and the market are all described.",
     "expected_sections": [
       {
         "document": "Risk management summary",
@@ -11,6 +11,10 @@
       {
         "document": "Risk management summary",
         "heading": "Hazard analysis"
+      },
+      {
+        "document": "Risk management summary",
+        "heading": "Risk control measures"
       },
       {
         "document": "Risk management summary",
@@ -37,6 +41,13 @@
         "section": {
           "document": "Risk management summary",
           "heading": "Hazard analysis"
+        }
+      },
+      {
+        "text": "risks controlled",
+        "section": {
+          "document": "Risk management summary",
+          "heading": "Risk control measures"
         }
       },
       {

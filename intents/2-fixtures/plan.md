@@ -305,3 +305,16 @@ Correction to the subtask 4 entry: the three test paths held 164 tests, not 165.
 The blind labels of the touched cases describe the old text; redoing them is the
 coordinator's. Tests: 177 in `src/domain/`, `src/ingest/` and
 `src/lint-rules.test.ts`.
+
+### 2026-12-23 — rework, review round 2 (F4, F5 a)
+
+- F4: Warnings and residual risks now also names phlebitis, infiltration or
+  extravasation, pain or bruising at the insertion site, fluid overload,
+  interruption of the infusion and sleep disturbed by alarm noise. No test: that
+  every risk named elsewhere is also there is judged by reading.
+- F5: case 3 has the element "risks controlled" (Risk control measures), and that
+  section is expected. A real-files test for 45 elements, 34 supported was
+  written first and seen to fail (44, 33).
+
+Cases 3 and 4 need their blind labels redone (coordinator). Tests: 178 in
+`src/domain/`, `src/ingest/` and `src/lint-rules.test.ts`.

@@ -83,6 +83,11 @@ describe('the shipped fixtures', () => {
     expect((sources.requirements as Requirement[]).map((r) => r.reference)).toEqual(references);
   });
 
+  it('judge the planned number of elements, with the planned number supported', () => {
+    const elements = (sources.cases as SeedCase[]).flatMap((c) => c.elements);
+    expect([elements.length, elements.filter((e) => e.section !== null).length]).toEqual([45, 34]);
+  });
+
   it('expect the planned number of each verdict', () => {
     const count: Record<string, number> = {};
     for (const { expected_verdict } of sources.cases as SeedCase[]) count[expected_verdict] = (count[expected_verdict] ?? 0) + 1;
