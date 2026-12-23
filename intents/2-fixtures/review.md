@@ -323,3 +323,13 @@ Taken on trust:
 - From rounds 1 and 2, on unchanged lines: their other mutant results.
 - The blind labellers' isolation, and the check that their quotes occur in the documents.
 - The implementer's statement that the new test was seen to fail first (44, 33). Mutant n3 shows that it does fail without the element.
+
+## KonMari check
+
+Outcome: kept (`konmari.md`). One tidy-up, `5217193`: the device's four facts are declared once, in `deviceFactsSchema`, instead of twice.
+
+- **Coordinator, re-run:** `npm run verify` at `27d4102`: exit 0, four PASS, 308 product tests in 13 files and 719 kit tests, no lint warning. Same counts as the review.
+- **Coordinator, re-run:** `npm run check:intent`: FAIL only on the owed live check, 27 files, 1891 lines (the tidy-up removed two).
+- **Coordinator, re-run:** twelve killed mutants in the two changed files, with `src/domain` and `src/ingest` tests and typecheck: c1 and c2 of this review; #13, #18, #23 (the same as c2), #24 for each of the three flags and #21 (`class` as any text) of the earlier rounds; and four more of round 1's kinds (class check, class list, strict rule, strict device). All are still killed, #21 by typecheck as before.
+- **Coordinator:** no size ceiling, test file, dependency or lint suppression changed.
+- **The reviewer's read** of `df0829a..27d4102`: behaviour is unchanged (same values, messages, key order and strictness), the commits stay within the reach, principles 3 to 6 are respected, and `konmari.md` is truthful. No finding.
