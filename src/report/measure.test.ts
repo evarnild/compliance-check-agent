@@ -103,6 +103,20 @@ describe('measure', () => {
     expect(routes.map((r) => r.embeddingTokens)).toEqual(Array(3).fill(Math.ceil(characters / 4.5)));
   });
 
+  it('does not price the text of a replaced document', async () => {
+    const run = async () =>
+      (await measure(db.client, { deviceId, embedding: MODEL, rerankers: [{ kind: 'none', name: 'none' }], usage: {}, clock: () => 0 }))[0]!;
+    const before = (await run()).embeddingTokens;
+    await db.client.query('BEGIN');
+    await db.client.query(
+      `WITH old AS (INSERT INTO document (device_id, title, version, sha256, replaced_at) VALUES ($1, 'Old', '0.1', 'old', now()) RETURNING id)
+       INSERT INTO section (document_id, heading, ordinal, text, start_offset, end_offset) SELECT id, 'Old', 1, repeat('x', 900), 0, 900 FROM old`,
+      [deviceId],
+    );
+    expect((await run()).embeddingTokens).toBe(before);
+    await db.client.query('ROLLBACK');
+  });
+
   // F6: what came back is kept, with every stage's place and score.
   it("keeps each route's first five sections with their places and scores", async () => {
     const reversing = arrangingRanker((positions) => positions.reverse());

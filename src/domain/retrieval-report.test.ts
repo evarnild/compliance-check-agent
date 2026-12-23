@@ -150,18 +150,24 @@ describe('the price and the first five sections in the report', () => {
   });
   const withPassages = (choice: Choice, passages: RouteResult['cases'][number]['passages'], more: Partial<RouteResult> = {}): RouteResult => ({
     ...route(choice, all, all, more),
-    cases: [{ reference: '3', expected: ['a'], stages: { keyword: all, vector: all, merged: all, reranked: all }, passages }],
+    cases: ['3', '4'].map((reference) => ({
+      reference,
+      expected: ['a'],
+      stages: { keyword: all, vector: all, merged: all, reranked: all },
+      passages: reference === '3' ? passages : [{ section: `Doc: Of ${reference}`, stages: stages(1, null) }],
+    })),
   });
   const localNone: Choice = { embedding: 'voyage:voyage-4-lite', reranker: 'none' };
   const report = renderReport(
     measurement(
       [
         withPassages(localNone, [
-          { section: 'Doc: First', stages: stages(1, null) },
           { section: 'Doc: Second', stages: stages(2, null) },
+          { section: 'Doc: First', stages: stages(1, null) },
         ]),
         withPassages(paid, [{ section: 'Doc: Second', stages: stages(2, place(1, 0.913)) }], { reranking: { input: 4000, output: 0, uncounted: 1 } }),
         withPassages({ embedding: 'voyage:voyage-4-lite', reranker: 'anthropic:claude-haiku-5-5' }, null, { failure }),
+        withPassages({ embedding: 'voyage:voyage-4-large', reranker: 'none' }, [{ section: 'Doc: Third', stages: stages(1, null) }]),
       ],
       { configured: localNone, compare: true },
     ),
@@ -174,10 +180,21 @@ describe('the price and the first five sections in the report', () => {
         '',
         '| Section | keyword | vector | merged | none | voyage:rerank-3 | anthropic:claude-haiku-5-5 |',
         '| --- | --- | --- | --- | --- | --- | --- |',
-        '| Doc: First | 2 (0.0607) | - | 1 (0.0164) | 1 | - | failed |',
-        '| Doc: Second | 3 (0.0607) | 1 (0.9950) | 2 (0.0161) | 2 | 1 (0.9130) | failed |',
+        '| Doc: First | 2 (0.0607) | - | 1 (0.0164) | 2 | - | failed |',
+        '| Doc: Second | 3 (0.0607) | 1 (0.9950) | 2 (0.0161) | 1 | 1 (0.9130) | failed |',
       ].join('\n'),
     );
+  });
+
+  it('gives each case and embedding model its own table', () => {
+    expect(report.match(/^### .+$/gm)).toEqual([
+      '### Requirement 3, voyage:voyage-4-lite',
+      '### Requirement 3, voyage:voyage-4-large',
+      '### Requirement 4, voyage:voyage-4-lite',
+      '### Requirement 4, voyage:voyage-4-large',
+    ]);
+    expect(report.match(/Doc: Third/g)).toHaveLength(1);
+    expect(report).toContain('| Section | keyword | vector | merged | none |\n| --- | --- | --- | --- | --- |\n| Doc: Third |');
   });
 
   it('shows how the price of each route is made up', () => {
