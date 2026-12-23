@@ -169,3 +169,15 @@ this line is the implementer's to edit. -->
   no new tests yet.
 - `npm run check:intent` FAILs: `metadata.yml` has `auto_round: 0`, outside 1 to 3. Not mine
   to edit.
+
+### 2026-12-23 — subtasks 1 to 3, with amendment A1
+
+- Commits: `94f45ba`.
+- A1: an address password counts from 3 characters. A quoted literal counts from 12 characters
+  with spaces in it too. No entry was added to `accepted-findings.json`.
+- Shipped: `npm run check:secrets`; `push-branch` and `deliver` run the same check right before
+  their push.
+- Tests: test 308 passed; test:kit 760 passed (738 before), `verify` green.
+- Divergence: one new test line read as a quoted literal across two strings, and was flagged.
+  The line was rewritten (the rule was not changed) and the commit amended before it was
+  pushed, after that `verify` run; its test file and `check:secrets` were run again.
