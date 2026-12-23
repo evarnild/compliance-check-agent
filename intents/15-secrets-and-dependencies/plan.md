@@ -261,3 +261,28 @@ this line is the implementer's to edit. -->
   work: `check:secrets` 1208, 1227, 1186, 1197, 1193 ms; `check:dependencies` 1758, 1790,
   1732 ms. A made-up history of 1000 commits with binary and UTF-16 files: under 1 s.
 - Tests: `verify` green, six checks: test 308 passed; test:kit 802 passed. `check:intent` PASS.
+
+### 2026-12-23 — rework of round 2, with A4
+
+- Commits: `ca715f9`, `4bbd7cb`.
+- F28 a (A4): the unquoted rule is not applied to a file ending in one of A4's eight endings, in
+  the folder, in a commit's lines and in a file read whole. Messages, names, errors and `redact`
+  are as before.
+- F32: a quoted value assigned through square brackets is found. The unquoted rule takes the
+  bracket too, outside code files.
+- F26: a key or address after `\u` with four hexadecimal digits, or a colour code, is found.
+- F27: the fallback pattern reads no space twice and its middle stops at 1,000 characters.
+- F24, F25: a case or row for each.
+- Rows that A4 turns round: none. No existing assertion changed.
+- Sweep, files and history, of `main` (114b230), this branch, §14 (9d64d2c) and §3 (f84dcc7):
+  nothing beyond the four accepted values. The two files with a zero byte are PNG images.
+- Breakages: the review's `mut.mjs` again, 96: 87 killed; N21b, N28, N30 and N34 survive as
+  before (no difference); five no longer apply because their text moved (N7, N19d, N19e, N19f,
+  N33) and were tried on the new text. N31, N36, N4, N5b, N5c, N6, N17b and N25b are killed.
+  Own: 35 for A4, F26, F27, F32 and the five moved. Two (the same spaces read twice) survived
+  until the test got a longer line; all 35 are caught now.
+- AC9: NOT met for the dependency check in this round. `check:dependencies` took 7634 and
+  8795 ms through `npm run` (CPU 17 and 26 %, 12 logical processors), against about 1,8 s
+  earlier today. With a stand-in for npm the check takes 0.3 s, so the time is the `npm audit`
+  call. `check:secrets` took 2087 and 2292 ms.
+- Tests: `verify` green, six checks: test 308 passed; test:kit 810 passed. `check:intent` PASS.
