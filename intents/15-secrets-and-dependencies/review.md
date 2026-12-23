@@ -1,16 +1,16 @@
 <!-- generated-by: compliance-check-agent/review@0.5.0 -->
-# §15 review, round 1 — Check for secrets and vulnerable dependencies in `npm run verify`
+# §15 review, round 2 — Check for secrets and vulnerable dependencies in `npm run verify`
 
-**What changed.** `npm run verify` now also looks for secrets and for vulnerable dependencies, and `push-branch` and `deliver` refuse to send a commit in which the secrets check finds something.
+**What changed.** The rework closes round 1's findings: the secrets check finds more ways to write a key, reads UTF-16 files and what merges write, and the dependency check compares with the commit where the branch left `main`.
 
-**Verdict.** rework — 17 findings need rework, 4 of them your decision.
+**Verdict.** rework — 6 findings need rework, 1 of them your decision.
 
-**You.** Answer F6, F7, F8 and F13 (for example "F6 a, F7 a, F8 a, F13 a"); the other thirteen go back to the implementer.
+**You.** Decide F28: does an unquoted name in TypeScript or JavaScript count as a secret? The other five go back to the implementer.
 
 verdict: rework
 tier: reviewed
-reviewed-commit: 078b8fcb2b8fb321b4d242ee64b50dd9bfa529d6
-round: 1
+reviewed-commit: af94e7be61513a0cd0dddb51717a7ef62d1c4f24
+round: 2
 sampled: no
 run: auto
 live-check: not-needed
@@ -18,157 +18,99 @@ diff-read: not-needed
 
 ## Findings
 
-**F1 · HIGH** `scripts/secrets-lib.mjs:11,33` — AWS's secret access key is missed in every usual form.
-- B2 lists AWS keys. Only the key ID (`AKIA…`, `ASIA…`) is found, and the ID is not the secret half.
-- Four forms gave no finding, each with a made-up 40-character value: `AWS_SECRET_ACCESS_KEY=` unquoted, the same name with a quoted value, `aws_secret_access_key = ` as the credentials file writes it, and a quoted `secretAccessKey:` property.
-- Cause: the name lists allow `secret` or `secret_key`, but not `secret_access_key`.
+Closed from round 1: F1 to F13, F16, F20 to F23. Still open as "Worth a look": r1 F14, F15, F17, F18, F19.
 
-Needs rework: accept `secret[_-]?access[_-]?key` as a name, quoted and unquoted, in either case, and for this name also with spaces around `=`. Add one row to the test table per form.
+I found no wrong result for a secret in a merge, a UTF-16 file, a renamed file or a file with a `.gitattributes` line. What needs rework is missing tests (F24, F25), three small faults in the patterns (F26, F27, F32), and false alarms on ordinary code (F28), which the second reading raised to a decision.
 
-**F2 · HIGH** `scripts/secrets-lib.mjs:7` — A key straight after an escaped line break or a percent code is missed.
-- The "not inside a longer word" rule sees the `n` of a literal `\n`, or the last digit of `%20` or `%3D`, as part of a word.
-- Anthropic, GitHub and Voyage keys after `\n` in a JSON text all passed. So did a GitHub key after `%20` and an Anthropic key after `%3D`.
-- The intent names this case: §3 "writes reports and error messages that are committed".
+**F24 · MEDIUM** `scripts/secrets-io.mjs:102,145,156` — Three lines of the new way to read merges and UTF-16 files can be broken without a test failing. The code is right today; I showed the effect of each breakage in a temporary repository.
+- Line 156, `redact(file)`: without it, a key in the name of a UTF-16 file is printed whole (B3). The tests cover a key in the name of an ordinary file only.
+- Line 145, the filter for a deleted file: without it, a merge that deletes a UTF-16 file makes the check crash, which holds back every push of that branch.
+- Line 102, all parents: with the first parent only, a value that came from the merged branch and is already on origin is reported as the merge's.
 
-Needs rework: also allow a start right after `\n`, `\r`, `\t` (as written in text) or `%` with two hexadecimal digits. I tried that rule on the GitHub and Anthropic patterns: it finds these cases, and `risk-…` still passes. Add test rows.
+Needs rework: add three cases to `check-secrets.test.mjs`: a UTF-16 file with a made-up key in its name; a merge that deletes a UTF-16 file both sides changed; a merge that takes over a value which only the second parent's UTF-16 file has.
 
-**F3 · HIGH** `scripts/check-secrets.test.mjs`, `scripts/push-branch.test.mjs` — No test proves that error messages are cleaned of a secret.
-- B3 says "errors included", and the plan promises a test for "a crash".
-- Removing `redact` survived in all five places that clean an error or what was being read: `secrets-io.mjs:25` (both calls), `secrets-io.mjs:157`, `check-secrets.mjs:16` and `check-dependencies.mjs:65`.
-- The crash the tests use (a broken accepted-findings file) has a message that never holds the value.
+**F25 · LOW** `scripts/secrets-lib.mjs:15,49,53`, `scripts/secrets-io.mjs:36` — Seven smaller parts have no test row.
+- The separators: `:=` counts; `=>`, `=~` and `::` don't.
+- An address with a port, a `#` and then a colon and an `@`. The same case with `?` has a row.
+- The fallback rule stops at a comma or a semicolon.
+- A big-endian UTF-16 file with an odd number of bytes. Without the rounding on line 36 the check can't read it.
 
-Needs rework: add tests in which the failing message or file name does hold a made-up key, for `check:secrets`, `push-branch` and `check:dependencies`.
+Needs rework: one row or case for each.
 
-**F4 · MEDIUM** `scripts/secrets-io.mjs:117-118` — A `-diff` or `binary` line in `.gitattributes` still hides what a merge commit writes.
-- The comment says such a line "can't hide a file". That holds for ordinary commits only: for merges, Git ignores `--text`.
-- I made a merge that writes a made-up key into a `*.hid -diff` file. `pushBlock` returned null, so the push would go ahead.
-- This repository has no `.gitattributes` today, hence MEDIUM.
+**F26 · LOW** `scripts/secrets-lib.mjs:7` — A key straight after a Unicode escape or a colour code is still missed. This is F2's cause in two more forms.
+- After `\u0027` or `\u0026` a GitHub-style key gave no finding. Windows PowerShell 5.1 writes `'` and `&` that way in JSON; I ran it to confirm.
+- After a terminal colour code, which ends in `m`, it gave no finding either, both raw and as JSON writes it.
 
-Needs rework: read the log without the repository's attributes. `git --attr-source=<empty tree>` showed the key in my trial; it needs Git 2.41 or later. Add a merge case to the `.gitattributes` test.
+Needs rework: let a start also follow `\u` with four hexadecimal digits, and a colour code (`\x1b[…m`, or the same with `\u001b`). I tried this on a copy: the cases are found, the two secrets test files pass, and the sweep below stays clean. Add rows.
 
-**F5 · MEDIUM** `scripts/secrets-lib.mjs:27` — An address password with an `@` among its first characters is missed.
-- The value stops at the first `@`. A password shaped like one letter, `@`, then more text counts as one character, and A1's minimum of 3 drops it.
-- With the `@` later on, it is found, but the fingerprint covers only the first part, and `redact` leaves the rest visible.
+**F27 · LOW** `scripts/secrets-lib.mjs:53` — A long run of spaces or tabs after a name and `:` is slow: 0.2 s for 10,000 characters, 2.5 s for 40,000, four times as long for each doubling. A few hundred thousand would hold up a push for minutes. Other long lines are fine: TypeScript's own 9 MB file takes 1.9 s.
 
-Needs rework: let the value run to the last `@` before the next `/`, quote or space. On this branch and on §3's, that gives no new finding. Add test rows for both shapes.
+Needs rework: the fallback pattern reads the same spaces twice. Make its middle `(?:[ \t]*IS[^\n;,]*?|[ \t]*)` in place of the optional group followed by `[ \t]*`. On a copy, 40,000 spaces then took under 0.1 s and the tests passed. Add a case with a time limit. Also from the second reading: one line that repeats a short number assigned to such a name, without a comma or semicolon, takes 0.5 s at 48 KB and grows four times for each doubling, because the middle reads to the end of the line from every name. Limit that middle to 1,000 characters.
 
-**F6 · MEDIUM** `scripts/secrets-lib.mjs:29-34`, `scripts/secrets-lib.test.mjs` ("an unquoted value under a lower-case name") — Many ordinary ways to assign a secret pass.
-- B2 says "a literal text of 12 characters or more assigned to a name like `api_key`, `secret`, `token` or `password`". Without quotes, only names in capitals at the start of a line count, and a test fixes that. `## Progress` doesn't mention it.
-- These passed: `api_key: value` and `password: value` in YAML; `PGPASSWORD=value psql …` and `docker run -e NAME=value`; `API_KEY = value`; JSON inside JSON, with escaped quotes; and a fallback such as `process.env.X || "value"`.
+**F28 · MEDIUM** `scripts/secrets-lib.mjs:22-29` — Ordinary code can be a false alarm, as the implementer says.
+- An unquoted name of 12 characters or more counts: an annotation with the type `AuthorizationToken`, a key set to the variable `voyageApiKey`, PowerShell's `$env:…`.
+- This follows B2 as amended: only `(`, a name and a dot, or a name and `[` make a value code.
+- How often: never in the files or history of `main`, §3, §14 and this branch. In the AI SDK packages that §3 installs, eight source lines, in packages of about 1,100 files. In compilers and linters, whose names end in `Token`, hundreds.
+- Text between two code spans is also still a finding when it starts with a full stop, a semicolon or a bracket. A3 names only a space and a comma. The first draft of this report hit it once, and rewording the line was enough.
 
-Needs decision:
-a) find these forms too, but not an unquoted value that is code: one that holds `(`, or starts with a name and a dot (F12) · b) keep today's rule and write its limits into B2
-Recommend a: I tried patterns for the lower-case, inline and escaped forms on this branch and on §3's. The only hit was the development password in `compose.yaml`, which is already accepted. I did not try the fallback form. → taken: a (eric@laptop-ddhcbne9, 2026-12-23T11:10Z)
+  - The second reading objects: a key set to a variable, as in a call that creates a model provider, a type in angle brackets and a variable that copies another all count. In the type files of the installed packages the findings rose from 6 to 128 with this rework. The coordinator repeated six such lines: each is a finding. The next intents write this kind of code, and only the maintainer may accept a finding, so an agent would have to rename or stop.
 
-**F7 · MEDIUM** `scripts/secrets-io.mjs:44,93` — A text file saved as UTF-16 is skipped as binary.
-- Any zero byte makes a file binary, and UTF-16 text is full of them. Windows PowerShell 5.1 writes UTF-16 with `>`, so a saved log can be one.
-- A key in such a file passed both the file scan and the commit scan. So did a key in a log with a single zero byte.
-- The plan states this rule ("without those holding a NUL byte"), so changing it changes the plan.
+Needs decision: B2 lists what makes a value code, and a bare name isn't on the list.
+  - a) In TypeScript and JavaScript files, don't look at unquoted values: there an unquoted value is always code. Quoted values and known key forms still count there, and every other file stays as strict as now. **Recommended.**
+  - b) Treat an unquoted value of letters only as code in every file. A password of letters only in a `.env` or YAML file then gets through.
+  - c) Leave it, and rename or reword when it happens.
 
-Needs decision:
-a) read files that start with a UTF-16 mark as text, in both scans; other files with a zero byte stay skipped · b) keep it and name it as a weak point
-Recommend a: such files are text to whoever writes them, and the repository is public. → taken: a (eric@laptop-ddhcbne9, 2026-12-23T11:10Z)
+**F32 · MEDIUM** `scripts/secrets-lib.mjs:17` — From the second reading: a quoted value assigned through square brackets, such as `config["…"] = "…"` or `process.env['…'] = '…'` with one of B2's names, is no finding. The same line with `||=` is found. The coordinator repeated both forms: missed.
+Needs rework: let the name in `NAMED` be followed by a closing bracket too, as the fallback pattern does. Add a row for each form.
 
-**F8 · MEDIUM** `scripts/check-dependencies.mjs:30-36` — A branch that is behind `main` can fail for a dependency it never touched.
-- The check compares with `main` as it is now. When `main` has upgraded a vulnerable package, an older branch still has the old version, which then counts as "added here".
-- Reproduced with an untouched lockfile: exit 1 with "added here", and offline exit 1 with "package-lock.json changed".
-- B6 says "the lockfile of `main`", so the code follows the spec. The intent says it "must not fail without a cause in the change".
+**F29 · LOW** `scripts/secrets-lib.mjs:17-19,55,61` — Some rarer ways to write a literal still pass.
+- The quoted value stands on the line after the `=`.
+- The type is a union, such as `string | null`.
+- The value is the default in `${NAME:-…}` without quotes, which the plan's stand-in rule lets through.
+- An escaped quote stands within its first 12 characters.
+- Two parameters are joined by `&`, and the first value looks like code: the second is then not read.
 
-Needs decision:
-a) compare with the commit where the branch left `main` · b) keep it, so that a branch must be rebased
-Recommend a: it is what "the change adds" means, and after a merge `main`'s newer lockfile counts anyway. → taken: a (eric@laptop-ddhcbne9, 2026-12-23T11:10Z)
+  - A comma stands before the fallback, as in a call with two arguments.
+  - An address has a raw `#` or `?` in its password. Such an address is not valid, and the limit keeps query strings from being false alarms.
 
-**F9 · MEDIUM** `scripts/check-dependencies.mjs:18` — With npm set to offline, the check says "no known vulnerabilities" although nobody was asked.
-- With `npm_config_offline=true`, npm answers with an empty list and exit 0. The check printed "no known vulnerabilities" and passed.
-- B7 asks for "not checked" when npm can't be reached.
+Keys of the listed companies are found in most of these anyway, by their own form. Worth a look.
 
-Needs rework: add `--offline=false` to the arguments of `npm audit`. With it and an unreachable address, npm gave its error answer, which the check reads as "not checked". The test that lists the arguments covers it.
+**F30 · LOW** `scripts/check-dependencies.mjs:37` — If this computer's `main` is behind `origin/main` and the branch started from the newer one, `main`'s own upgrades count as "added here". I reproduced it: exit 1. `git pull` on `main` cures it. It can happen with two computers. Worth a look.
 
-**F10 · MEDIUM** `scripts/secrets-lib.test.mjs`, `scripts/check-secrets.test.mjs` — Several parts of the patterns and of the commit reading can be removed without a test failing.
-- Patterns: GitHub's `gho_`, `ghu_`, `ghs_`, `ghr_`; AWS `ASIA`, and the end of an AWS key; OpenAI `svcacct` and `admin`; Slack `xapp-`; `passwd`; the `PRIVATE KEY BLOCK` form; a private key without its END line; the unquoted limit at 11 characters; an unquoted value followed by a comment.
-- Reading: a line that one parent of a merge already has; line numbers after a removed line; joining neighbouring lines. Without the joining, every private key in a commit would share one fingerprint, so accepting one would accept all.
-- Also: a nested repository folder, and the two rules in `dependencies-lib.mjs` for a folder that isn't in the lockfile and for a range that covers no installed version.
-
-Needs rework: one test row or case for each of these.
-
-**F11 · LOW** `scripts/verify-lib.mjs:31` — A notice from npm can hide the warning count.
-- The count is read only when `warnings: <n>` is the last output. By its source, npm prints its "new version available" notice to the error output when it exits, at most weekly.
-- A stand-in with such a notice gave `PASS check:dependencies` without the count, which B9 wants to prevent.
-
-Needs rework: look for the count at the end of the check's standard output only, and add a case with later error output.
-
-**F12 · LOW** `scripts/secrets-lib.mjs:33` — An unquoted reference in code counts as a secret.
-- A line that sets the property `VOYAGE_API_KEY` to `process.env.VOYAGE_API_KEY` is a finding. B2 says "a literal text". §3's branch has no such line today, but code of this kind is likely.
-
-Worth a look. The second reading objects as well: a line that sets it to `z.string().min(1)` is also a finding and holds back the push. Settled with F6.
-
-**F13 · LOW** `scripts/accepted-lib.mjs:58-61` — A vulnerability accepted with a date in the future never expires until 90 days after that date. A typing mistake in the year is enough. The second reading objects: B8 says 90 days.
-Needs decision:
-a) a date in the future is a malformed entry, so the check fails and says so · b) such an entry just does not count
-Recommend a: the mistake is named where it is. → taken: a (eric@laptop-ddhcbne9, 2026-12-23T11:10Z)
-
-**F14 · LOW** `scripts/push-branch.mjs:50-60`, `scripts/deliver.mjs:275-279` — The check reads one commit, and the push then sends the branch by name. A commit made in between (well under a second here) would go out unread. Sending the checked commit's hash would close it. Worth a look.
-
-**F15 · LOW** `scripts/secrets-io.mjs:49-54,104-123` — A key in a file name, or in a commit's author name, is not a finding. B1 speaks of files and messages only. Worth a look.
-
-**F16 · LOW** `scripts/dependencies-lib.mjs:23-37` — A range written with a space or a comma (`< 2.0.0`) is read wrongly, although the comment says an unknown form counts as in it. It matters only when several versions of a package are installed. The recorded answers have no such range. The second reading showed the effect: with an old 2.0.0 and a new 1.5.0 installed, a high finding for `< 2.0.0` became a warning.
-Needs rework: join an operator with the version after it, and count any other form as in the range, as the comment says. Add cases.
-
-**F17 · LOW** `accepted-findings.json` — The development password is accepted as an assigned text, not as an address password. The first full development address in a file will be a finding and will need your words. Worth a look.
-
-**F18 · LOW** `scripts/secrets-lib.mjs:15-35` — Other secrets of the listed companies pass: Slack webhook addresses, Google client secrets (`GOCSPX-…`), a password in an address's query part, and GitHub app tokens that hold a web token (that last form is from memory). Worth a look.
-
-**F19 · LOW** `docs/sdlc-grid.md:21,40-45` — It still says the secret and dependency check is owed. The next `/grid` should correct it. Worth a look.
-
-**F20 · LOW** `scripts/secrets-lib.mjs:64-68` — `redact` can leave a part of a value visible. In a quoted password that holds a token, the token is hidden first; the longer value then no longer matches, and its beginning and end stay. Found by the second reading, repeated by the coordinator.
-Needs rework: hide by position or longest value first (B3). Add a case.
-
-**F21 · LOW** `scripts/secrets-lib.mjs:27` — An address with a port and an `@` in its query, a local address with a mail address as a parameter for example, counts as an address password. Found by the second reading, repeated by the coordinator.
-Needs rework: end the value at `?` and `#` as well (B2). Add a row.
-
-**F22 · MEDIUM** `scripts/check-dependencies.mjs:48,65`, `scripts/dependencies-lib.mjs` (`lockedPackages`) — For a broken `package-lock.json`, the error quotes about ten characters of the file, and `redact` can't recognise a cut-off value. Found by the second reading, repeated by the coordinator.
-Needs rework: catch it and say "package-lock.json is not valid JSON", as `accepted-lib.mjs` does (B3).
-
-**F23 · LOW** `scripts/dependencies-lib.mjs:91` — The version that fixes a finding can be too old. For the range `<1.2.6 || >=2.0.0 <2.0.3` with 2.0.1 installed it says "fixed in p@1.2.6". Found by the second reading, repeated by the coordinator.
-Needs rework: take the bound of the part that holds the installed version (B5). Add a case.
+**F31 · LOW** `scripts/accepted-lib.mjs:28`, `scripts/secrets-io.mjs:99` — Two small points of display. An unknown field in the accepted-findings file is named in the error, so a password with no known form, typed as a field name, would be shown. And a file in a folder whose name ends in a space and `b` is shown without that folder. Worth a look.
 
 ## The change
 
-- `scripts/secrets-lib.mjs` — finds the kinds of B2 in a text and returns the kind, line and fingerprint, never the value (B2, B3).
-- `scripts/secrets-io.mjs` — reads tracked and new files, and the messages and added lines of commits that aren't on origin; answers whether a push may go on (B1, B4).
+- `scripts/secrets-lib.mjs` — finds the kinds of B2 and returns kind, line and fingerprint. New: AWS's secret access key, unquoted, inline and fallback assignments, code and Markdown exceptions, keys after an escape, hiding by position (B2, B3; A2, A3).
+- `scripts/secrets-io.mjs` — reads files and unpushed commits, and says whether a push may go on. New: UTF-16 files, and the whole file where Git's log shows no lines (B1, B4; A2).
 - `scripts/check-secrets.mjs` — the command `npm run check:secrets` (B1, B3).
-- `scripts/accepted-lib.mjs`, `accepted-findings.json` — the form of accepted findings, the 90 days, and the four values of AC8 (B8).
-- `scripts/dependencies-lib.mjs`, `scripts/check-dependencies.mjs` — ask npm about the lockfile and decide between failure, warning and "not checked" (B5 to B7).
-- `scripts/push-branch.mjs`, `scripts/deliver.mjs` — ask the secrets check right before their push (B4).
-- `scripts/verify-lib.mjs`, `scripts/verify.mjs`, `package.json` — six checks side by side, with the warning count in the closing list (B9).
-- `CLAUDE.md`, `README.md`, `REVIEW-POLICY.md` — describe the checks, who may accept a finding, and the Reviewed tier (B10).
-- Tests, and two recorded npm files under `scripts/test-support/` (AC1 to AC7).
-- `intents/15-…/` — amendment A1, progress and status.
+- `scripts/accepted-lib.mjs`, `accepted-findings.json` — the form of accepted findings, the 90 days, four values. New: a date in the future is an error (B8).
+- `scripts/dependencies-lib.mjs`, `scripts/check-dependencies.mjs` — ask npm and decide between failure, warning and "not checked". New: the base is where the branch left `main`, npm is always asked online, ranges with spaces, the right fixing version, no quote from a broken lockfile (B5 to B7).
+- `scripts/push-branch.mjs`, `scripts/deliver.mjs` — ask the secrets check right before their push (B4). Unchanged in the rework.
+- `scripts/verify-lib.mjs`, `scripts/verify.mjs`, `package.json` — six checks side by side. New: the warning count comes from the standard output alone (B9).
+- `CLAUDE.md`, `README.md`, `REVIEW-POLICY.md` — the checks, who may accept a finding, the Reviewed tier (B10). The rework changed one sentence of `CLAUDE.md`, on what the lockfile is compared with; it matches the code.
+- Tests and two recorded npm files (AC1 to AC7); `intents/15-…/` — amendments, progress, status.
 
 ## Read before approving
 
-The new modules are Reviewed paths from this change on. The parts that decide are quoted; the second reader read the whole files. F1 to F12 will change several of these hunks.
+F24 to F27 will add tests and change two of these patterns.
 
-- `scripts/push-branch.mjs:50-51`
+- `scripts/push-branch.mjs:50-51` and `scripts/deliver.mjs:275-276`
   ```js
   const blocked = pushBlock(root, `refs/heads/${found.branch}`);
   if (blocked) refuse(blocked);
-  ```
-  Exit 1 before the push. Removing it fails the push-branch test. See F14. Second reading: agrees.
-
-- `scripts/deliver.mjs:275-276`
-  ```js
+  …
   const blocked = pushBlock(root, 'refs/heads/main');
   if (blocked) throw new Stop('push', blocked);
   ```
-  The same for `main`, after the merge and the bookkeeping. Removing it fails the deliver test. Second reading: agrees.
+  Nothing is pushed on a finding or an error (B4). Unchanged since round 1. Removing the refusal in `push-branch` fails its test. Second reading: agrees (round 1; unchanged).
 
-- `scripts/secrets-io.mjs:150-159`
+- `scripts/secrets-io.mjs:210-219`
   ```js
-  export function pushBlock(root, ref) {
+  export function pushBlock(root, ref, today = utcToday()) {
     try {
       const tip = reading(ref, () => read(root, 'rev-parse', '--verify', `${ref}^{commit}`).trim());
-      const lines = report(scanCommits(root, tip), readAccepted(root, tip));
+      const lines = report(scanCommits(root, tip), readAccepted(root, { tip, today }));
       if (!lines.length) return null;
       return [`nothing was pushed: the secrets check found something in the commits to send.`, ...lines, ADVICE].join('\n');
     } catch (error) {
@@ -176,24 +118,32 @@ The new modules are Reviewed paths from this change on. The parts that decide ar
     }
   }
   ```
-  An error holds the push back. Accepted findings come from the commit being sent, not from a folder; tests cover both. The cleaning of the error is unproven (F3). Second reading: agrees.
+  An error holds the push back, and its message is cleaned; tests prove both now (F3). Accepted findings come from the commit being sent. Second reading: agrees: the refusal never held the value.
 
-- `scripts/secrets-io.mjs:104-107,117-120`
+- `scripts/secrets-io.mjs:33-38`
   ```js
-  export function scanCommits(root, tip) {
-    const range = [tip, ...(hasOrigin(root) ? ['--not', '--remotes=origin'] : []), '--'];
-  …
-    // --text: a `.gitattributes` line can't hide a file. Renames and prefixes are fixed, whatever the config says.
-    const diff = log('-p', '-c', '-U0', '--root', '-M', '--text', '--no-textconv', '--no-ext-diff', '--no-color', '--src-prefix=a/', '--dst-prefix=b/', '--format=%x00%H');
-    const lines = addedBlocks(diff).flatMap(({ commit, file, start, text }) =>
-      found(text, (line) => `commit ${short(commit)}, ${redact(file)}:${start + line - 1}`),
+  function decode(bytes) {
+    const [a, b] = bytes;
+    if (a === 0xff && b === 0xfe) return bytes.subarray(2).toString('utf16le');
+    if (a === 0xfe && b === 0xff) return Buffer.from(bytes.subarray(2, bytes.length - (bytes.length % 2))).swap16().toString('utf16le');
+    return bytes.includes(0) ? null : bytes.toString('utf8');
+  }
   ```
-  Decides which commits are read. With 16 different Git settings switched on, it found the same keys each time. Not right for merges with attributes (F4). Second reading: agrees.
+  UTF-16 after its mark is text, in both byte orders; any other file with a zero byte is skipped (B1, A2). Switching off either order fails a test; the rounding is unproven (F25). Second reading: agrees.
 
-- `scripts/secrets-io.mjs:69-76,88-97`
+- `scripts/secrets-io.mjs:82-87,101-104,111-117`
   ```js
   const endFile = () => {
-    if (binary) blocks.length = section;
+    if (binary) {
+      blocks.length = section;
+      if (ids) unread.push({ commit, file, ...ids });
+    }
+    ids = null;
+  …
+      const [, parents, blob] = /^index ([0-9a-f,]+)\.\.([0-9a-f]+)/.exec(text);
+      ids = { parents: parents.split(','), blob };
+    } else if (!columns && text.startsWith('Binary files ')) {
+      binary = true;
   …
       if (marks.includes('-') || marks.startsWith('\\')) continue;
       if (marks === '+'.repeat(columns)) {
@@ -203,69 +153,107 @@ The new modules are Reviewed paths from this change on. The parts that decide ar
         else blocks.push((block = { commit, file, start: line, text: added }));
       } else block = null;
   ```
-  Only a line that no parent has counts in a merge. A zero byte drops the whole file (F7). Parts are unproven (F10). Second reading: agrees with the plan; names UTF-16 files as a limit (F7).
+  A file whose lines the log doesn't give is put aside and read whole, so neither a merge nor an attribute hides it (F4, F7). The parents' part is unproven (F24). Second reading: agrees: real repositories with UTF-16 files, merges and a `-diff` attribute were all read.
 
-- `scripts/secrets-lib.mjs:7,11,27,40`
+- `scripts/secrets-io.mjs:144-158`
   ```js
-  const START = '(?<![A-Za-z0-9_-])';
-  const NAME = 'api[_-]?key|secret(?:[_-]?key)?|token|password|passwd';
-  ['address-password', /(?<![A-Za-z0-9+.-])[a-z][a-z0-9+.-]*:\/\/[^\s:@/'"`]*:(?<value>[^\s@/'"`]{3,})@/gi],
-  const PLACEHOLDER = /^(?:\$[A-Za-z_]\w*|\$\{.*\}|<.*>|\*+|x+)$/i;
+  function scanUnread(root, unread) {
+    const present = unread.filter((u) => !NONE.test(u.blob));
+    const read = (ids) => blobs(root, [...new Set(ids.filter((id) => !NONE.test(id)))]);
+    const texts = new Map([...read(present.map((u) => u.blob))].map(([id, bytes]) => [id, decode(bytes)]));
+    const readable = present.filter((u) => texts.get(u.blob) !== null);
+    const parents = read(readable.flatMap((u) => u.parents));
+    return readable.flatMap(({ commit, file, blob, parents: before }) => {
+      const had = new Set();
+      for (const id of before) {
+        const text = NONE.test(id) ? null : decode(parents.get(id));
+        if (text !== null) for (const f of findSecrets(text)) had.add(`${f.kind} ${f.fingerprint}`);
+      }
+      return found(texts.get(blob), (line) => `commit ${commit.slice(0, 7)}, ${redact(file)}:${line}`).filter((f) => !had.has(`${f.kind} ${f.fingerprint}`));
+    });
+  }
   ```
-  Decides what is found and what passes as a stand-in. F1, F2, F5 and F6 are here. The limit of 3 characters (A1) is proven on both sides. Second reading: objects (F1, F2, F6, F12, F20, F21).
+  Reports what the file holds and no parent does. A parent's own value is not lost: that parent is on origin, or is read itself. Two lines are unproven (F24). Second reading: agrees.
 
-- `scripts/accepted-lib.mjs:54-61`
+- `scripts/secrets-io.mjs:162,175`
   ```js
-  export const secretAccepted = (entries, { kind, fingerprint }) =>
-    entries.some((e) => e.type === 'secret' && e.kind === kind && e.fingerprint === fingerprint);
+  const range = [tip, ...(hasOrigin(root) ? ['--not', '--remotes=origin'] : []), '--'];
   …
-      (e) => e.type === 'vulnerability' && e.advisory === advisory && e.package === name && dayOf(today) - dayOf(e.date) <= VULNERABILITY_DAYS,
+  const diff = log('-p', '-c', '-U0', '--root', '-M', '--text', '--full-index', '--no-textconv', '--no-ext-diff', '--no-color', '--src-prefix=a/', '--dst-prefix=b/', '--format=%x00%H');
   ```
-  Kind and fingerprint must both match, and day 91 no longer counts; both are tested. See F13. Second reading: objects: a date in the future (F13).
+  Decides which commits are read: all that no origin branch holds, or all without a remote. Removing `-c` or the origin part fails a test. Second reading: agrees.
 
-- `accepted-findings.json` — four entries, all secrets: one `assigned-secret` and three `address-password`, each with a reason, `2026-12-23` and Eric as the person. They rest on `spec_accepted` and AC8. No other entry. Second reading: agrees; recomputed the four fingerprints.
-
-- `scripts/dependencies-lib.mjs:99-104`
+- `scripts/secrets-lib.mjs:7,9,13,15,17,19,49`
   ```js
-  const inIt = at.filter((p) => inRange(p.version, a.range));
-  const versions = [...new Map((inIt.length ? inIt : at).map((p) => [p.version, p])).values()];
-  const added = versions.filter((p) => !base?.has(`${p.name}@${p.version}`));
-  const ok = vulnerabilityAccepted(accepted, a, today);
+  const ESCAPED = '(?<=\\\\[nrt])|(?<=%[0-9A-Fa-f]{2})';
+  const START = `(?:(?<![A-Za-z0-9_-])|${ESCAPED})`;
+  const NAME = '(?:api[_-]?key|secret[_-]?access[_-]?key|secret(?:[_-]?key)?|token|password|passwd)';
+  const IS = '(?::=|=(?![=>~])|:(?![:=]))';
+  const NAMED = `${NAME}(?:\\\\*["'\`])?(?:[ \\t]*:[ \\t]*string)?[ \\t]*${IS}[ \\t]*`;
+  const QUOTED = '(?<quote>\\\\*["\'`])(?<value>(?:(?!\\k<quote>)[^\\n]){12,})\\k<quote>';
   …
-  const status = ok ? 'accepted' : BLOCKING.has(a.severity) && added.length ? 'FAIL' : 'warning';
+      new RegExp(`(?:(?<![A-Za-z0-9+.-])|${ESCAPED})[a-z][a-z0-9+.-]*:\\/\\/[^\\s:@/?#'"\`]*:(?<value>[^\\s/?#'"\`]{3,})@`, 'gi'),
   ```
-  Implements B6; a test covers every combination of severity, new or old, and accepted or not. Second reading: objects: spaced ranges (F16), and the fixing version (F23).
+  What is found (B2). These lines fixed F1, F2, F5 and F21, and each fix has a row that fails without it. See F25 and F26. Second reading: objects: an assignment through square brackets is missed (F32); notes rarer forms (F29).
 
-- `scripts/check-dependencies.mjs:18,32-33`
+- `scripts/secrets-lib.mjs:22-29,53,55,71-72`
   ```js
-  const AUDIT = ['audit', '--json', '--package-lock-only', '--include=dev', '--include=optional', '--include=peer'];
+  function unquoted(raw) {
+    let value = raw;
+    // Not past a stand-in: the brace of `${NAME}` is its own.
+    while (!PLACEHOLDER.test(value) && /[,;)\]}\\]$/.test(value)) value = value.slice(0, -1);
+    // A call, or a name followed by a property or a lookup.
+    const code = value.includes('(') || /^[A-Za-z_$][\w$]*(?:\??\.|\[)/.test(value);
+    return value.length >= 12 && !code ? value : null;
+  }
+  …
+  ['assigned-secret', new RegExp(`${NAME}(?:\\\\*["'\`\\]])*(?:[ \\t]*${IS}[^\\n;,]*?)?[ \\t]*(?:\\|\\||\\?\\?)=?[ \\t]*${QUOTED}`, 'gi')],
+  ['assigned-secret', new RegExp(`${NAMED}(?<value>[^\\s"'\`]+)`, 'gi'), unquoted],
+  …
+  const notLiteral = match.groups?.quote?.endsWith('`') && (value.includes('${') || /^[\s,]/.test(value));
+  if (value !== null && !PLACEHOLDER.test(value) && !notLiteral) yield { kind, value, index: match.index };
+  ```
+  The two exceptions of A3 and the code rule of A2, no wider than the spec says: a space or comma first counts in other quotes, and `[` counts unless it follows a name. Each has a neighbour row that fails when the rule is widened. See F27 and F28. Second reading: objects: ordinary names count as secrets (F28), and one kind of line is slow (F27).
+
+- `scripts/accepted-lib.mjs:33`, and `accepted-findings.json`
+  ```js
+  if (dayOf(entry.date) > dayOf(today)) return `has a "date" in the future (today is ${today}, UTC)`;
+  ```
+  A mistyped year fails the check (B8, A2); today passes and tomorrow doesn't, both tested. The file is unchanged since round 1: four secrets, resting on `spec_accepted` and AC8. Second reading: agrees.
+
+- `scripts/check-dependencies.mjs:19,36-37` and `scripts/dependencies-lib.mjs:28,35,106`
+  ```js
+  const AUDIT = ['audit', '--json', '--package-lock-only', '--offline=false', '--include=dev', '--include=optional', '--include=peer'];
   …
   const onMain = tryGit(root, 'rev-parse', '--abbrev-ref', 'HEAD') === 'main';
-  const ref = onMain ? 'refs/remotes/origin/main' : 'refs/heads/main';
+  const ref = onMain ? 'refs/remotes/origin/main' : tryGit(root, 'merge-base', 'HEAD', 'refs/heads/main');
+  …
+  .replace(/(<=|>=|<|>|=)\s+/g, '$1')
+  …
+  return bounds.some((b) => !b) || bounds.every((b) => HOLDS[b.operator](compare(v, b.bound)));
+  …
+  .filter((part) => versions.some((p) => inRange(p.version, part)))
   ```
-  What npm is asked, and what counts as "before". See F8 and F9. Second reading: objects: npm offline (F9), and the lockfile error (F22).
+  What npm is asked, what counts as "before" (B6, A2), and ranges: a form that can't be read counts as in it. Undoing any of the five fails a test. See F30. Second reading: agrees; the npm option by reading only.
 
-- `REVIEW-POLICY.md`, three hunks. The Reviewed row adds: "the checks for secrets and vulnerable dependencies (`scripts/secrets-lib.mjs`, `scripts/secrets-io.mjs`, `scripts/check-secrets.mjs`, `scripts/dependencies-lib.mjs`, `scripts/check-dependencies.mjs`, `scripts/accepted-lib.mjs`) and what they accept (`accepted-findings.json`)". The verify sentence adds "and `check:secrets` and `check:dependencies`". Pass 8 adds:
-  ```
-  `check:secrets` and `check:dependencies` cover only part of this: still read
-  for what they can't find (a secret or user data of no known form, a package
-  that was taken over). Report their warnings, and check that a new entry in
-  `accepted-findings.json` rests on a maintainer's words.
-  ```
-  This is B10, and it only adds. Second reading: agrees.
+- `REVIEW-POLICY.md` — three hunks, unchanged since round 1 and only adding: the Reviewed row names the six scripts and `accepted-findings.json`, the verify sentence names the two checks, and pass 8 tells the reader to look for what they can't find (B10). Second reading: agrees (round 1; unchanged).
 
 ## Live check
 
-not needed — no path of rule 1 or 2 is touched, and the one outside service was asked for real (AC10, and `verify`'s own call in this round).
+not needed — no path of rule 1 or 2 is touched, and I asked npm for real in this round.
 
 ## Not checked
 
-- A real npm answer that holds a vulnerability for this repository: there is none today. The recorded answers are for a made-up project.
-- A connection that hangs. The 30-second limit was tested only with a stand-in and a shorter limit; changing the constant itself fails no test.
+- A real npm answer that holds a vulnerability for this repository: there is none today.
+- A connection to npm that hangs: only the stand-in in the tests, with a shorter limit.
 - Whether Voyage keys start with `pa-` (the spec's own weak point).
-- npm's version notice in a real `npm run`: I read npm 10.9.3's source and used a stand-in.
-- Symbolic links, SHA-256 repositories, files above Git's text limit, and any system other than Windows.
-- `deliver` and `push-branch` were run by their tests in temporary repositories only.
+- npm's version notice in a real run; a stand-in covers it.
+- `deliver` was not run by me beyond its own test. `push-branch` ran only in its tests' temporary repositories.
+- Symbolic links, SHA-256 repositories, and any system other than Windows.
+
+## Earlier rounds
+
+- r1: rework — F1 to F5, F9 to F12, F16, F20 to F23 fixed; F6 a, F7 a, F8 a, F13 a (eric@laptop-ddhcbne9), fixed; F14, F15, F17 to F19 noted, no work
 
 ---
 Evidence: what the verdict rests on.
@@ -274,81 +262,69 @@ Evidence: what the verdict rests on.
 
 | # | Pass | Result |
 | --- | --- | --- |
-| 1 | Intent and plan match | pass: every changed file belongs to a subtask |
+| 1 | Intent and plan match | pass: every changed file belongs to a subtask, A2 or A3 |
 | 2 | Type check | pass |
-| 3 | Behaviour against the spec | findings (F1, F2, F4, F5, F6, F9, F11); B6 against the intent: F8 |
-| 4 | Tests prove the behaviour | findings (F3, F10) |
+| 3 | Behaviour against the spec | findings (F26, F27, F28, F32); F29 to F31 noted |
+| 4 | Tests prove the behaviour | findings (F24, F25) |
 | 5 | Conventions | pass: npm is faked in tests, made-up keys are joined from pieces |
-| 6 | Numbers in prose | pass, one not reproduced: test counts 308 and 782 match; `check:secrets` took about 0.4 s without `npm run`; the "42 breakages, 40 caught" have no list to repeat |
-| 7 | Documentation | pass for `README.md`, `CLAUDE.md`, `sdlc.md`, the skills and the agents; F19 for the grid |
-| 8 | Guardrails and hygiene | pass: lint green, cap unchanged, no dependency added, no warnings from the new checks, the four accepted entries rest on `spec_accepted` |
+| 6 | Numbers in prose | pass: 308 and 802 tests match. `check:secrets` 1.9 s and `check:dependencies` 2.5 to 2.8 s here, with other work running; both under AC9's 5 s. 1,000 commits took 1.2 s against "under 1 s". The 57 breakages have no list to repeat |
+| 7 | Documentation | pass; r1 F19 stays open for the grid |
+| 8 | Guardrails and hygiene | pass: lint green, cap unchanged, no dependency added, no warnings from the new checks, no new accepted entry |
 | 9 | Repository-specific footguns | pass: the list is empty |
-| 10 | Architecture | pass: pure and reading halves as planned (principles 3, 4, 9); the size budget passes in `check:intent` |
+| 10 | Architecture | pass: patterns and rules in the pure files, reading in the others (principles 3, 4, 9); the size budget passes |
 
-**Do the tests prove the behaviour?** Partly. The main paths are proven: each kind once, both pushers, the severity table, expiry, the closing list. Error cleaning and many alternatives are not (F3, F10).
+**Do the tests prove the behaviour?** Mostly. Every fix of round 1 has a test that fails without it, and so do both exceptions of A3. Three lines of the new merge and UTF-16 reading don't (F24), nor do seven small parts (F25).
 
 ## Type check
 
 ```
 type-check: PASS (intent 15, feature)
-  note:  25 file(s), 1499 line(s) changed outside intents/.
+  note:  25 file(s), 1969 line(s) changed outside intents/.
 ```
 
 ## Mutants
 
-94 tried: 58 killed, 36 survived. Each ran the kit test files that cover its module, on copies outside the repository, and each was checked to have changed the file.
+101 tried: 87 killed, 14 survived. Each ran the kit test files that cover its module, on copies outside the repository; a mutant that didn't change the file was not counted.
 
 | Mutant | Result |
 | --- | --- |
-| M1 `secrets-io.mjs:25` `redact(what)` → `what` | survived; F3 must kill |
-| M2 `secrets-io.mjs:25` `redact(error.message)` → `error.message` | survived; F3 must kill |
-| M3 `secrets-io.mjs:157` `redact(error.message)` → `error.message` | survived; F3 must kill |
-| M4 `check-secrets.mjs:16` `redact(error.message)` → `error.message` | survived; F3 must kill |
-| M5 `check-dependencies.mjs:65` `redact(error.message)` → `error.message` | survived; F3 must kill |
-| M6 `secrets-lib.mjs:19` `gh[pousr]_` → `ghp_` | survived; F10 must kill |
-| M7 `secrets-lib.mjs:20` `(?:AKIA\|ASIA)` → `(?:AKIA)` | survived; F10 must kill |
-| M8 `secrets-lib.mjs:20` without `(?![0-9A-Z])` | survived; F10 must kill |
-| M9 `secrets-lib.mjs:18` `proj\|svcacct\|admin` → `proj` | survived; F10 must kill |
-| M10 `secrets-lib.mjs:22` without the `xapp-` form | survived; F10 must kill |
-| M11 `secrets-lib.mjs:11` without `passwd` | survived; F10 must kill |
-| M12 `secrets-lib.mjs:25` without `(?: BLOCK)?` | survived; F10 must kill |
-| M13 `secrets-lib.mjs:25` without the next line when there is no END line | survived; F10 must kill |
-| M14 `secrets-lib.mjs:33` limit 12 → 11 | survived; F10 must kill |
-| M15 `secrets-lib.mjs:33` without the trailing comment | survived; F10 must kill |
-| M16 `secrets-io.mjs:91` `marks === '+'.repeat(columns)` → `marks.includes('+')` | survived; F10 must kill |
-| M17 `secrets-io.mjs:90` without `marks.includes('-')` | survived; F10 must kill |
-| M18 `secrets-io.mjs:94` neighbouring lines never joined | survived; F10 must kill |
-| M19 `secrets-io.mjs:42` without the `isFile` line | survived; F10 must kill |
-| M20 `dependencies-lib.mjs:98` version `unknown` → `0.0.0` | survived; F10 must kill |
-| M21 `dependencies-lib.mjs:100` `inIt.length ? inIt : at` → `inIt` | survived; F10 must kill |
-| `dependencies-lib.mjs:60` without the check that `via` is listed | survived; another line also gives null in the tested case |
-| `secrets-io.mjs:41` without the symbolic-link line | survived; hard to test on Windows |
-| `secrets-io.mjs`: without `--no-replace-objects`, `--no-textconv`, `--no-color`, the two prefixes, `--no-show-signature` or `core.quotepath=false` (six mutants) | survived; they guard against unusual Git settings |
-| `secrets-io.mjs`: without `-U0`, `--root`, `-M` or `--no-ext-diff`, or always with `--not --remotes=origin` (five mutants) | survived; no difference, or almost none, with Git's defaults |
-| `secrets-lib.mjs:60` without the sort | survived; order of the output only |
-| `check-dependencies.mjs:16` limit 30 s → 300 s | survived; see Not checked |
-| `secrets-lib.mjs`: 13 mutants (the start rule; the Anthropic and Voyage lengths; address limit 2 and 4; quoted limit 11 and 13; unquoted limit 13; stand-ins; stars; templates; fingerprint length; line ends) | killed by `secrets-lib.test.mjs` or `check-secrets.test.mjs` |
-| `secrets-io.mjs`: 19 mutants (files, new files, ignored files, zero bytes, messages, `--text`, `-c`, origin's commits, names shown, line numbers, accepted findings from the tip, push held back) | killed by `check-secrets.test.mjs`, `push-branch.test.mjs` or `check-dependencies.test.mjs` |
-| `accepted-lib.mjs`: 6; `dependencies-lib.mjs`: 8; `check-dependencies.mjs`: 6 (one mutant each for kind, day 90, date, empty text, package, `high`, base, `--include=dev` and the like) | killed by their own test files or `check-dependencies.test.mjs` |
-| `verify-lib.mjs`: 3; `check-secrets.mjs`: 2 exit codes; `push-branch.mjs` and `deliver.mjs` without the refusal | killed by their own test files |
+| N33 `secrets-io.mjs:156` `redact(file)` → `file` | survived; F24 must kill |
+| N31 `secrets-io.mjs:145` `unread.filter(…)` → `unread` | survived; F24 must kill |
+| N36 `secrets-io.mjs:102` `parents.split(',')` → its first entry only | survived; F24 must kill |
+| N4 `secrets-lib.mjs:15` without `:=` | survived; F25 must kill |
+| N5b `secrets-lib.mjs:15` `=(?![=>~])` → `=(?![=~])` | survived; F25 must kill |
+| N5c `secrets-lib.mjs:15` `=(?![=>~])` → `=(?![=>])` | survived; F25 must kill |
+| N6 `secrets-lib.mjs:15` `:(?![:=])` → `:(?![=])` | survived; F25 must kill |
+| N17b `secrets-lib.mjs:49` user part without `#` | survived; F25 must kill |
+| N19e `secrets-lib.mjs:53` `[^\n;,]*?` → `[^\n]*?` | survived; F25 must kill |
+| N25b `secrets-io.mjs:36` without the rounding to an even length | survived; F25 must kill |
+| N21b `secrets-lib.mjs:94` without the second sort key | survived; no difference, the end is kept as a maximum |
+| N28 `secrets-io.mjs:175` without `--full-index` | survived; Git takes the short ids too |
+| N30 `secrets-io.mjs:175` without `--text` | survived; such a file is now read whole instead |
+| N34 `secrets-io.mjs:87` without `ids = null` | survived; a file with content always has its own `index` line |
+| M1 to M14 and M16 to M21 of round 1, and `ghu_` alone | killed (21) |
+| `secrets-lib.mjs`: 35 more (AWS name, both escapes, `==`, a type, 11 and 13 characters, trimming, call, dot, `?.`, `[`, `?` and `#`, last `@`, both fallbacks, `??=`, backtick space and comma, other quotes, template, hiding order and repeats, escaped quotes) | killed |
+| `secrets-io.mjs`: 14 more (both UTF-16 orders, "Binary files", zero byte, dropped blocks, what a parent has, names shown, accepted from the tip, unread files, origin, `-c`) | killed |
+| `dependencies-lib.mjs`: 5; `check-dependencies.mjs`: 5; `accepted-lib.mjs`: 4; `verify-lib.mjs`: 2; `push-branch.mjs`: 1 | killed |
+
+M15 of round 1 no longer exists: an unquoted value now ends at the first space, and a row covers a comment after it.
 
 ## Verified myself vs. taken on trust
 
 Verified:
-- `npm run verify`: exit 0 in 3 min 57 s, all six checks PASS, product tests 308 passed, kit tests 782 passed. Its `check:dependencies` asked npm for real: "no known vulnerabilities".
+- `npm run verify`: exit 0, all six PASS, product tests 308 passed, kit tests 802 passed. `check:dependencies` asked npm for real: "no known vulnerabilities".
 - `npm run check:intent`: PASS, exit 0.
-- 40 made-up texts against the real patterns; the results are in F1, F2, F5, F6, F12, F17 and F18.
-- Real temporary repositories: UTF-16, one zero byte, odd file names, a rename, a file without a last line end, attributes, a merge, and 16 Git settings. Odd names, renames and `binary` files in ordinary commits were found.
-- The whole history up to this branch's tip: only the four accepted values. §14's and §3's branches: no finding, so no false alarm there today.
-- npm offline, npm at an unreachable local address, and a branch behind `main` (F8, F9).
+- The check over `main`, `feat/14-block-unsafe-git`, `feat/3-ingest-and-retrieval` and this branch, whole history and current files: 16 and 14 findings in each, all of them the four accepted values.
+- A temporary repository with 15 made-up keys in odd places, all found: `binary`, `-diff` and external-diff attributes, `working-tree-encoding`, UTF-16 with Windows line ends, a rename, an odd length, a merge that adds to a file a parent already had, a merge message, and Git's big-file limit. A value already on origin was not reported again from the commits.
+- About 35 made-up texts and 25 kinds of long line against the real patterns (F26 to F29).
+- npm set to offline, to no audit, and to leave out development tools: each still asked. At an unreachable local address: "not checked", `warnings: 1`, exit 0.
 - `npm run sdlc:scan -- --sample-due auto --exclude 15`: `sampled: no`.
-- The worktree is clean at 078b8fc. I edited no tracked file: mutants ran on copies in the scratchpad, which I deleted. I pushed, committed and merged nothing.
+- The worktree is clean at af94e7b. I edited no tracked file there; breakages ran on copies, now deleted. I pushed, committed and merged nothing.
 
-- **Coordinator, re-run:** `npm run verify` in the worktree at `078b8fc`: exit 0, six PASS, 308 product and 782 kit tests. Matches.
-- **Coordinator, re-run:** `npm run check:intent`: PASS, 25 files, 1499 lines. Matches.
-- **Coordinator, re-run:** the 36 surviving mutants, each in a clone against the test files that cover its module: all 36 survive. Matches.
-- **Coordinator, re-run:** F1, F2, F5, F6 (two forms), F7, F9, F12, F16 and F20 to F23: as described.
+- **Coordinator, re-run:** `npm run verify` in the worktree at `af94e7b`: exit 0, six PASS, 308 product and 802 kit tests. Matches.
+- **Coordinator, re-run:** `npm run check:intent`: PASS, 25 files, 1969 lines. Matches.
+- **Coordinator, re-run:** all 101 breakages, with the reviewer's scripts in new clones: 87 killed, the same 14 survive. Matches.
+- **Coordinator, re-run:** F26, F27, F28 and F32 against the real patterns: all as described.
 
 On trust:
-- The coordinator's two runs for AC10.
-- The implementer's timings through `npm run`, and the 42 breakages in `## Progress`.
+- The implementer's own timings and the 57 breakages in `## Progress`.
