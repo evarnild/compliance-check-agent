@@ -132,7 +132,7 @@ function readPath(target, ctx) {
 // A folder is known only when the whole command has been read (a later `mkdir`
 // counts), so it is kept as where it was reached from: a path, null when
 // unreadable, or `{ to, from, moved }`, `moved` for a `cd` as opposed to `-C`.
-const step = (from, target, ctx, moved) => ({ from, moved, to: target === null ? null : readPath(target, ctx) });
+const step = (from, target, ctx, moved) => ({ from, moved, to: readPath(target, ctx) });
 
 /**
  * The folder a node stands for. A `cd` to a folder that isn't there fails, and
