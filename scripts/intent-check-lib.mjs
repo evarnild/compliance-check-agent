@@ -199,9 +199,11 @@ const isIntentArtefact = (p) => p.startsWith('intents/');
 // Code, as far as the gates care: anything that is not an intent artefact,
 // documentation or a test. A test written before the plan is approved is
 // harmless; a config or source file is not. A prompt is code whatever its
-// extension: it decides what the model does.
+// extension: it decides what the model does. So are the fixtures and the seed
+// cases: the product is measured against them.
 const isPrompt = (p) => p.startsWith('prompts/');
-const isSource = (p) => isPrompt(p) || (!isIntentArtefact(p) && !p.startsWith('docs/') && !p.endsWith('.md') && !isTest(p));
+const isEvalData = (p) => p.startsWith('fixtures/') || p.startsWith('evals/cases/');
+const isSource = (p) => isPrompt(p) || isEvalData(p) || (!isIntentArtefact(p) && !p.startsWith('docs/') && !p.endsWith('.md') && !isTest(p));
 
 /**
  * Checks one change against its intent.

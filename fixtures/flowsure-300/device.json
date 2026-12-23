@@ -1,0 +1,8 @@
+{
+  "name": "FlowSure 300",
+  "class": "IIb",
+  "is_active": true,
+  "has_software": true,
+  "is_sterile": false,
+  "version": "2.0"
+}

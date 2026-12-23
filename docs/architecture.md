@@ -21,8 +21,8 @@ Each principle says how it is checked:
    import Vitest. *Enforced* by `eslint.config.js`;
    `src/lint-rules.test.ts` proves each rule fires.
 2. **Dependencies point one way.** Entry points (`src/cli/`, later
-   `src/review/`) → `src/workflow/` → I/O folders (`src/db/`, later
-   `src/ingest/`, `graph/`, `retrieve/`, `agent/`, `validate/`, `report/`) →
+   `src/review/`) → `src/workflow/` → I/O folders (`src/db/`, `src/ingest/`,
+   later `graph/`, `retrieve/`, `agent/`, `validate/`, `report/`) →
    `src/domain/`, never back up; skipping a layer downwards is allowed. Every
    folder under `src/` other than `domain/`, `workflow/`, `cli/` and `review/`
    is an I/O folder. Outside `src/domain/`, `import()` takes a plain string, so

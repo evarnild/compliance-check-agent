@@ -59,7 +59,8 @@ it routes. Say so in `review.md`.
 What counts as core code, as a test, and as code at all is defined at the
 top of `scripts/intent-check-lib.mjs`. Core code is `src/domain/`, `src/db/`,
 `src/workflow/`, `src/agent/`, `src/validate/` and `prompts/`. A file under
-`prompts/` counts as code for the gates even when it is Markdown.
+`prompts/`, `fixtures/` or `evals/cases/` counts as code for the gates whatever
+its extension, Markdown included.
 
 A fix whose defect came from an earlier intent's change records that in
 `metadata.yml` as `follows_up: <id>`. That key is what lets

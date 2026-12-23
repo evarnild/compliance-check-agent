@@ -1,0 +1,606 @@
+[
+  {
+    "reference": "3",
+    "expected_verdict": "met",
+    "reason": "Plan, hazard analysis, evaluation including misuse, risk control, and feedback from production and the market are all described.",
+    "expected_sections": [
+      {
+        "document": "Risk management summary",
+        "heading": "Risk management process"
+      },
+      {
+        "document": "Risk management summary",
+        "heading": "Hazard analysis"
+      },
+      {
+        "document": "Risk management summary",
+        "heading": "Risk control measures"
+      },
+      {
+        "document": "Risk management summary",
+        "heading": "Production and post-production information"
+      }
+    ],
+    "elements": [
+      {
+        "text": "a documented plan",
+        "section": {
+          "document": "Risk management summary",
+          "heading": "Risk management process"
+        }
+      },
+      {
+        "text": "hazards identified and analysed",
+        "section": {
+          "document": "Risk management summary",
+          "heading": "Hazard analysis"
+        }
+      },
+      {
+        "text": "risks evaluated for intended use and foreseeable misuse",
+        "section": {
+          "document": "Risk management summary",
+          "heading": "Hazard analysis"
+        }
+      },
+      {
+        "text": "risks controlled by measures",
+        "section": {
+          "document": "Risk management summary",
+          "heading": "Risk control measures"
+        }
+      },
+      {
+        "text": "production and market experience fed back",
+        "section": {
+          "document": "Risk management summary",
+          "heading": "Production and post-production information"
+        }
+      }
+    ]
+  },
+  {
+    "reference": "4",
+    "expected_verdict": "met",
+    "reason": "Design comes first and protective measures second, and the instructions name the residual risks.",
+    "expected_sections": [
+      {
+        "document": "Risk management summary",
+        "heading": "Risk control measures"
+      },
+      {
+        "document": "Labelling and instructions for use",
+        "heading": "Warnings and residual risks"
+      }
+    ],
+    "elements": [
+      {
+        "text": "safe design first",
+        "section": {
+          "document": "Risk management summary",
+          "heading": "Risk control measures"
+        }
+      },
+      {
+        "text": "protective measures and alarms next",
+        "section": {
+          "document": "Risk management summary",
+          "heading": "Risk control measures"
+        }
+      },
+      {
+        "text": "users told of residual risks",
+        "section": {
+          "document": "Labelling and instructions for use",
+          "heading": "Warnings and residual risks"
+        }
+      }
+    ]
+  },
+  {
+    "reference": "5",
+    "expected_verdict": "partly_met",
+    "reason": "Ergonomics and the ward environment are addressed; nothing says the users' knowledge or training was considered.",
+    "expected_sections": [
+      {
+        "document": "Risk management summary",
+        "heading": "Use-related risks"
+      }
+    ],
+    "elements": [
+      {
+        "text": "ergonomics and use environment reduce use error",
+        "section": {
+          "document": "Risk management summary",
+          "heading": "Use-related risks"
+        }
+      },
+      {
+        "text": "users' knowledge, experience and training taken into account",
+        "section": null
+      }
+    ]
+  },
+  {
+    "reference": "6",
+    "expected_verdict": "missing",
+    "reason": "No lifetime is stated, so no performance over it is stated either.",
+    "expected_sections": [],
+    "elements": [
+      {
+        "text": "lifetime stated",
+        "section": null
+      },
+      {
+        "text": "performance kept over it under normal stress",
+        "section": null
+      }
+    ]
+  },
+  {
+    "reference": "7",
+    "expected_verdict": "met",
+    "reason": "Limits are given and pumps exposed to them still met their specifications.",
+    "expected_sections": [
+      {
+        "document": "Labelling and instructions for use",
+        "heading": "Transport and storage"
+      }
+    ],
+    "elements": [
+      {
+        "text": "transport and storage conditions given",
+        "section": {
+          "document": "Labelling and instructions for use",
+          "heading": "Transport and storage"
+        }
+      },
+      {
+        "text": "performance shown to be unaffected by them",
+        "section": {
+          "document": "Labelling and instructions for use",
+          "heading": "Transport and storage"
+        }
+      }
+    ]
+  },
+  {
+    "reference": "8",
+    "expected_verdict": "met",
+    "reason": "Risks and side effects are reduced as far as possible and judged acceptable against the benefits.",
+    "expected_sections": [
+      {
+        "document": "Risk management summary",
+        "heading": "Overall residual risk"
+      },
+      {
+        "document": "Clinical evaluation summary",
+        "heading": "Benefit-risk conclusion"
+      }
+    ],
+    "elements": [
+      {
+        "text": "known risks and side effects minimised",
+        "section": {
+          "document": "Risk management summary",
+          "heading": "Overall residual risk"
+        }
+      },
+      {
+        "text": "acceptable against the benefits",
+        "section": {
+          "document": "Clinical evaluation summary",
+          "heading": "Benefit-risk conclusion"
+        }
+      }
+    ]
+  },
+  {
+    "reference": "11.4",
+    "expected_verdict": "not_applicable",
+    "reason": "The pump is not delivered sterile.",
+    "expected_sections": [],
+    "elements": []
+  },
+  {
+    "reference": "11.5",
+    "expected_verdict": "not_applicable",
+    "reason": "The pump is not labelled as sterile.",
+    "expected_sections": [],
+    "elements": []
+  },
+  {
+    "reference": "14.1",
+    "expected_verdict": "partly_met",
+    "reason": "The combination and its connections are covered; the label and instructions state no restriction on combinations.",
+    "expected_sections": [
+      {
+        "document": "Device description",
+        "heading": "Compatible infusion sets"
+      }
+    ],
+    "elements": [
+      {
+        "text": "safe and unimpaired with the infusion sets",
+        "section": {
+          "document": "Device description",
+          "heading": "Compatible infusion sets"
+        }
+      },
+      {
+        "text": "connections designed against misconnection",
+        "section": {
+          "document": "Device description",
+          "heading": "Compatible infusion sets"
+        }
+      },
+      {
+        "text": "restrictions on combinations stated on label or in instructions",
+        "section": null
+      }
+    ]
+  },
+  {
+    "reference": "17.1",
+    "expected_verdict": "met",
+    "reason": "Testing shows repeatable and reliable performance, and a single fault in the electronics or in the software stops delivery.",
+    "expected_sections": [
+      {
+        "document": "Software description",
+        "heading": "Verification and validation"
+      },
+      {
+        "document": "Device description",
+        "heading": "Safety architecture"
+      },
+      {
+        "document": "Software description",
+        "heading": "Fault handling"
+      }
+    ],
+    "elements": [
+      {
+        "text": "repeatable, reliable performance",
+        "section": {
+          "document": "Software description",
+          "heading": "Verification and validation"
+        }
+      },
+      {
+        "text": "single faults in the electronics handled",
+        "section": {
+          "document": "Device description",
+          "heading": "Safety architecture"
+        }
+      },
+      {
+        "text": "single faults in the software handled",
+        "section": {
+          "document": "Software description",
+          "heading": "Fault handling"
+        }
+      }
+    ]
+  },
+  {
+    "reference": "17.2",
+    "expected_verdict": "partly_met",
+    "reason": "Life cycle, risk management and verification are described; information security is not.",
+    "expected_sections": [
+      {
+        "document": "Software description",
+        "heading": "Development life cycle"
+      },
+      {
+        "document": "Software description",
+        "heading": "Software risk management"
+      },
+      {
+        "document": "Software description",
+        "heading": "Verification and validation"
+      }
+    ],
+    "elements": [
+      {
+        "text": "development life cycle",
+        "section": {
+          "document": "Software description",
+          "heading": "Development life cycle"
+        }
+      },
+      {
+        "text": "risk management",
+        "section": {
+          "document": "Software description",
+          "heading": "Software risk management"
+        }
+      },
+      {
+        "text": "information security",
+        "section": null
+      },
+      {
+        "text": "verification and validation",
+        "section": {
+          "document": "Software description",
+          "heading": "Verification and validation"
+        }
+      }
+    ]
+  },
+  {
+    "reference": "17.4",
+    "expected_verdict": "missing",
+    "reason": "No minimum hardware, network characteristics or security measures are set out.",
+    "expected_sections": [],
+    "elements": [
+      {
+        "text": "minimum hardware",
+        "section": null
+      },
+      {
+        "text": "network characteristics",
+        "section": null
+      },
+      {
+        "text": "IT security measures",
+        "section": null
+      }
+    ]
+  },
+  {
+    "reference": "18.1",
+    "expected_verdict": "met",
+    "reason": "A single fault in the electronics or in the software stops delivery, which removes its risk.",
+    "expected_sections": [
+      {
+        "document": "Device description",
+        "heading": "Safety architecture"
+      },
+      {
+        "document": "Software description",
+        "heading": "Fault handling"
+      }
+    ],
+    "elements": [
+      {
+        "text": "risks of a single fault in the electronics removed or reduced",
+        "section": {
+          "document": "Device description",
+          "heading": "Safety architecture"
+        }
+      },
+      {
+        "text": "risks of a single fault in the software removed or reduced",
+        "section": {
+          "document": "Software description",
+          "heading": "Fault handling"
+        }
+      }
+    ]
+  },
+  {
+    "reference": "18.2",
+    "expected_verdict": "met",
+    "reason": "The charge is shown and warnings come before the battery runs out.",
+    "expected_sections": [
+      {
+        "document": "Device description",
+        "heading": "Power supply"
+      }
+    ],
+    "elements": [
+      {
+        "text": "battery state shown",
+        "section": {
+          "document": "Device description",
+          "heading": "Power supply"
+        }
+      },
+      {
+        "text": "warning before it is critical",
+        "section": {
+          "document": "Device description",
+          "heading": "Power supply"
+        }
+      }
+    ]
+  },
+  {
+    "reference": "18.3",
+    "expected_verdict": "met",
+    "reason": "An alarm signals a mains failure.",
+    "expected_sections": [
+      {
+        "document": "Labelling and instructions for use",
+        "heading": "Alarms"
+      }
+    ],
+    "elements": [
+      {
+        "text": "alarm on mains failure",
+        "section": {
+          "document": "Labelling and instructions for use",
+          "heading": "Alarms"
+        }
+      }
+    ]
+  },
+  {
+    "reference": "18.6",
+    "expected_verdict": "met",
+    "reason": "Immunity was tested for the hospital environment and the pump kept working.",
+    "expected_sections": [
+      {
+        "document": "Device description",
+        "heading": "Electrical safety and electromagnetic compatibility"
+      }
+    ],
+    "elements": [
+      {
+        "text": "immunity adequate for the intended setting",
+        "section": {
+          "document": "Device description",
+          "heading": "Electrical safety and electromagnetic compatibility"
+        }
+      }
+    ]
+  },
+  {
+    "reference": "18.7",
+    "expected_verdict": "met",
+    "reason": "Shock protection was tested in normal use and with a single fault.",
+    "expected_sections": [
+      {
+        "document": "Device description",
+        "heading": "Electrical safety and electromagnetic compatibility"
+      }
+    ],
+    "elements": [
+      {
+        "text": "shock protection in normal use, and in single fault",
+        "section": {
+          "document": "Device description",
+          "heading": "Electrical safety and electromagnetic compatibility"
+        }
+      }
+    ]
+  },
+  {
+    "reference": "18.8",
+    "expected_verdict": "missing",
+    "reason": "No protection against unauthorised access is described.",
+    "expected_sections": [],
+    "elements": [
+      {
+        "text": "protected against unauthorised access",
+        "section": null
+      }
+    ]
+  },
+  {
+    "reference": "20.6",
+    "expected_verdict": "missing",
+    "reason": "Nothing is said about the temperature of accessible parts; only storage and room temperatures appear.",
+    "expected_sections": [],
+    "elements": [
+      {
+        "text": "accessible parts stay at safe temperatures",
+        "section": null
+      }
+    ]
+  },
+  {
+    "reference": "21.1",
+    "expected_verdict": "met",
+    "reason": "The user sets rate and volume, and the delivery accuracy is stated and sufficient for safe delivery.",
+    "expected_sections": [
+      {
+        "document": "Labelling and instructions for use",
+        "heading": "Programming an infusion"
+      },
+      {
+        "document": "Device description",
+        "heading": "Pumping mechanism and performance"
+      }
+    ],
+    "elements": [
+      {
+        "text": "amount can be set",
+        "section": {
+          "document": "Labelling and instructions for use",
+          "heading": "Programming an infusion"
+        }
+      },
+      {
+        "text": "kept accurately enough",
+        "section": {
+          "document": "Device description",
+          "heading": "Pumping mechanism and performance"
+        }
+      }
+    ]
+  },
+  {
+    "reference": "21.2",
+    "expected_verdict": "met",
+    "reason": "Alarms signal wrong delivery and a clamp prevents free flow.",
+    "expected_sections": [
+      {
+        "document": "Labelling and instructions for use",
+        "heading": "Alarms"
+      },
+      {
+        "document": "Device description",
+        "heading": "Pumping mechanism and performance"
+      }
+    ],
+    "elements": [
+      {
+        "text": "inadequate delivery signalled",
+        "section": {
+          "document": "Labelling and instructions for use",
+          "heading": "Alarms"
+        }
+      },
+      {
+        "text": "accidental release prevented",
+        "section": {
+          "document": "Device description",
+          "heading": "Pumping mechanism and performance"
+        }
+      }
+    ]
+  },
+  {
+    "reference": "23.1(d)",
+    "expected_verdict": "met",
+    "reason": "The instructions are supplied with every pump.",
+    "expected_sections": [
+      {
+        "document": "Labelling and instructions for use",
+        "heading": "Package contents"
+      }
+    ],
+    "elements": [
+      {
+        "text": "instructions supplied with the device",
+        "section": {
+          "document": "Labelling and instructions for use",
+          "heading": "Package contents"
+        }
+      }
+    ]
+  },
+  {
+    "reference": "23.3",
+    "expected_verdict": "not_applicable",
+    "reason": "The pump has no sterile packaging.",
+    "expected_sections": [],
+    "elements": []
+  },
+  {
+    "reference": "23.4(z)",
+    "expected_verdict": "partly_met",
+    "reason": "The instructions ask for reports to the manufacturer but not to the competent authority.",
+    "expected_sections": [
+      {
+        "document": "Labelling and instructions for use",
+        "heading": "Reporting problems"
+      }
+    ],
+    "elements": [
+      {
+        "text": "report serious incidents to the manufacturer",
+        "section": {
+          "document": "Labelling and instructions for use",
+          "heading": "Reporting problems"
+        }
+      },
+      {
+        "text": "and to the competent authority",
+        "section": null
+      }
+    ]
+  }
+]

@@ -1,0 +1,203 @@
+[
+  {
+    "source": "MDR 2017/745 Annex I",
+    "reference": "3",
+    "version": "2026-01-01",
+    "text_paraphrase": "A documented, continuously updated risk management system is run with a written plan for the device. Known and foreseeable hazards are identified and analysed, risks in intended use and foreseeable misuse are evaluated and then controlled by measures, and information from production and post-market surveillance is fed back into the assessment.",
+    "applicability_rule": {}
+  },
+  {
+    "source": "MDR 2017/745 Annex I",
+    "reference": "4",
+    "version": "2026-01-01",
+    "text_paraphrase": "Risks are dealt with in a set order: first removed or reduced through safe design and manufacture, then, for those that remain, countered by protective measures including alarms where needed, and then addressed by safety information. Users are told about every residual risk.",
+    "applicability_rule": {}
+  },
+  {
+    "source": "MDR 2017/745 Annex I",
+    "reference": "5",
+    "version": "2026-01-01",
+    "text_paraphrase": "Use-error risks are reduced as far as possible by addressing the device's ergonomics and the environment of use. The design also takes into account the intended users' technical knowledge, experience, education, training and, where relevant, their physical and medical condition.",
+    "applicability_rule": {}
+  },
+  {
+    "source": "MDR 2017/745 Annex I",
+    "reference": "6",
+    "version": "2026-01-01",
+    "text_paraphrase": "The manufacturer states how long the device's lifetime is. Throughout that lifetime, under the stresses of normal use and with maintenance as instructed, its characteristics and performance do not degrade so far that patients, users or others are endangered.",
+    "applicability_rule": {}
+  },
+  {
+    "source": "MDR 2017/745 Annex I",
+    "reference": "7",
+    "version": "2026-01-01",
+    "text_paraphrase": "Conditions for transport and storage are given. The device and its packaging are designed so that transport and storage under them, including changes in temperature and humidity, do not impair its characteristics or performance in intended use.",
+    "applicability_rule": {}
+  },
+  {
+    "source": "MDR 2017/745 Annex I",
+    "reference": "8",
+    "version": "2026-01-01",
+    "text_paraphrase": "Every known and foreseeable risk and undesirable side-effect is kept to a minimum, and is acceptable when weighed against the evaluated benefits that the device's performance brings the patient or user in normal use.",
+    "applicability_rule": {}
+  },
+  {
+    "source": "MDR 2017/745 Annex I",
+    "reference": "11.4",
+    "version": "2026-01-01",
+    "text_paraphrase": "A device supplied sterile is designed, made and packaged by suitable procedures so that it is sterile when marketed and stays so, under the stated transport and storage conditions, until its undamaged sterile packaging is opened at the point of use. The user can clearly see whether that packaging is intact.",
+    "applicability_rule": {
+      "is_sterile": true
+    }
+  },
+  {
+    "source": "MDR 2017/745 Annex I",
+    "reference": "11.5",
+    "version": "2026-01-01",
+    "text_paraphrase": "A device labelled as sterile is processed, manufactured, packaged and sterilised using suitable methods that have been validated.",
+    "applicability_rule": {
+      "is_sterile": true
+    }
+  },
+  {
+    "source": "MDR 2017/745 Annex I",
+    "reference": "14.1",
+    "version": "2026-01-01",
+    "text_paraphrase": "Where the device is used together with other devices or equipment, the combination including its connections is safe and does not impair the specified performance. Connections handled by the user are designed against risks such as misconnection. Any restrictions on the combination are stated on the label or in the instructions for use.",
+    "applicability_rule": {}
+  },
+  {
+    "source": "MDR 2017/745 Annex I",
+    "reference": "17.1",
+    "version": "2026-01-01",
+    "text_paraphrase": "The device's electronic programmable systems, including software, are designed to perform repeatably and reliably in line with the intended use. If a single fault occurs, suitable means remove or reduce as far as possible the resulting risks or loss of performance.",
+    "applicability_rule": {
+      "has_software": true
+    }
+  },
+  {
+    "source": "MDR 2017/745 Annex I",
+    "reference": "17.2",
+    "version": "2026-01-01",
+    "text_paraphrase": "Software is developed and produced according to the state of the art, applying the principles of a development life cycle, of risk management that includes information security, and of verification and validation.",
+    "applicability_rule": {
+      "has_software": true
+    }
+  },
+  {
+    "source": "MDR 2017/745 Annex I",
+    "reference": "17.4",
+    "version": "2026-01-01",
+    "text_paraphrase": "The manufacturer specifies the minimum hardware, the IT network characteristics and the IT security measures, including protection against unauthorised access, that are needed to run the software as intended.",
+    "applicability_rule": {
+      "has_software": true
+    }
+  },
+  {
+    "source": "MDR 2017/745 Annex I",
+    "reference": "18.1",
+    "version": "2026-01-01",
+    "text_paraphrase": "In a non-implantable active device, suitable means are in place so that, if a single fault occurs, the resulting risks are removed or reduced as far as possible.",
+    "applicability_rule": {
+      "is_active": true
+    }
+  },
+  {
+    "source": "MDR 2017/745 Annex I",
+    "reference": "18.2",
+    "version": "2026-01-01",
+    "text_paraphrase": "Where the patient's safety depends on an internal power supply, the device lets the state of that supply be determined, and warns or indicates when its capacity becomes critical, if necessary before that point is reached.",
+    "applicability_rule": {
+      "is_active": true
+    }
+  },
+  {
+    "source": "MDR 2017/745 Annex I",
+    "reference": "18.3",
+    "version": "2026-01-01",
+    "text_paraphrase": "Where the patient's safety depends on an external power supply, the device has an alarm that signals any failure of that power.",
+    "applicability_rule": {
+      "is_active": true
+    }
+  },
+  {
+    "source": "MDR 2017/745 Annex I",
+    "reference": "18.6",
+    "version": "2026-01-01",
+    "text_paraphrase": "The device's built-in immunity to electromagnetic interference is high enough for it to work as intended.",
+    "applicability_rule": {
+      "is_active": true
+    }
+  },
+  {
+    "source": "MDR 2017/745 Annex I",
+    "reference": "18.7",
+    "version": "2026-01-01",
+    "text_paraphrase": "The risk of accidental electric shock to the patient, user or anyone else is avoided as far as possible, both in normal use and under a single fault, provided the device is installed and maintained as the manufacturer indicates.",
+    "applicability_rule": {
+      "is_active": true
+    }
+  },
+  {
+    "source": "MDR 2017/745 Annex I",
+    "reference": "18.8",
+    "version": "2026-01-01",
+    "text_paraphrase": "The device is protected, as far as possible, against unauthorised access that could stop it from working as intended.",
+    "applicability_rule": {
+      "is_active": true
+    }
+  },
+  {
+    "source": "MDR 2017/745 Annex I",
+    "reference": "20.6",
+    "version": "2026-01-01",
+    "text_paraphrase": "In normal use, the accessible parts of the device and their surroundings do not get dangerously hot or cold. Parts meant to supply heat or to reach set temperatures are excepted.",
+    "applicability_rule": {}
+  },
+  {
+    "source": "MDR 2017/745 Annex I",
+    "reference": "21.1",
+    "version": "2026-01-01",
+    "text_paraphrase": "A device that supplies energy or substances to the patient allows the amount delivered to be set and holds it accurately enough to keep patient and user safe.",
+    "applicability_rule": {
+      "is_active": true
+    }
+  },
+  {
+    "source": "MDR 2017/745 Annex I",
+    "reference": "21.2",
+    "version": "2026-01-01",
+    "text_paraphrase": "The device can prevent or signal a dangerous shortfall or error in the amount delivered, and has means that prevent, as far as possible, the accidental release of dangerous amounts of energy or substance from its source.",
+    "applicability_rule": {
+      "is_active": true
+    }
+  },
+  {
+    "source": "MDR 2017/745 Annex I",
+    "reference": "23.1(d)",
+    "version": "2026-01-01",
+    "text_paraphrase": "Instructions for use are supplied together with the device. Only class I and class IIa devices that can be used safely without them are exempt.",
+    "applicability_rule": {
+      "class": [
+        "IIb",
+        "III"
+      ]
+    }
+  },
+  {
+    "source": "MDR 2017/745 Annex I",
+    "reference": "23.3",
+    "version": "2026-01-01",
+    "text_paraphrase": "The packaging that keeps a device sterile identifies itself as sterile packaging and shows the sterile state, sterilisation method, manufacturer's name and address, device description, month of manufacture, use-by limit, any custom-made or clinical investigation status, and a pointer to the instructions in case of damage or early opening.",
+    "applicability_rule": {
+      "is_sterile": true
+    }
+  },
+  {
+    "source": "MDR 2017/745 Annex I",
+    "reference": "23.4(z)",
+    "version": "2026-01-01",
+    "text_paraphrase": "The instructions for use tell the user or patient that any serious incident involving the device should be reported both to the manufacturer and to the competent authority of the Member State where the user or patient is established.",
+    "applicability_rule": {}
+  }
+]

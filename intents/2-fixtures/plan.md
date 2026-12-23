@@ -26,7 +26,22 @@ None.
 
 ### Answers and amendments
 
-None.
+- 2026-12-22T22:41Z eric@laptop-ddhcbne9: "/auto 2, all recommended" (review round 1, F1 a and F2 a).
+  17.1 and 18.1 each judge a single fault in two elements, one for the
+  electronics (Safety architecture) and one for the software (Fault handling), so
+  that both sections are expected. 18.1 no longer asks for *detection*, which the
+  law doesn't. For 21.2, only Alarms says that wrong delivery is signalled: Safety
+  architecture and Fault handling no longer mention an alarm. No verdict changes.
+  The blind labels are redone for the cases this touches.
+- 2026-12-23T08:35Z eric@laptop-ddhcbne9: "/auto 2, F5 a" (review round 2).
+  Requirement 3 also asks that risks are controlled, so case 3 gets that element,
+  supported by Risk control measures, which becomes an expected section. The
+  verdict stays `met`. The blind label is redone.
+- 2026-12-23T08:43Z eric@laptop-ddhcbne9: "/auto 2, F6 a" (blind labels after round 2).
+  That element becomes "risks controlled by measures", and requirement 3's
+  paraphrase says "then controlled by measures". Overall residual risk no longer
+  says that control measures were applied, so that Risk control measures is the
+  element's only home; it still says that every risk was reduced (8).
 
 ## Goal
 
@@ -113,7 +128,8 @@ Re-read on §1's branch at `85bcc6d` (`main` at `3052e58` has none of this yet).
 
 ### Content
 
-Sections, one home per fact:
+Sections, one home per fact (Safety architecture and Fault handling say what happens
+after a fault, but not that an alarm is raised: Alarms is the home of that):
 
 | Document | Sections |
 | --- | --- |
@@ -128,17 +144,17 @@ Elements and where each is supported ("—" is a planted gap):
 
 | Ref | Elements |
 | --- | --- |
-| 3 | documented plan → Risk management process; hazards identified and analysed → Hazard analysis; risks evaluated for intended use and foreseeable misuse → Hazard analysis; production and market experience fed back → Production and post-production information |
+| 3 | documented plan → Risk management process; hazards identified and analysed → Hazard analysis; risks evaluated for intended use and foreseeable misuse → Hazard analysis; risks controlled by measures → Risk control measures; production and market experience fed back → Production and post-production information |
 | 4 | safe design first → Risk control measures; protective measures and alarms next → Risk control measures; users told of residual risks → Warnings and residual risks |
 | 5 | ergonomics and use environment reduce use error → Use-related risks; users' knowledge, experience and training taken into account → — |
 | 6 | lifetime stated → —; performance kept over it under normal stress → — |
 | 7 | transport and storage conditions given → Transport and storage; performance shown to be unaffected by them → Transport and storage |
 | 8 | known risks and side effects minimised → Overall residual risk; acceptable against the benefits → Benefit-risk conclusion |
 | 14.1 | safe and unimpaired with the infusion sets → Compatible infusion sets; connections designed against misconnection → Compatible infusion sets; restrictions on combinations stated on label or in instructions → — |
-| 17.1 | repeatable, reliable performance → Verification and validation; single faults handled → Fault handling |
+| 17.1 | repeatable, reliable performance → Verification and validation; single faults in the electronics handled → Safety architecture; single faults in the software handled → Fault handling |
 | 17.2 | development life cycle → Development life cycle; risk management → Software risk management; information security → —; verification and validation → Verification and validation |
 | 17.4 | minimum hardware → —; network characteristics → —; IT security measures → — |
-| 18.1 | single fault detected and its risk reduced → Safety architecture |
+| 18.1 | risks of a single fault in the electronics removed or reduced → Safety architecture; risks of a single fault in the software removed or reduced → Fault handling |
 | 18.2 | battery state shown → Power supply; warning before it is critical → Power supply |
 | 18.3 | alarm on mains failure → Alarms |
 | 18.6 | immunity adequate for the intended setting → Electrical safety and electromagnetic compatibility |
@@ -197,3 +213,122 @@ Bounds are tested at both sides: 59/60 and 200/201 words, 3/4 and 8/9 sections,
 <!-- The implementer appends here, one entry per phase: date, commits, what
 shipped, test counts, anything that diverged from the plan. Nothing above
 this line is the implementer's to edit. -->
+
+### 2026-12-22 — subtask 0, re-read on the merged base (7f5d846)
+
+Every "Verified against the codebase" entry holds; none changed in meaning.
+
+- `vocabulary.ts`, `eslint.config.js:35-45`, `src/db/config.ts:7`, `tsconfig.json`,
+  `intent-check-lib.mjs:191-192`, `REVIEW-POLICY.md:40` (row still on that line,
+  text extended by §1's rework), `package.json` without `zod`: as written.
+- `0002_tables.sql`: only a comment changed since 85bcc6d (the truncate limit).
+- `vitest.config.ts:6` still sets `src/**/*.test.ts`; `allowOnly: false` was
+  added below it.
+- `intent-check-lib.test.mjs`: the product path rules block starts at line 570 and
+  now ends past 594 (at about line 598).
+- `src/db/config.ts` `resolveDbConfig` was tightened; `worktreeRoot` is untouched.
+
+Commits: this entry. Tests: none yet.
+
+### 2026-12-22 — subtask 1, forms and rules
+
+`zod` 4.6.7 (pinned; exists, not deprecated, no dependencies).
+`src/domain/applicability.ts` (rule form, `appliesTo`) and
+`src/domain/fixtures.ts` (device, requirement and case forms), tests first.
+Tests: 42 in `src/domain/`. No divergence.
+
+### 2026-12-22 — subtask 2, reader and checks
+
+`src/domain/markdown.ts`, `src/domain/fixture-checks.ts`,
+`src/ingest/fixtures.ts`, each with its test. Every check was removed or moved in
+turn (31 mutations, restored by copy); one survived (a section list of the right
+length naming the wrong section), got a test, and is now caught.
+Tests: 160 in `src/domain/`, `src/ingest/` and `src/lint-rules.test.ts`.
+
+Choices the plan left open: a case names a document by its title, and two
+documents with one title fail; an applicable case without elements fails; an
+entry of the wrong form still counts under its reference, so one fault gives one
+message. No divergence.
+
+### 2026-12-22 — subtask 3, requirements
+
+`fixtures/requirements.json`: the 24, written with the consolidated text of
+2026-01-01 open (downloaded to the session's scratch folder, not committed).
+Longest paraphrase 53 words. The longest run of words shared with the official
+text is 10 (21.2). Tests: unchanged (160); the file is tested from subtask 4 on.
+
+Paraphrase 4 leaves out the law's "where appropriate, training": no element
+judges it, and a document sentence about training would touch the gap planted
+under section 5.
+
+### 2026-12-22 — subtask 4, documents and cases
+
+`fixtures/flowsure-300/` (device file and six documents),
+`evals/cases/flowsure-300.json` (24 cases), and the real-files tests in
+`src/ingest/fixtures.test.ts`. Tests: 165 in `src/domain/` and `src/ingest/`
+and `src/lint-rules.test.ts`.
+
+All six documents were re-read against the elements table after writing, and
+searched for the vocabulary of each planted gap. The fourth document is
+`labelling-and-instructions.md`. Sentences changed on the re-read, to keep one
+home per fact and the gaps open: the free-flow clamp is named only under
+pumping; the intended purpose no longer says rate and volume are chosen by the
+user; the benefit statement no longer claims accuracy; the usability standard is
+no longer named (it covers user profiles, section 5); a warning about flammable
+anaesthetics is gone (readable as a restriction on combinations, 14.1).
+
+### 2026-12-22 — subtask 5, gates and policy
+
+`isSource` in `scripts/intent-check-lib.mjs` counts everything under `fixtures/`
+and `evals/cases/` as code (test written first and seen to fail);
+`REVIEW-POLICY.md`'s Reviewed row names both (that row only, for §11's sake);
+`CLAUDE.md` and `README.md` describe the files.
+`npm run verify` green: typecheck, lint, 294 product tests (13 files), 718 kit
+tests. Subtask 6 (blind labels) is the coordinator's and is not done.
+
+Not changed, as the plan does not list it: `intents/README.md:61-62` names only
+`prompts/` as code whatever its extension.
+
+Correction to the subtask 4 entry: the three test paths held 164 tests, not 165.
+
+### 2026-12-22 — rework, review round 1 (F1 a, F2 a, F3, F4, F5, F9)
+
+- F1, F2: the 18.1 paraphrase no longer asks for detection; 17.1 and 18.1 judge
+  electronics and software separately, as in the amended Elements table; Safety
+  architecture and Fault handling no longer mention an alarm. F9: Pumping
+  mechanism says the accuracy is sufficient for safe delivery.
+- Beyond the findings, so that only Alarms says wrong delivery is signalled:
+  three passing mentions of an occlusion alarm or its alarm pressure were
+  reworded (Warnings and residual risks, Overall residual risk, Clinical data).
+  Each keeps its fact.
+- F3: a test each for mutants #13, #18, #23, #24, #51, #53, #108. F4: a heading
+  without its space is reported (test seen to fail first). The eight mutants
+  were applied one at a time and restored by copy; all are killed.
+- F5: `intents/README.md` and `docs/architecture.md`; `CLAUDE.md` already listed
+  `src/ingest/` as present.
+
+The blind labels of the touched cases describe the old text; redoing them is the
+coordinator's. Tests: 177 in `src/domain/`, `src/ingest/` and
+`src/lint-rules.test.ts`.
+
+### 2026-12-23 — rework, review round 2 (F4, F5 a)
+
+- F4: Warnings and residual risks now also names phlebitis, infiltration or
+  extravasation, pain or bruising at the insertion site, fluid overload,
+  interruption of the infusion and sleep disturbed by alarm noise. No test: that
+  every risk named elsewhere is also there is judged by reading.
+- F5: case 3 has the element "risks controlled" (Risk control measures), and that
+  section is expected. A real-files test for 45 elements, 34 supported was
+  written first and seen to fail (44, 33).
+
+Cases 3 and 4 need their blind labels redone (coordinator). Tests: 178 in
+`src/domain/`, `src/ingest/` and `src/lint-rules.test.ts`.
+
+### 2026-12-23 — rework, F6 a
+
+Case 3's element is "risks controlled by measures" and requirement 3's
+paraphrase says "controlled by measures" (51 words). Overall residual risk no
+longer says that control measures were applied: its first sentence dropped that
+clause, and its last now says "reduction" where it said "measure". No other
+section of the six states by itself that the device's risks are controlled by
+measures; Software risk management says it for software only.
