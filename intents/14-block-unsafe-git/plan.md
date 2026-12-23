@@ -1,0 +1,155 @@
+<!-- generated-by: compliance-check-agent/build-plan@0.5.0 -->
+# §14 plan — Block unsafe git actions with a hook
+
+Intent: [intent.md](intent.md) · Spec: [spec.md](spec.md)
+
+Approved before any code exists. If the plan turns out wrong mid-execution,
+stop, fix the plan, and re-approve — don't push through.
+
+## Decisions
+
+What you decide: nothing open: approve or say what to change.
+
+### Gaps
+
+None.
+
+### Weak points
+
+- **Shell text is only read roughly.** The reader handles what agents write here, not the
+  whole shell language. Known misses: aliases, scripts, git's shortened options
+  (`reset --har`), and `git checkout <file>` without `--` in a worktree, which looks like a
+  branch name.
+- **A folder that doesn't exist yet passes**, since a clone made in the same command is the
+  usual reason (S2). `worktree add` in the same command is the exception.
+- **The step with `!` needs Eric:** an agent can't type into an interactive session.
+
+### Answers and amendments
+
+None.
+
+## Goal
+
+An agent's shell command that would push by hand, change `main` around `deliver`, switch the
+main checkout's branch, or lose work is refused before it runs, in every session of this
+project and in every agent it starts. The refusal says what to do instead.
+
+## Risks
+
+- **A harmless command is refused.** It costs time and teaches agents to look for ways
+  around. S1's table has a harmless neighbour for every refused form.
+- **A test that passes whatever the code does.** Every table row asserts the reason, not only
+  "refused", and S1's rows are written before the rules.
+- **The hook blocks everything.** With `onFailure: "block"`, a crash refuses each shell
+  command. The settings change is therefore the last code subtask, after the script is tested
+  by running it as Claude Code would.
+- **A test touches the real repository.** Repositories are made with
+  `scripts/test-support/two-clones.mjs`, whose git refuses to run outside the temporary folder.
+- **Windows paths.** The same folder arrives as `C:\…`, `C:/…` or `/c/…`, in any letter case.
+
+## Verified against the codebase
+
+Re-read on `main` at `10afb13`.
+
+- `.claude/settings.json:2-18` — five events, each running `scripts/session-event.mjs` with
+  `"timeout": 10`; no `PreToolUse` (S4)
+- `scripts/session-event.mjs:14-20` — reads the event as JSON from standard input, swallows
+  every error and exits 0: the opposite of what this hook needs, so it gets its own script (S3)
+- `scripts/session-io.mjs:12` `git(cwd, ...args)` — runs git without a shell, throws on failure (S2)
+- `scripts/test-support/two-clones.mjs:14-47` — `GIT_ENV`, `inTemp`, `git`, and a bare origin with
+  two clones (S2, S3)
+- `scripts/expect.mjs` — the matchers the kit's tests use (S1)
+- `scripts/push-rules-docs.test.mjs:131-134` — pins that `settings.json` has no `permissions` (S4)
+- `REVIEW-POLICY.md:40` — the Reviewed tier names "`.claude/settings.json` and the hook script it
+  runs, `scripts/session-event.mjs`" (S5)
+- `CLAUDE.md:109-126` — the push, merge and checkout rules, which stay as they are (S5)
+
+## Where this goes
+
+- **Modules touched:** `.claude/settings.json`, `CLAUDE.md`, `REVIEW-POLICY.md`,
+  `docs/architecture.md` only if S5 finds it names the hooks.
+- **New modules:**
+  - `scripts/git-guard-lib.mjs`: decides, from a command's text and facts about its folder,
+    whether it is refused and why (pure);
+  - `scripts/shell-words.mjs`: splits a shell command's text into simple commands and words (pure);
+  - `scripts/git-guard.mjs`: the hook: reads the event, asks git about a folder, answers.
+- **Why there:** beside the other hook and the kit's other `-lib.mjs` / script pairs; logic is
+  pure and tested without a repository (principles 3, 6 and 9).
+- **Budget lines:** none. No dependency.
+
+## Subtasks
+
+0. **Re-read.** On the branch's base, re-read every entry under "Verified against the codebase".
+   Note a moved line in `## Progress`; a changed meaning stops (`spec or plan amendment needed`).
+1. **Reading a command (B5) and the rules (B2, B3, B6, B7).** `shell-words.mjs`: split at `;`, `&`,
+   `|`, new lines and brackets; keep quoted text whole; drop here-document bodies; read the
+   inside of `$(…)`, also within double quotes; treat the backtick as Bash does for Bash, and as an
+   escape for PowerShell; say when a quote never closes. `git-guard-lib.mjs`: find git as any
+   unquoted word of a simple command (so `timeout 90 git push` counts), except after `echo`,
+   `printf`, `grep` and `rg`; skip git's own options (`-C`, `-c`, `--no-pager`); read short option
+   groups (`clean -fdn`); follow `bash -c`, `sh -c`, `powershell -Command`. One table holds, per
+   refused form, the reason and what to use instead; the refusal ends with "Don't look for a way
+   around. If a maintainer asked for this, give them the exact command to run themselves."
+2. **Which folder (B4).** Track `cd`, `Set-Location`, `pushd` and `-C`, starting from the event's
+   `cwd`; expand `~`, `$HOME` and variables that the same command sets to plain text. A folder that
+   still holds a variable, or a call with `--git-dir`, `--work-tree` or `GIT_DIR=`, is unreadable:
+   refused, with "write the path out". A folder that doesn't exist passes, unless the same command
+   has `worktree add`. Only when a rule could apply does it ask git, once per folder, for the
+   common folder and whether it is the main checkout, and compare with the project's own.
+3. **The hook script (B1, B8, B9).** `git-guard.mjs`: exit 0 with no output to let through, exit 2
+   with the refusal on standard error. An unclosed quote is refused only when the text has `git` and
+   a verb from the rules. Any error of its own ends in a refusal that names the script. Tests run the
+   script itself with real events, in temporary repositories, worktrees and clones.
+4. **Switch it on (B1, B8).** `PreToolUse` in `.claude/settings.json`: matcher `Bash|PowerShell`,
+   `command: "node"`, `args: ["${CLAUDE_PROJECT_DIR}/scripts/git-guard.mjs"]`, `timeout: 10`,
+   `onFailure: "block"`. A test pins these five values, and that the script exists.
+5. **The texts (B10).** `CLAUDE.md`: a short bullet under "How work flows", saying what the hook
+   refuses, what it can't see and that the rules above still apply, and the module map's `scripts/`
+   line. `REVIEW-POLICY.md:40`: the two new scripts and `shell-words.mjs` beside `session-event.mjs`.
+   A test for AC7 collects the git commands from the skills, agents, `CLAUDE.md`, `sdlc.md` and the
+   policy, and compares them with a written list of what is an instruction (passes) and what is a
+   prohibition or a maintainer's step.
+6. **Measure (AC8)**, 15 runs, and record the median and the largest in `## Progress`. Set
+   `status: in-review`.
+
+## Tests
+
+`scripts/shell-words.test.mjs`, `scripts/git-guard-lib.test.mjs`, `scripts/git-guard.test.mjs`,
+`scripts/git-guard-docs.test.mjs`.
+
+| Spec | The test that fails when the line is mutated |
+| --- | --- |
+| B2, B3 (AC1) | one row per refused form with its reason, and its harmless neighbour: `push --dry-run`, `reset`, `reset --soft`, `clean -n`, `clean -fdn`, `restore --staged`, `stash`, `branch --list`, `worktree remove`, `merge --abort`, `pull --ff-only`, `rebase` in a worktree, `checkout --detach` in a worktree |
+| B4 (AC2) | the same command from the main checkout, a worktree, a clone and another repository; by `cwd`, `cd`, `-C`, relative and absolute, `C:\`, `C:/`, `/c/`; unreadable and missing folders |
+| B5 (AC3) | chained, multi-line, behind `timeout`, `xargs` and `env`, `$(…)`, `bash -c`, PowerShell; a commit message, a here-document and `echo` that name a push pass |
+| B6, B7 (AC4) | every table entry has a "use instead" and the closing sentence |
+| B8 (AC5) | not JSON, no command, unclosed quote with and without git, git missing from the path |
+| B9 (AC6) | the kit's own `npm run` commands pass |
+| AC7 | the docs test; it also fails when it collects fewer than 10 commands |
+
+## Validation
+
+- `npm run verify` green
+- `npm run check:intent` PASS (or ROUTE with a reason recorded in review.md)
+- Live check: `owed (rule 2)`. Every refused command below is one that would do no harm if the hook
+  failed: a push goes to a remote that doesn't exist, a stash number that doesn't exist.
+  1. `agent`: a fresh `claude -p` session in the §14 worktree is asked to run
+     `git push no-such-remote HEAD` → refused, with `npm run push-branch` named.
+  2. `agent`: the same through an agent that the session starts, and through PowerShell.
+  3. `agent`: `git status`, `git restore --staged .` and a commit message that says "git push" (in a
+     throwaway clone) → pass. `npm run push-branch -- 14` → "up to date" or pushed.
+  4. `agent`: with a copy of the project whose hook script is missing, then one that crashes → a
+     shell command is refused.
+  5. `owner only — needs typing in an interactive session`: in a session in the §14 worktree, type
+     `! git stash drop stash@{99}` → git answers that there is no such stash; the hook doesn't step in.
+
+## Assumptions I made
+
+- Exit code 2 is used rather than JSON output: the documentation gives both the same effect.
+- Refusing a git call with an unreadable folder is rare: one case in the 1,775 commands tried.
+
+## Progress
+
+<!-- The implementer appends here, one entry per phase: date, commits, what
+shipped, test counts, anything that diverged from the plan. Nothing above
+this line is the implementer's to edit. -->
