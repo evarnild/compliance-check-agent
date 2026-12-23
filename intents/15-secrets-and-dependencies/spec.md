@@ -50,6 +50,8 @@ Recommend a: otherwise an agent could wave its own key through, and the branch i
   the change is compared with. B8: a date in the future.
 - **A3.** 2026-12-23T11:15Z eric@laptop-ddhcbne9: "/auto 15, both a", in answer to the rework's stop: the
   wider rule read inline code in Markdown, and a lookup such as `env[…]`, as secrets. B2 changed.
+- **A4.** 2026-12-23T12:06Z eric@laptop-ddhcbne9: "/auto 15, a", in answer to review round 2 (F28): the names of
+  variables and types counted as secrets. B2 changed.
 
 ## Sources that apply
 
@@ -87,6 +89,9 @@ What I tried on this repository, on 2026-12-23:
   `NAME=value command`, in JSON inside JSON, and as a fallback after `||` or `??`. An unquoted
   value that is code doesn't count: one that holds `(`, or starts with a name and a dot *(A2)*
   or a name and `[` *(A3)*. Nor does a text in backticks that starts with a space or a comma *(A3)*.
+  In a TypeScript or JavaScript file (`.ts`, `.tsx`, `.mts`, `.cts`, `.js`, `.jsx`, `.mjs`,
+  `.cjs`) no unquoted value counts: there it is always code *(A4)*. Values in quotes and the
+  keys' own forms count there as everywhere.
 - **B3.** A finding fails the check. It shows the file and line, or the commit, the kind, and
   a short fingerprint. It never shows the value or any part of it, on any path, errors
   included.
