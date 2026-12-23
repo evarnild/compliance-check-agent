@@ -146,12 +146,29 @@ describe('resolveDbConfig', () => {
   });
 
   it.each([
-    ['an @ written %40 in the database name', 'postgres://u:p@h:1/a%40b', 'a@b'],
+    ['a space written %20 in the database name', 'postgres://u:p@h:1/my%20db', 'my db'],
+    ['a letter outside ASCII in the database name', 'postgres://u:p@h:1/caf%C3%A9', 'café'],
     ['an @ written %40 in the password', 'postgres://u:p%40ss@h:1/other', 'other'],
     ['an upper-case scheme', 'POSTGRESQL://u:p@h:1/other', 'other'],
     ['an upper-case short scheme', 'Postgres://u:p@h:1/other', 'other'],
   ])('accepts %s', (_name, DATABASE_URL, database) => {
     expect(resolveDbConfig({ DATABASE_URL }, root, 'win32')).toMatchObject({ url: DATABASE_URL, database, overridden: true });
+  });
+
+  // The pg driver reads the name with decodeURI, which leaves these encoded: it
+  // would look for another database than the one that is created (§3 spec, B19).
+  it.each([...'@#/?:&=+$,;'].map((character) => [character, encodeURIComponent(character)]))(
+    'refuses a database name with %s written %s',
+    (_character, written) => {
+      expect(written).toMatch(/^%[0-9A-F]{2}$/);
+      expect(() => resolveDbConfig({ DATABASE_URL: `postgres://u:p@h:1/a${written}b` }, root, 'win32')).toThrow(
+        new Error('DATABASE_URL is not a valid URL'),
+      );
+    },
+  );
+
+  it.each(['jdbc:postgresql://h/db', 'postgres://u:p@h:1/a%zzb', 'postgres://u:p@h:1/a%E9b'])('refuses %s', (DATABASE_URL) => {
+    expect(() => resolveDbConfig({ DATABASE_URL }, root, 'win32')).toThrow(new Error('DATABASE_URL is not a valid URL'));
   });
 
   it('rejects a DATABASE_URL that names no database', () => {

@@ -66,6 +66,21 @@ function port(value: string | undefined): number {
   return n;
 }
 
+/**
+ * The decoded database name, or null when the pg driver would read another one.
+ * It decodes with `decodeURI`, which leaves `@ # / ? : & = + $ , ;` written as
+ * `%..`: such a name would be created here and then not found by the driver.
+ */
+function driverDecodes(written: string): string | null {
+  try {
+    const name = decodeURIComponent(written);
+    return name === decodeURI(written) ? name : null;
+  } catch {
+    // Not UTF-8 after a `%`. The error is not passed on: it isn't the fixed one.
+    return null;
+  }
+}
+
 export function resolveDbConfig(env: NodeJS.ProcessEnv, worktreePath: string, platform: NodeJS.Platform = process.platform): DbConfig {
   const worktreeDatabase = databaseName(worktreePath, platform);
   if (env.DATABASE_URL) {
@@ -73,10 +88,10 @@ export function resolveDbConfig(env: NodeJS.ProcessEnv, worktreePath: string, pl
     // bad URL carries the whole input, so it is replaced.
     // A mistyped URL can still parse, with the password in what would be taken
     // for the database name, which is printed. So: the scheme needs both
-    // slashes, and the name no bare `@` (one that is meant is written `%40`).
+    // slashes, and the name no `@`.
     const parsed = /^postgres(ql)?:\/\//i.test(env.DATABASE_URL) && URL.canParse(env.DATABASE_URL) ? new URL(env.DATABASE_URL) : null;
-    if (!parsed || parsed.pathname.includes('@')) throw new Error('DATABASE_URL is not a valid URL');
-    const database = decodeURIComponent(parsed.pathname.slice(1));
+    const database = parsed && !parsed.pathname.includes('@') ? driverDecodes(parsed.pathname.slice(1)) : null;
+    if (database === null) throw new Error('DATABASE_URL is not a valid URL');
     if (!database) throw new Error('DATABASE_URL names no database');
     return { url: env.DATABASE_URL, database, worktreeDatabase, overridden: true };
   }
