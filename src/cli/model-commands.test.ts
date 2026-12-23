@@ -151,6 +151,18 @@ describe('npm run eval:retrieval', () => {
     expect(steps).toEqual([]);
   });
 
+  it('prints the tokens of a run that fails halfway through the measuring', async () => {
+    const { deps, lines, errors, reports } = setup();
+    deps.measure = async () => {
+      deps.usage['voyage:rerank-3'] = { input: 4000, output: 0 };
+      throw new Error('the database went away');
+    };
+    expect(await runEvalRetrieval([], deps)).toBe(1);
+    expect(errors).toEqual(['the database went away']);
+    expect(lines).toEqual([expect.stringContaining('voyage:rerank-3: 4000 input'), expect.stringContaining('total')]);
+    expect(reports).toEqual([]);
+  });
+
   it('refuses another argument', async () => {
     const { deps, errors } = setup();
     expect(await runEvalRetrieval(['--all'], deps)).toBe(1);

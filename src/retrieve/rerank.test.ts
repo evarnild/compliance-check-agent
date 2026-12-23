@@ -1,7 +1,7 @@
 import { inspect } from 'node:util';
 import { APICallError } from 'ai';
 import { MockLanguageModelV4 } from 'ai/test';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Usage } from '../domain/model-catalog.ts';
 import { createProviders, type Reranker } from '../models/providers.ts';
 import { fakeLlm, fakeRanker } from '../testing/fake-rerankers.ts';
@@ -54,6 +54,23 @@ describe('an LLM as reranker', () => {
     const usage: Usage = {};
     expect(await ids(second.reranker, usage)).toEqual(['b1', 'a1', 'a2']);
     expect(usage['anthropic:claude-haiku-5-5']).toEqual({ input: 200, output: 20 });
+  });
+
+  // Thinking can use up the tokens, and a refusal has no text.
+  it('is asked once more after a reply that stopped without any text, then fails', async () => {
+    const model = new MockLanguageModelV4({
+      doGenerate: async () => ({
+        content: [],
+        finishReason: { unified: 'length', raw: undefined },
+        usage: { inputTokens: { total: 5, noCache: 5, cacheRead: 0, cacheWrite: 0 }, outputTokens: { total: 9, text: 0, reasoning: 9 } },
+        warnings: [],
+      }),
+    });
+    const usage: Usage = {};
+    const reranker: Reranker = { kind: 'llm', name: 'anthropic:claude-haiku-5-5', model, providerOptions: { anthropic: { effort: 'low' } } };
+    await expect(ids(reranker, usage)).rejects.toThrow('gave no usable order, twice. Its reply is empty.');
+    expect(model.doGenerateCalls).toHaveLength(2);
+    expect(usage).toEqual({ 'anthropic:claude-haiku-5-5': { input: 10, output: 18 } });
   });
 
   it('turns a provider error into the fixed one, without asking again', async () => {
@@ -115,6 +132,44 @@ describe('the requests to the providers', () => {
     const env = { VOYAGE_API_KEY: 'k', ANTHROPIC_API_KEY: 'k' };
     return { sent, providers: createProviders({ env, usage: {}, fetch }) };
   }
+
+  const message = {
+    type: 'message',
+    id: 'm',
+    role: 'assistant',
+    model: 'claude-haiku-5-5',
+    content: [{ type: 'text', text: good }],
+    stop_reason: 'end_turn',
+    usage: { input_tokens: 40, output_tokens: 8 },
+  };
+
+  // The package would read this variable, and send the key to that host.
+  it("calls Anthropic's own address, whatever ANTHROPIC_BASE_URL says", async () => {
+    vi.stubEnv('ANTHROPIC_BASE_URL', 'https://elsewhere.example/v1');
+    const { sent, providers } = wire(message);
+    await ids(providers.reranker('anthropic:claude-haiku-5-5'));
+    vi.unstubAllEnvs();
+    expect(sent.map((s) => s.url)).toEqual(['https://api.anthropic.com/v1/messages']);
+  });
+
+  const ranking = { data: [2, 0, 1].map((index, i) => ({ index, relevance_score: 1 - i / 10 })), usage: { total_tokens: 33 } };
+
+  it.each<[string, 'anthropic:claude-haiku-5-5' | 'voyage:rerank-3', unknown]>([
+    ['Anthropic', 'anthropic:claude-haiku-5-5', message],
+    ['Voyage', 'voyage:rerank-3', ranking],
+  ])('tries a request to %s five more times', async (_name, model, reply) => {
+    let requests = 0;
+    const fetch = (async () => {
+      const failed = ++requests <= 5;
+      return new Response(JSON.stringify(failed ? { type: 'error', error: { type: 'api_error', message: 'busy' }, detail: 'busy' } : reply), {
+        status: failed ? 500 : 200,
+        headers: { 'content-type': 'application/json', 'retry-after': '0' },
+      });
+    }) as typeof globalThis.fetch;
+    const providers = createProviders({ env: { VOYAGE_API_KEY: 'k', ANTHROPIC_API_KEY: 'k' }, usage: {}, fetch });
+    expect(await ids(providers.reranker(model))).toEqual(['b1', 'a1', 'a2']);
+    expect(requests).toBe(6);
+  });
 
   it('asks Claude Haiku 5.5 at effort low, without sampling settings', async () => {
     const { sent, providers } = wire({

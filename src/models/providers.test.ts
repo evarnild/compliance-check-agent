@@ -67,6 +67,27 @@ describe('embedding', () => {
   });
 });
 
+/** Answers 500, asking to be tried again at once, `failures` times before `reply`. */
+function failingFetch(failures: number, reply: unknown) {
+  const sent: string[] = [];
+  const fetch = (async (url: string | URL | Request) => {
+    sent.push(String(url));
+    const failed = sent.length <= failures;
+    return new Response(JSON.stringify(failed ? { detail: 'busy' } : reply), {
+      status: failed ? 500 : 200,
+      headers: { 'content-type': 'application/json', 'retry-after': '0' },
+    });
+  }) as typeof globalThis.fetch;
+  return { sent, fetch };
+}
+
+it('tries an embedding request five more times', async () => {
+  const { sent, fetch } = failingFetch(5, voyageReply);
+  const embedder = createProviders({ env, usage: {}, fetch }).embedder('voyage:voyage-4-lite');
+  expect(await embedder.embed('query', ['x'])).toEqual([[1, 2]]);
+  expect(sent).toHaveLength(6);
+});
+
 describe('a provider error', () => {
   const apiError = (statusCode?: number) =>
     new APICallError({

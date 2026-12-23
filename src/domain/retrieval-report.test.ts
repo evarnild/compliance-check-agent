@@ -52,6 +52,27 @@ describe('the target', () => {
   });
 });
 
+describe('the target and keyword search', () => {
+  // Twenty cases with one section each: one miss is recall 0.95.
+  const twenty = (missed: number): RouteResult => ({
+    choice: free,
+    seconds: 1,
+    cases: Array.from({ length: 20 }, (_, i) => ({
+      reference: String(i),
+      expected: ['a'],
+      stages: { keyword: all, vector: all, merged: all, reranked: i < missed ? without('a') : all },
+    })),
+  });
+
+  it('is missed by a route at 0.95 that keyword search beats', () => {
+    const result = targetResult(measurement([twenty(1)]));
+    expect(result.met).toBe(false);
+    expect(result.line).toContain('recall@5 0.950');
+    expect(result.line).toContain('keyword search alone, 1.000');
+    expect(summaryLines(measurement([twenty(1)], { compare: true }))).toContainEqual(expect.stringContaining('it does not reach the target'));
+  });
+});
+
 describe('the winner', () => {
   it('is judged on the reranked stage, and the cheaper of two equals', () => {
     expect(winningRoute([route(paid, all), route(free, all)]).choice).toEqual(free);

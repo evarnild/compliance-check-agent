@@ -215,6 +215,26 @@ describe('a load that fails or meets another', () => {
     expect(asked(retry)).toHaveLength(57 - 16);
   });
 
+  // Fails after the documents are written: only the one transaction undoes them.
+  it('writes nothing of the set when a case names a section that does not exist', async () => {
+    await loadOf(files());
+    const before = await everyRow();
+    const sources = changed();
+    const seed = (sources.cases as SeedCase[]).find((c) => c.expected_sections.length)!;
+    seed.expected_sections = [{ document: 'Software description', heading: 'No such section' }];
+    await expect(loadOf(sources)).rejects.toThrow('No current section "No such section"');
+    const after = await everyRow();
+    expect({ ...after, embedding: [] }).toEqual({ ...before, embedding: [] });
+  });
+
+  it('refuses a model that returns one embedding too few', async () => {
+    const embedder = fakeEmbedder('fake:short');
+    const embed = embedder.embed;
+    embedder.embed = async (kind, values) => (await embed(kind, values)).slice(1);
+    await expect(loadOf(files(), embedder)).rejects.toThrow('fake:short returned 15 embeddings for 16 texts');
+    expect(await count('embedding')).toBe(0);
+  });
+
   it('waits for a load that is running, and then has nothing to do', async () => {
     const [first, second] = [fakeEmbedder(), fakeEmbedder()];
     const results = await Promise.all([loadOf(files(), first), loadOf(files(), second)]);
