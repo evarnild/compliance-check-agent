@@ -5,7 +5,7 @@ id: 15
 slug: secrets-and-dependencies
 holder: eric@laptop-ddhcbne9
 type: feature            # feature | fix | refactor | adjustment | experiment
-status: accepted         # draft | accepted | in-progress | in-review | done | abandoned | deferred
+status: in-progress      # draft | accepted | in-progress | in-review | done | abandoned | deferred
 title: Check for secrets and vulnerable dependencies in npm run verify
 review_tier: reviewed    # empty = REVIEW-POLICY.md's path table decides; set only to raise it (attested | reviewed)
 # Gates: `YYYY-MM-DDTHH:MMZ <handle>@<computer>` (UTC, to the minute) when a maintainer

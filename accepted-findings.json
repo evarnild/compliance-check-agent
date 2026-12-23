@@ -1,0 +1,34 @@
+[
+  {
+    "type": "secret",
+    "kind": "assigned-secret",
+    "fingerprint": "0b76a52ccea1",
+    "reason": "The development database password, in the repository on purpose (spec AC8)",
+    "date": "2026-12-23",
+    "by": "eric@laptop-ddhcbne9"
+  },
+  {
+    "type": "secret",
+    "kind": "address-password",
+    "fingerprint": "7cd68ebe68d5",
+    "reason": "A made-up password in tests and reviews (spec AC8)",
+    "date": "2026-12-23",
+    "by": "eric@laptop-ddhcbne9"
+  },
+  {
+    "type": "secret",
+    "kind": "address-password",
+    "fingerprint": "f52fbd32b2b3",
+    "reason": "A made-up password in tests (spec AC8)",
+    "date": "2026-12-23",
+    "by": "eric@laptop-ddhcbne9"
+  },
+  {
+    "type": "secret",
+    "kind": "address-password",
+    "fingerprint": "d34983197102",
+    "reason": "A made-up, encoded password in a test (spec AC8)",
+    "date": "2026-12-23",
+    "by": "eric@laptop-ddhcbne9"
+  }
+]
