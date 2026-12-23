@@ -62,6 +62,10 @@ Recommend a: the keys then stay out of every agent session. It is a few minutes 
   round 1 (F3 a, F4 a, F5 a, F6 a). B13: the first five sections in the report. B14: a
   route that fails, and what "price" means. No code for F4: Eric adds a payment method to
   the Voyage account before the comparison.
+- **A2.** 2026-12-23T12:03Z eric@laptop-ddhcbne9: "C:/Program Files/Git/auto 3 not measured but still go to delivery". §3 ships without the paid
+  comparison. B14: `--compare` is built and tested with fakes, but no winner is named yet; the
+  default stays `ollama:qwen3-embedding:0.6b` without a reranker. It misses Q3's target, and
+  `docs/retrieval.md` says so. AC12 is not met by §3: it waits until Eric runs the comparison.
 
 ## Sources that apply
 
@@ -146,8 +150,9 @@ Recommend a: the keys then stay out of every agent session. It is a few minutes 
   measured set, that is, embedding all its texts once and the route's own reranking
   requests *(A1)*. A route whose reranker fails is marked "failed" with its fixed message
   and is asked nothing more; it can't win. The others finish, the report is written, and
-  the command exits 1 *(A1)*. The winner becomes the default, and
-  `docs/retrieval.md` states the choice and its numbers *(Q5)*.
+  the command exits 1 *(A1)*. The winner becomes the default once
+  the comparison has been run; until then `docs/retrieval.md` states the default, its numbers
+  and that the comparison is still to be done *(Q5, A2)*.
 - **B15.** The command exits 1 when the configured route's recall@5 is below 0.95
   or below keyword search alone *(Q3)*. `npm run verify` holds keyword search, which
   needs no model, to at least 0.90 on the real files.
@@ -207,7 +212,7 @@ Recommend a: the keys then stay out of every agent session. It is a few minutes 
   `jdbc:postgresql://h/db`. *Unit tests.*
 - **AC12** (B13, B14, B18): the comparison runs against the real models, one is
   chosen, the target is met and the cost is printed. *Live check; the runs that need
-  keys are the owner's (Q5).*
+  keys are the owner's (Q5).* Put off *(A2)*: §3 ships without it.
 - **AC13:** `npm run verify` passes with no key set and no network call to a
   provider. *Test: the suite's models are fakes that throw on a real address.*
 
