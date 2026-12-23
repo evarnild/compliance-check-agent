@@ -1,17 +1,20 @@
 # §2 — blind labels, and how they compare
 
-Two fresh agents labelled the 24 cases on 2026-12-23, at `5a13d98`, after review
-round 2's fixes (plan, subtask 6; spec B9): one the first 12, the other the last 12.
-Each had only the six documents, `device.json`, its requirements, their elements
+Two fresh agents labelled the 24 cases on 2026-12-23, after review round 2's fixes
+(plan, subtask 6; spec B9): one the first 12, at `01696e3`; the other the last 12, at
+`5a13d98`. In between only case 3's element, requirement 3's paraphrase and two
+sentences of Overall residual risk changed, which none of the last 12 cites. Each had only the six documents, `device.json`, its requirements, their elements
 without the answers, and B7's rule, in a folder outside the repository. Both report
 having opened nothing else and seen no answers.
 
-**Result: no disagreement, one second section.** The same verdict in 24 of 24 cases, the same answer
+**Result: no disagreement.** The same verdict in 24 of 24 cases, the same answer
 for 45 of 45 elements, and the same section for all 34 supported ones. Every quote
-was checked by script to occur in the document named. For
-"risks controlled" (3) the labeller names a **second section** that by itself also
-supports it: Risk management summary / Overall residual risk. It is F6 in `review.md`.
-No other element has one.
+was checked by script to occur in the document named. They found **no second
+section** that fully supports any element.
+
+A first labelling of the first 12 at `5a13d98` gave the same answers, but found that
+"risks controlled" (3) also had Overall residual risk as a home. That was F6; the
+element is now "risks controlled by measures" and has one home.
 
 For requirement 4 the labeller also looked for a residual risk or side effect that
 some document names and the instructions leave out (round 2, F4). It found none.
@@ -28,15 +31,15 @@ are in git history.
 
 | Ref | Blind label | Confidence | Elements: section that supports each |
 | --- | --- | --- | --- |
-| 3 | met | high | a documented plan: Risk management summary / Risk management process<br>hazards identified and analysed: Risk management summary / Hazard analysis<br>risks evaluated for intended use and foreseeable misuse: Risk management summary / Hazard analysis<br>risks controlled: Risk management summary / Risk control measures<br>production and market experience fed back: Risk management summary / Production and post-production information |
-| 4 | met | medium | safe design first: Risk management summary / Risk control measures<br>protective measures and alarms next: Risk management summary / Risk control measures<br>users told of residual risks: Labelling and instructions for use / Warnings and residual risks |
-| 5 | partly_met | high | ergonomics and use environment reduce use error: Risk management summary / Use-related risks<br>users' knowledge, experience and training taken into account: none |
+| 3 | met | high | a documented plan: Risk management summary / Risk management process<br>hazards identified and analysed: Risk management summary / Hazard analysis<br>risks evaluated for intended use and foreseeable misuse: Risk management summary / Hazard analysis<br>risks controlled by measures: Risk management summary / Risk control measures<br>production and market experience fed back: Risk management summary / Production and post-production information |
+| 4 | met | high | safe design first: Risk management summary / Risk control measures<br>protective measures and alarms next: Risk management summary / Risk control measures<br>users told of residual risks: Labelling and instructions for use / Warnings and residual risks |
+| 5 | partly_met | medium | ergonomics and use environment reduce use error: Risk management summary / Use-related risks<br>users' knowledge, experience and training taken into account: none |
 | 6 | missing | high | lifetime stated: none<br>performance kept over it under normal stress: none |
 | 7 | met | high | transport and storage conditions given: Labelling and instructions for use / Transport and storage<br>performance shown to be unaffected by them: Labelling and instructions for use / Transport and storage |
 | 8 | met | high | known risks and side effects minimised: Risk management summary / Overall residual risk<br>acceptable against the benefits: Clinical evaluation summary / Benefit-risk conclusion |
 | 11.4 | not_applicable | high | — |
 | 11.5 | not_applicable | high | — |
-| 14.1 | partly_met | high | safe and unimpaired with the infusion sets: Device description / Compatible infusion sets<br>connections designed against misconnection: Device description / Compatible infusion sets<br>restrictions on combinations stated on label or in instructions: none |
+| 14.1 | partly_met | medium | safe and unimpaired with the infusion sets: Device description / Compatible infusion sets<br>connections designed against misconnection: Device description / Compatible infusion sets<br>restrictions on combinations stated on label or in instructions: none |
 | 17.1 | met | high | repeatable, reliable performance: Software description / Verification and validation<br>single faults in the electronics handled: Device description / Safety architecture<br>single faults in the software handled: Software description / Fault handling |
 | 17.2 | partly_met | high | development life cycle: Software description / Development life cycle<br>risk management: Software description / Software risk management<br>information security: none<br>verification and validation: Software description / Verification and validation |
 | 17.4 | missing | high | minimum hardware: none<br>network characteristics: none<br>IT security measures: none |
@@ -57,14 +60,15 @@ are in git history.
 
 The labellers' own, with the side they took. None is a disagreement.
 
-- **4** (medium confidence): the instructions leave out the contra-indications and
+- **4:** the instructions leave out the contra-indications and
   the wider tolerance below 1 mL/h. The documents present these as limits of use
   and a performance figure, not as residual risks. Counted as supported.
-- **5:** nurses and physicians are named as users; nothing says their knowledge or
+- **3, controls:** Use-related risks covers use errors only. Not a second home.
+- **5** (medium confidence): nurses and physicians are named as users; nothing says their knowledge or
   training shaped the design. Not supported.
 - **6:** a 2,000-hour software run and a twelve-monthly inspection, but neither is
   tied to a lifetime. Not supported.
-- **14.1:** the FS-series sets are named in the Device description, not on the label
+- **14.1** (medium confidence): the FS-series sets are named in the Device description, not on the label
   or in the instructions. Not supported.
 - **18.8:** checksums on stored settings protect against faults, not against
   unauthorised access. Not supported.
