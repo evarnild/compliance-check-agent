@@ -124,6 +124,17 @@ rules below or with `intents/README.md` and `REVIEW-POLICY.md`, those win.
 - **Never `git checkout` a branch in the main checkout.** It belongs to the
   coordinator session. Implementers and reviewers work in their own
   worktrees.
+- **The git guard.** Before every Bash and PowerShell command a hook,
+  `scripts/git-guard.mjs`, refuses one that would, in this repository, push by
+  hand, discard uncommitted or stashed work, delete or force-move a branch,
+  force-remove a worktree or rewrite git's records, and, in the main checkout,
+  switch branches, merge, rebase, cherry-pick or pull without `--ff-only`. The
+  refusal says what to use instead; a command a maintainer asked for, they run
+  themselves. It reads the command's text, so it misses a git call in a script,
+  an alias or a variable (`npm run deliver` started unasked too), a shortened
+  option, and, in a worktree, a `checkout` of a file without `--`. It is a
+  safety net: the rules above still apply. When the hook itself fails, every
+  shell command is refused; repair it with the file tools.
 - A change owes a **live check** when `REVIEW-POLICY.md` → "Live checks"
   says so. A fresh `compliance-check-agent-live-checker` agent runs the steps
   (`/live-check <id>`, which `/auto` calls) and records evidence on a private
@@ -213,7 +224,7 @@ src/cli/        entry points: db.ts (db-commands.ts holds its logic)
 fixtures/       the FlowSure 300 device file and six documents; requirements.json,
                 24 requirements from MDR Annex I
 evals/cases/    flowsure-300.json, one seed case per requirement
-scripts/        the SDLC kit, and verify.mjs
+scripts/        the SDLC kit, verify.mjs and the git guard hook (git-guard.mjs)
 compose.yaml    the database server
 ```
 
