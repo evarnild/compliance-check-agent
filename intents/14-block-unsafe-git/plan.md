@@ -196,3 +196,35 @@ Commit: `445a1fc`.
   `git checkout --detach <branch>` passes in a worktree only, which is where it is told to run.
 - `docs/architecture.md` doesn't name the hooks: unchanged.
 - `npm run verify` green (1003 kit tests, 0 failed). No divergence.
+
+### 2026-12-23 — subtask 6: mutants, speed (AC8), in review
+
+Commit: `fb2302c` (tests only).
+
+Mutants: 57 one-line breakages of the guard, its settings entry and a `CLAUDE.md` command,
+each tried against the four guard test files and restored by copy. Four survived at first
+(a quoted `git` counted as git; git errors read as "no repository"; PowerShell read as Bash;
+the hook's `GIT_*` variables not stripped); each now has a test, and all are killed.
+
+AC8, the whole hook process, 15 runs each, three measurements in this order, in ms
+(median / largest). Other implementers were working on this computer.
+
+| | run 1 | run 2 | run 3, loaded |
+| --- | --- | --- | --- |
+| `node -e ""` alone | 44 / 52 | 48 / 341 | 183 / 287 |
+| no rule applies (`git status`) | 57 / 67 | 60 / 312 | 209 / 310 |
+| refused push (git asked twice) | 96 / 115 | 108 / 779 | 330 / 484 |
+
+Within 150 ms in run 1, and by the median in run 2. Not in run 3, where Node alone already
+took 183 ms.
+
+Known misses beyond the plan's "Weak points", all kept as the spec and plan word them:
+
+- a quoted command name (`"git" push`, `& "C:\…\git.exe" push`) is not found: git is looked
+  for as an unquoted word;
+- `checkout -B`, `switch -C` and `branch -C` can move a branch by force and pass where
+  `checkout` and `switch` do: B2 doesn't list them;
+- after `cd` to a folder that doesn't exist, a call behind `;` passes, though it would run in
+  the folder before.
+
+`npm run verify` green (1014 kit tests, 0 failed).
