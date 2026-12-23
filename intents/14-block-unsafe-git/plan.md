@@ -230,3 +230,44 @@ Known misses beyond the plan's "Weak points", all kept as the spec and plan word
   the folder before.
 
 `npm run verify` green (1014 kit tests, 0 failed).
+
+### 2026-12-23 — rework after review round 1 (A1)
+
+Commits: `33a1e82` to `2fb4ab0`.
+
+- F1: after a `cd`, `Set-Location` or `pushd` to a missing folder the call is judged in the
+  folder before it, unless the command has `git clone`, `git init`, `mkdir`, or in PowerShell
+  `md` or `New-Item` of a directory. `worktree add` still refuses; `git -C <missing>` passes.
+- F2: in Bash on Windows a leading `/tmp` is the temporary folder, passed to `judge` as `tmp`.
+  PowerShell reads `/tmp` as a folder of the drive, so it is left as it is there.
+- F3: a case for each of M5, M29, M36, M54, M55 and M56.
+- F4: the value after `branch --sort` is skipped.
+- F5: a quoted word counts as git when it is the command itself.
+- F6: `branch -C`, `checkout -B`, `switch -C` and its long form `--force-create` are refused
+  everywhere, as `branch`.
+- F7: a command's words are copied only once a shell or git is found; 50,000 words are tested.
+- F8: `sdlc.md` says that outside `/deliver` and `spawn --remove` Claude hands over the command;
+  `CLAUDE.md`'s guard bullet names overwriting a branch.
+- F11: in Bash a brace groups only as a word of its own; a folder holding a brace is unreadable.
+- F9, F10: no work.
+- Also: a `cd ..` that reaches a drive's root is now read as `C:/`; `C:` alone meant the
+  drive's current folder.
+
+Mutants: M5, M29, M36, M54, M55, M56 and ten new breakages (`/tmp`, the missing folder, the
+brace, the quoted command, each of the three B2 forms, `--sort`, the late copy), each in its
+own copy against the four guard test files: all killed; the unbroken copy passed 318 of 318.
+
+AC8 on a loaded computer (two reviews running), 15 runs each, median / largest in ms:
+
+| | run 1 | run 2 | run 3 |
+| --- | --- | --- | --- |
+| `node -e ""` alone | 79 / 133 | 68 / 120 | 59 / 91 |
+| `git status` | 103 / 158 | 91 / 165 | 88 / 114 |
+| refused push | 188 / 307 | 163 / 200 | 135 / 169 |
+| round 1's hook, refused push, interleaved | | | 144 / 165 |
+
+The refused push passed 150 ms in runs 1 and 2; the round 1 hook took the same time as the
+new one in run 3, so the change added none. Round 1 measured 96 / 110 on a quieter computer.
+
+`npm run verify` green (308 product and 1056 kit tests, 0 failed). `npm run check:intent`
+fails only on the owed live check.
