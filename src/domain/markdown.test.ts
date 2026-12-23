@@ -21,9 +21,10 @@ const sample = lines.join('\n');
 const parsed = {
   title: 'Manual',
   version: '1.2',
+  text: sample,
   sections: [
-    { heading: 'Use', text: 'Press start.\n\nThen wait.' },
-    { heading: 'Care', text: 'Wipe it.' },
+    { heading: 'Use', text: 'Press start.\n\nThen wait.', start: 32, end: 56 },
+    { heading: 'Care', text: 'Wipe it.', start: 67, end: 75 },
   ],
   problems: [],
 };
@@ -61,5 +62,47 @@ describe('parseDocument', () => {
 
   it('does not take a "#" inside a line for a heading', () => {
     expect(problemsOf(replaced('Wipe it.', 'Wipe unit #2.'))).toEqual([]);
+  });
+});
+
+// §3 spec, B2: `text.slice(start, end)` is the body, on either line end.
+describe('the offsets of a section', () => {
+  const awkward = [
+    '# Manual',
+    'Version: 1.0',
+    '',
+    '## Alarms',
+    '',
+    '   ',
+    '  An alarm \u{1F514} sounds.  ',
+    '',
+    'It is loud.',
+    '',
+    '',
+    '## Care',
+    'Wipe it \u{1F9FD}.',
+  ];
+  const bodies = ['An alarm \u{1F514} sounds.  \n\nIt is loud.', 'Wipe it \u{1F9FD}.'];
+
+  it.each([
+    ['LF', awkward.join('\n')],
+    ['CRLF', awkward.join('\r\n')],
+    ['a byte order mark', `\uFEFF${awkward.join('\r\n')}\r\n`],
+  ])('give each body exactly, with %s', (_name, source) => {
+    const { text, sections } = parseDocument(source);
+    expect(text.replace(/\n$/, '')).toBe(awkward.join('\n'));
+    expect(sections.map((s) => s.text)).toEqual(bodies);
+    expect(sections.map((s) => text.slice(s.start, s.end))).toEqual(bodies);
+  });
+
+  it('count JavaScript string positions, so an emoji is two', () => {
+    const { sections } = parseDocument('# T\nVersion: 1.0\n## A\n\u{1F514}');
+    expect(sections[0]!.end - sections[0]!.start).toBe(2);
+  });
+
+  it('give an empty body an empty range', () => {
+    const { text, sections } = parseDocument('# T\nVersion: 1.0\n## A\n\n## B\nx');
+    expect(text.slice(sections[0]!.start, sections[0]!.end)).toBe('');
+    expect(sections[0]!.end).toBe(sections[0]!.start);
   });
 });
