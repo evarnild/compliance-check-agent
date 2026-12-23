@@ -1,16 +1,16 @@
 <!-- generated-by: compliance-check-agent/review@0.5.0 -->
-# §13 review, round 1 — Five gaps in the short-round rule's wording
+# §13 review, round 2 — Five gaps in the short-round rule's wording
 
-**What changed.** `REVIEW-POLICY.md` → "Short rounds" now answers the five questions §12's reviewer had to guess at.
+**What changed.** `REVIEW-POLICY.md` → "Short rounds" now answers the five questions §12's reviewer had to guess at; since round 1, answer 2 names the places and keeps a breakage where a test checks the sentence.
 
-**Verdict.** rework — 2 findings need rework, 1 of them your decision (decided a).
+**Verdict.** escalate — no finding needs rework; Reviewed tier: read `## Read before approving`, then approve.
 
-**You.** Nothing now: F1 and F2 are decided, the implementer fixes both, and round 2 follows.
+**You.** Read the three hunks below; if you agree, type `/deliver 13`.
 
-verdict: rework
+verdict: escalate
 tier: reviewed
-reviewed-commit: d96ec1bbc1f436085dc20f9627b0b18fb06a192c
-round: 1
+reviewed-commit: 24384343ca253e6dfd536ee5ff7453fee67e044e
+round: 2
 sampled: yes
 run: auto
 live-check: not-needed
@@ -18,29 +18,23 @@ diff-read: not-needed
 
 ## Findings
 
-**F1 · LOW** `REVIEW-POLICY.md:385-387` — "in a skill or the policy" is narrower than the intent's answer 2 ("a changed sentence that agents follow"). Read literally, it leaves out `.claude/agents/**`, `CLAUDE.md` and `sdlc.md`. The effect is small: a reviewer who looks for a breakage there finds none and compares the text anyway. The intent's own problem statement uses the same words. "Such as in a skill or the policy" would close it.
-The second reader objects to the same words: after a fix in an agent file or `CLAUDE.md`, the reviewer would have to guess again.
-Needs rework: name the places, "in a skill, an agent file, `CLAUDE.md` or the policy". Don't drop the list, or the rule could be read to cover the product's `prompts/`, which count as code.
-
-**F2 · LOW** `REVIEW-POLICY.md:385-387` — from the second reading. "Gets no breakage" is too absolute. The intent's reason, "No test can catch a change to one", is false: some kit tests check such sentences, for example `scripts/templates-docs.test.mjs:158` (the policy and `/review`), `scripts/stops-lib.test.mjs` (`/auto`) and `scripts/push-rules-docs.test.mjs` (skills and agent files). If a fix corrects a sentence and adds a test for it, a short round would skip the breakage that shows whether the test proves anything.
-Needs decision:
-a) add "unless a test checks it", in the policy and in the intent's answer 2 · b) leave it
-Recommend a: three words keep the breakage where one is possible.
-Decided a — 2026-12-23T09:03Z eric@laptop-ddhcbne9: "/auto 13, all recommended".
+None. Round 1's F1 and F2 are closed as decided:
+- **F1:** the sentence names "a skill, an agent file, `CLAUDE.md` or the policy", the requested list. It doesn't cover the product's `prompts/`.
+- **F2:** "gets no breakage" is gone. The comparison is always made, and a breakage is added "only if a test checks it".
 
 ## The change
 
 - `REVIEW-POLICY.md`, "Short rounds" (the intent's "Exactly what changes", 1 to 5):
   - The 60 lines are added plus removed (5).
-  - A changed sentence that agents follow is compared with the code or rule it describes, not broken on purpose (2).
+  - A changed sentence that agents follow is always compared with the code or rule it describes, and is broken on purpose only if a test checks it (2, as amended).
   - A carried item that is no longer true is dropped or corrected, and the report says which (4).
   - Open "Worth a look" findings get one line with their round (1).
   - The pass table always has ten rows, and "Verified myself" holds only this round's work (3).
-- `intents/13-short-round-wording/metadata.yml` — status `in-review` and `auto_round: 1`; records only.
+- `intents/13-short-round-wording/`: answer 2 amended, `## Amendments` added, the round 1 report, and status and round in `metadata.yml`. Records only.
 
 ## Read before approving
 
-**1. How the 60 lines are counted** — `REVIEW-POLICY.md:375-377`
+**1. How the 60 lines are counted** — `REVIEW-POLICY.md:375-377` (unchanged since round 1)
 
 ```diff
  - The commits since its `reviewed-commit` only fix its findings (records in
@@ -49,27 +43,30 @@ Decided a — 2026-12-23T09:03Z eric@laptop-ddhcbne9: "/auto 13, all recommended
 +  and removed lines both count, as in `npm run check:intent`.
 ```
 
-True of the code: `checkShape` sums `d.added + d.deleted` (`scripts/intent-check-lib.mjs:415`). The intent says "as `npm run check:intent` counts them", but that command counts the whole branch, tests included. Copying the phrase would have clashed with "outside tests" and "since its `reviewed-commit`". The new sentence borrows only the added-plus-removed part, so the different wording is right. This is the one line that affects which rounds may be short, as the intent allows.
+True of the code: `checkShape` sums `d.added + d.deleted` (`scripts/intent-check-lib.mjs:415`). It borrows only that part, because the command also counts tests and the whole branch, as the amendment says. This is the only changed line that affects which rounds may be short.
 Second reading: agrees.
 
-**2. No breakage for a sentence** — `REVIEW-POLICY.md:383-390`
+**2. Sentences are compared, and broken only if a test checks them** — `REVIEW-POLICY.md:383-390` (reworked in `fd44422`)
 
 ```diff
  - The reviewer reads the fix and the code that uses it, checks each finding is
    closed, tries a breakage for each changed line of behaviour, and runs
 -  `verify` and `check:intent`. Everything else is carried over from the
-+  `verify` and `check:intent`. A changed sentence that agents follow, in a skill
-+  or the policy, gets no breakage: the reviewer compares it with the code or
-+  rule it describes, and says so. Everything else is carried over from the
-   previous report, which is named. The tier and `live-check:` are decided again
-   from the whole branch's diff, and every pass that applies to the fix is run
-   on it.
+-  previous report, which is named. The tier and `live-check:` are decided again
+-  from the whole branch's diff, and every pass that applies to the fix is run
+-  on it.
++  `verify` and `check:intent`. The reviewer compares a changed sentence that
++  agents follow, in a skill, an agent file, `CLAUDE.md` or the policy, with the
++  code or rule it describes, and says so. That sentence gets a breakage only if
++  a test checks it. Everything else is carried over from the previous report,
++  which is named. The tier and `live-check:` are decided again from the whole
++  branch's diff, and every pass that applies to the fix is run on it.
 ```
 
-Answer 2, beside the breakage rule it qualifies. It replaces the breakage with a named check, so the sentence is still reviewed. Product prompts (`prompts/`) are not named, so they aren't exempted. F1 is about the words "in a skill or the policy".
-Second reading: objects twice: the list of places is too narrow (F1), and "gets no breakage" is too absolute (F2).
+This says what the amended answer 2 says. The first new sentence has no condition, so a tested sentence is compared as well as broken. The second qualifies "a breakage for each changed line of behaviour" in the same bullet, so the two don't conflict. The last two sentences are only re-wrapped.
+Second reading: agrees.
 
-**3. Carried items, old findings, the pass table** — `REVIEW-POLICY.md:397-406`
+**3. Carried items, old findings, the pass table** — `REVIEW-POLICY.md:396-406` (unchanged since round 1)
 
 ```diff
    `reviewed-commit`, and counts as a round like any other. It copies what
@@ -84,7 +81,7 @@ Second reading: objects twice: the list of places is too narrow (F1), and "gets 
 +  points to `review-history.md` for the rest.
 ```
 
-Answers 4, 1 and 3, almost in the intent's words. "Instead" makes the first sentence an exception to the copying rule just before it, so the two don't conflict. `review-history.md` is where the earlier round's full text goes ("Earlier rounds").
+Answers 4, 1 and 3, almost in the intent's words. "Instead" makes the first sentence an exception to the copying rule before it.
 Second reading: agrees.
 
 ## Live check
@@ -93,9 +90,12 @@ Second reading: agrees.
 
 ## Not checked
 
-- How a future reviewer agent acts on the new text. I replayed one past round; the next real short round is the first test.
-- Rounds with a carried live check, or a short round after another short round: §12's round 2 had neither.
-- Whether a full round also skips breakages for sentences. Pass 4 doesn't say, and the intent covers short rounds only.
+- How a future reviewer agent acts on the new text. The next real short round is the first test.
+- Whether a full round also skips breakages for sentences no test checks. Pass 4 doesn't say, and the intent covers short rounds only.
+
+## Earlier rounds
+
+- r1: rework — F1 fixed, F2 decided a (eric@laptop-ddhcbne9) and fixed
 
 ---
 Evidence: what the verdict rests on.
@@ -104,43 +104,33 @@ Evidence: what the verdict rests on.
 
 | # | Pass | Result |
 | --- | --- | --- |
-| 1 | Intent and plan match | findings (2): F1, F2. All five answers are there; no other condition for a short round changed. An adjustment has no plan |
+| 1 | Intent and plan match | pass: all five answers are there, answer 2 as amended; no other condition for a short round changed. An adjustment has no plan |
 | 2 | Type check | pass |
-| 3 | Behaviour against the spec | pass: no spec; checked against "Exactly what changes" |
-| 4 | Tests prove the behaviour | not run: text only, no line of code to break |
+| 3 | Behaviour against the spec | pass: no spec; checked against "Exactly what changes" and the amendment |
+| 4 | Tests prove the behaviour | not run: text only, no code to break, and I found no test that checks these sentences |
 | 5 | Conventions | pass: the rule stays in one place, and the files that point to it needed no edit |
-| 6 | Numbers in prose | pass: "about 15 lines" is 14 (12 added, 2 removed) |
-| 7 | Documentation | pass: no contradiction found in the texts listed below |
+| 6 | Numbers in prose | pass: the intent's estimate "about 15 lines" is now 20 (15 added, 5 removed), within an adjustment's 60 |
+| 7 | Documentation | pass: no contradiction found in "Short rounds", "The report" or the files that point to the section |
 | 8 | Guardrails and hygiene | pass: no dependency, code or secret in the diff; lint is part of the coordinator's `verify` |
 | 9 | Repository-specific footguns | pass (the list is empty) |
 | 10 | Architecture | pass: no code; no KonMari step for an adjustment |
 
-**Tests:** the kit suite passes, but it doesn't prove these sentences: none of its document tests that I found checks them. My reading is the evidence. (Some do check other sentences of this kind: F2.)
+**Tests:** the kit suite passes, but it doesn't prove these sentences. No kit test mentions "Short rounds". My reading is the evidence.
 
 **Tier:** Reviewed, from the path table (`REVIEW-POLICY.md`); `review_tier` says the same.
 
-**Contradictions looked for, none found:**
-- **`/auto` step 6** puts the coordinator's re-runs under "Verified myself". They are run in this round, so "only what this round ran" holds.
-- **The template's heading** is "Verified myself vs. taken on trust". The new rule limits the first half and doesn't mention the second, so trust items may still be carried.
-- **`/konmari` step 3** re-applies killed mutants from the latest `review.md`. Breakages are still copied there, so it still finds them.
-- **"Passes"** asks for `pass`, `findings` or `not run`. "Carried from r<n>" is added to that result and doesn't replace it.
-- **The pointers** in the reviewer agents (`.claude/`, `.codex/`), `/review` and `/auto` only name the section or repeat its second-reader rule.
+**The amended intent is true:**
+- "A few kit tests check such sentences": yes, for example `scripts/templates-docs.test.mjs:158`, which matches a sentence in the policy and one in `/review`.
+- "That command also counts tests and the whole branch": yes. `checkShape` leaves out only `intents/` files, and `scripts/check-intent.mjs` diffs from the merge base.
+- The Problem section still has the wrong sentence, "No test can catch a change to one". The amendment corrects it by quoting it, so nobody is misled.
 
-**Replay of §12's round 2:** nothing in that report would have to differ.
-- F2 to F4 are in one line with their round.
-- All ten passes are listed, with 3, 4 and 10 marked as carried.
-- The drain sentence was compared with the code, and the report says so.
-- The untrue "Not checked" item was dropped, and the report says so.
-- "Verified myself" points to `review-history.md`.
-- Its "6 lines (added plus removed)" is right: `7af6662` has 3+1 and 1+1 outside `intents/`.
-
-So two reviewers would now act the same way on the five points, except for the cases in F1 and F2.
+**The files that point to the section** (`/review`, `/auto` steps 5 and 6, both reviewer agents) only name it or repeat its second-reader rule. None says anything about breakages for sentences.
 
 ## Type check
 
 ```
 type-check: PASS (intent 13, adjustment)
-  note:  1 file(s), 14 line(s) changed outside intents/.
+  note:  1 file(s), 20 line(s) changed outside intents/.
 ```
 Exit 0.
 
@@ -155,19 +145,19 @@ None: the change is text and has no code to break.
 ## Verified myself vs. taken on trust
 
 Verified myself:
-- **The diff and commits.** `main` is still the branch's base (`49017af`). Three commits: the text, and two that change only `metadata.yml`.
+- **The diff and commits.** The base is still `main` (`49017af`). The rework `fd44422` changes only `REVIEW-POLICY.md`, 6 lines added and 6 removed, all in the one bullet.
 - **`npm run check:intent`** in the worktree: PASS, exit 0.
 - **`npm run test:kit`** in the worktree: 731 tests, 731 passed, 0 failed.
-- **The counting code**: `scripts/intent-check-lib.mjs:413-418` and `scripts/check-intent.mjs:79-94`.
-- **The texts around the rule**: the whole policy, the review template, the `/review` skill, `/auto` steps 5 and 6, the parts of `/konmari` about review rounds, the opening of both reviewer agents, and §12's round 2 report.
+- **The code and tests the text and the amendment refer to**: `scripts/intent-check-lib.mjs:412-418`, `scripts/check-intent.mjs:77-96`, `scripts/templates-docs.test.mjs:150-205`.
+- **The texts around the rule**: the whole policy, the review template, `/review` steps 0 to 4, `/auto` steps 5 and 6, and a search for every mention of short rounds outside `intents/`.
 - **Sampling.** `npm run sdlc:scan -- --sample-due auto --exclude 13`: 3rd approved auto change, every 3rd, `sampled: yes`.
 - **Clean state.** I edited no file, pushed nothing and recorded no gate. `git status --short` is empty in the worktree and the main checkout.
 
-- **Coordinator, re-run:** `npm run verify` in the worktree at `d96ec1b`: exit 0, four PASS, 190 product and 731 kit tests. Matches.
-- **Coordinator, re-run:** `npm run check:intent`: PASS, 1 file, 14 lines. Matches. There are no mutants to re-run.
-- **Coordinator:** read the three tests F2 names and agrees that they check sentences agents follow; that raised the verdict from the reviewer's `escalate` to `rework`.
-- **Second reading:** a fresh agent that saw the hunks and the intent, not this report. Its two objections are F1's rework and F2.
+- **Coordinator, re-run:** `npm run verify` in the worktree at `2438434`: exit 0, four PASS, 190 product and 731 kit tests. Matches.
+- **Coordinator, re-run:** `npm run check:intent`: PASS, 1 file, 20 lines. Matches. There are no mutants to re-run.
+- **Second reading:** a second fresh agent that saw the three hunks and the amended intent, not this report, agrees with all three.
 
 Taken on trust:
 - The full `npm run verify`: the coordinator runs it, and I didn't repeat it.
-- That §12's reviewer named these five gaps in its hand-back; that message isn't in the repository.
+- That §12's reviewer named these five gaps in its hand-back; round 1 says that message isn't in the repository.
+- The other two tests round 1's F2 names (`scripts/stops-lib.test.mjs`, `scripts/push-rules-docs.test.mjs`): I saw that they read skill and agent files, but didn't read their assertions in full.
