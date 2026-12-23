@@ -10,6 +10,8 @@ import { dirname, join, relative, isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { after as afterAll, afterEach, before as beforeAll, describe, it } from 'node:test';
 import { expect } from './expect.mjs';
+import { hashEmail } from './maintainers-lib.mjs';
+import { commitTime } from './session-io.mjs';
 
 const CHECK = join(dirname(fileURLToPath(import.meta.url)), 'check-intent.mjs');
 const BRANCH = 'feat/97-probe';
@@ -364,5 +366,118 @@ describe('check:intent and the size budget, end to end', { timeout: 120_000 }, (
     const r2 = run();
     expect(r2.status, r2.stdout).toBe(1);
     expect(r2.stdout).toMatch(/scripts\/fresh\.mjs has 530 lines, over 500, and is not in scripts\/size-baseline\.json/);
+  });
+});
+
+// A live-check approval must cover the reviewed code: the CLI reads the commit
+// time of review.md's `reviewed-commit` from git. Commit times are set with
+// GIT_COMMITTER_DATE, so nothing here depends on today's date.
+describe('check:intent and an approval older than the reviewed commit', { timeout: 120_000 }, () => {
+  const AGE = 'feat/98-age';
+  const OLDER = /older than the reviewed commit/;
+  let box;
+  let r; // the sandbox repository
+  const sh = (args, date) =>
+    execFileSync('git', args, { cwd: inSandbox(r, box), env: date ? { ...GIT_ENV, GIT_COMMITTER_DATE: date } : GIT_ENV, encoding: 'utf8' }).trim();
+  const run = (...args) => spawnSync(process.execPath, [CHECK, ...args], { cwd: inSandbox(r, box), env: GIT_ENV, encoding: 'utf8' });
+  const put = (name, text) => writeFileSync(join(r, 'intents', '98-age', name), text);
+
+  /** A code commit made at `date`, which a review can name. */
+  const codeCommit = (date) => {
+    sh(['commit', '-q', '--allow-empty', '-m', `§98 code ${date}`], date);
+    return sh(['rev-parse', '--short', 'HEAD']);
+  };
+
+  /**
+   * Commits a review naming `rc` and an approval, on top of the reviewed commit
+   * and later than every approval here, so comparing the tip would show.
+   */
+  const record = ({ rc, approval, liveCheck = 'owed' }) => {
+    put('metadata.yml', metadata(approval).replace('id: 97', 'id: 98').replace('slug: probe', 'slug: age'));
+    const line = rc === undefined ? '' : `reviewed-commit: ${rc}\n`;
+    put('review.md', `verdict: attest\ntier: attested\n${line}live-check: ${liveCheck}\n\n## Live check\n- steps: …\n`);
+    sh(['add', '.']);
+    sh(['commit', '-q', '--allow-empty', '-m', '§98 review and approval'], '2027-01-05T00:00:00Z');
+  };
+
+  beforeAll(() => {
+    box = mkdtempSync(join(tmpdir(), 'sdlc-age-'));
+    r = join(box, 'repo');
+    mkdirSync(r);
+    sh(['init', '-q', '-b', 'main']);
+    sh(['config', 'core.autocrlf', 'false']);
+    writeFileSync(join(r, 'README.md'), 'probe\n');
+    writeFileSync(join(r, 'maintainers.yml'), `maintainers:\n  - tester  ${hashEmail('t@example.com')}  desk\n`);
+    sh(['add', '.']);
+    sh(['commit', '-q', '-m', 'init']);
+    sh(['checkout', '-q', '-b', AGE]);
+    mkdirSync(join(r, 'intents', '98-age'), { recursive: true });
+    for (const f of ['intent.md', 'spec.md', 'plan.md']) put(f, `# §98 ${f}\n`);
+    sh(['add', '.']);
+    sh(['commit', '-q', '-m', '§98 intent']);
+  });
+  afterAll(() => {
+    rmSync(box, { recursive: true, force: true });
+  });
+
+  it('fails an approval from before the reviewed commit, in branch and working-tree mode', () => {
+    record({ rc: codeCommit('2026-12-22T10:15:40Z'), approval: '2026-10-02' });
+    for (const res of [run(AGE), run()]) {
+      expect(res.status, res.stdout + res.stderr).toBe(1);
+      expect(res.stdout).toMatch(OLDER);
+      expect(res.stdout).toContain('live_checked: (2026-10-02)');
+    }
+  });
+
+  it('names the approval, the reviewed commit and its time, and says what to do', () => {
+    const rc = codeCommit('2026-12-22T10:15:40Z');
+    record({ rc, approval: '2026-12-22T10:14Z by-agent tester@desk    # tester@desk: "fine"' });
+    const res = run(AGE);
+    expect(res.status, res.stdout).toBe(1);
+    expect(res.stdout).toContain(
+      `A live check is owed, and the approval in live_checked: (2026-12-22T10:14Z by-agent tester@desk) is older than the reviewed commit ${rc} (committed 2026-12-22T10:15Z): it does not cover that code. Run the live check again (intents/98-age/review.md → ## Live check), then set live_checked: to the new approval in intents/98-age/metadata.yml.`,
+    );
+  });
+
+  it('passes an approval from the reviewed commit on, with the record committed later', () => {
+    const res = (record({ rc: codeCommit('2026-12-22T10:15:40Z'), approval: '2026-12-22' }), run(AGE));
+    expect(res.status, res.stdout + res.stderr).toBe(0);
+  });
+
+  it('asks nothing of an old approval when the review says not-needed', () => {
+    record({ rc: codeCommit('2026-12-22T10:15:40Z'), approval: '2026-10-02', liveCheck: 'not-needed' });
+    const res = run(AGE);
+    expect(res.status, res.stdout + res.stderr).toBe(0);
+  });
+
+  it("compares in UTC, whatever the commit's own time zone", () => {
+    // 12:00+02:00 is 10:00Z.
+    const rc = codeCommit('2026-12-22T12:00:00+02:00');
+    for (const [approval, status] of [['2026-12-22T09:59Z tester@desk', 1], ['2026-12-22T10:00Z tester@desk', 0]]) {
+      record({ rc, approval });
+      const res = run(AGE);
+      expect(res.status, `${approval}: ${res.stdout}`).toBe(status);
+    }
+    // 2026-12-23 01:00+02:00 is still the 22nd in UTC.
+    record({ rc: codeCommit('2026-12-23T01:00:00+02:00'), approval: '2026-12-22' });
+    expect(run(AGE).status).toBe(0);
+  });
+
+  it('counts the approval as today when the reviewed commit is missing, unknown or looks like an option', () => {
+    for (const rc of [undefined, '', 'deadbeef', '--all', '--output=pwned', '^HEAD']) {
+      record({ rc, approval: '2026-10-02' });
+      const res = run(AGE);
+      expect(res.status, `${rc}: ${res.stdout}${res.stderr}`).toBe(0);
+    }
+  });
+
+  it('reads a commit time as ISO UTC, null when there is no commit, and a ref named like a file as the ref', () => {
+    const rc = codeCommit('2026-12-22T12:00:00+02:00');
+    const at = (rev) => commitTime(inSandbox(r, box), rev);
+    expect(at(rc)).toBe('2026-12-22T10:00:00.000Z');
+    for (const rev of [undefined, '', 'deadbeef', '--all', '^HEAD']) expect(at(rev)).toBe(null);
+    sh(['tag', 'README.md', rc]);
+    expect(at('README.md')).toBe('2026-12-22T10:00:00.000Z');
+    sh(['tag', '-d', 'README.md']);
   });
 });

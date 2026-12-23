@@ -17,6 +17,7 @@ import { blockerState, parseBlockers } from './blockers-lib.mjs';
 import { readMaintainersText } from './maintainers-io.mjs';
 import { parseMaintainers, unionPeople } from './maintainers-lib.mjs';
 import { checkChange, formatResult, parseArgs, parseBranch, parseMetadata, parseReviewHeader } from './intent-check-lib.mjs';
+import { owedSince } from './session-io.mjs';
 import { budgetVerdict, checkBudget, countLines, isBudgeted, parseCatFileBatch } from './size-budget-lib.mjs';
 
 let opts;
@@ -166,7 +167,7 @@ function checkSizeBudget(type) {
 const treeList = fromBranch ? tryGit('show', `${branch}:maintainers.yml`) ?? '' : readMaintainersText(process.cwd());
 const maintainers = unionPeople(parseMaintainers(tryGit('show', 'main:maintainers.yml') ?? '').people, parseMaintainers(treeList).people);
 
-const result = checkChange({ branch, metadata, intentDir, intentFiles, diff, review, blockers, maintainers });
+const result = checkChange({ branch, metadata, intentDir, intentFiles, diff, review, reviewedAt: owedSince(process.cwd(), review), blockers, maintainers });
 if (intentDir && result.type) {
   const budget = checkSizeBudget(result.type);
   result.errors.push(...budget.errors);

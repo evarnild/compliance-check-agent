@@ -151,3 +151,49 @@ No existing assertion is removed or loosened.
 <!-- The implementer appends here, one entry per phase: date, commits, what
 shipped, test counts, anything that diverged from the plan. Nothing above
 this line is the implementer's to edit. -->
+
+### Phase 0: re-read (2026-12-22)
+- Commits: this one.
+- Every entry under "Verified against the codebase" means what the plan says; no line moved
+  in a way that matters. No code yet.
+
+### Phase 1: the rule and the check (2026-12-22)
+- Commits: "§12: an approval older than the reviewed commit fails check:intent".
+- Failing test first: `check:intent` passed the old approval (`expected 0 to be 1`).
+- Shipped: `isApprovalStale`, `checkChange`'s `reviewedAt`, the message, `commitTime` and
+  `owedSince` in `session-io.mjs`, and `check-intent.mjs` passing the time.
+- Tests: check-intent.test.mjs 26 pass, intent-check-lib.test.mjs green.
+- Divergence: `owedSince` gives a time only when the header says `live-check: owed`, so every
+  reader asks nothing of an old approval on a `not-needed` review (intent, Constraints).
+  `commitTime` uses `rev-list --timestamp`, which user config cannot change.
+
+### Phase 2: deliver (2026-12-22)
+- Commits: "§12: deliver records a new approval over one older than the reviewed commit".
+- Shipped: `liveCheckRecorded` is true only for an approval that isn't stale.
+- Tests: two new cases (ids 62, 63); line 583's test got a current date as data, assertions
+  unchanged. deliver.test.mjs 42 pass.
+
+### Phase 3: queue, inbox, drain (2026-12-22)
+- Commits: "§12: the queue, inbox and drain ignore an old approval".
+- Shipped: the queue entry's `reviewedAt` (from the speaking copy's review.md, only for a
+  recorded approval of an unfinished intent that owes a live check) and `live_checked`
+  false for a stale approval. `drain-lib.mjs` and `inbox-lib.mjs` unchanged.
+- Tests: 3 cases in queue.test.mjs, 1 in queue-lib.test.mjs, 1 in inbox-io.test.mjs
+  (inbox and `canMove` together); they and the related files pass.
+
+### Phase 4: text (2026-12-22)
+- Commits: "§12: the policy says an approval older than the reviewed commit doesn't count".
+- Shipped: `REVIEW-POLICY.md` "Enforced" and the gates row in `intents/README.md`.
+
+### Phase 5: mutants and the end checks (2026-12-22 to 2026-12-23)
+- Commits: "§12: tests for the mutants that survived ..." and the in-review commit.
+- 25 mutants, one per new behavioural line: 22 killed. Three are equivalent: the empty-rev
+  guard in `commitTime` (git refuses it anyway, also null), `-1` (the first line is still
+  `rev`'s) and the queue's recorded-only guard (saves a git read; the flag is the same).
+- Tests: `npm run verify` green, `npm run check:intent` PASS.
+
+### Review round 1 rework (2026-12-23)
+- Commits: this one.
+- F1: `sdlc.md` and section 3 of the drain skill now state the new rule. Text only; no code
+  or test changed. F2 to F4 ask for no change.
+- Tests: `npm run verify` and `npm run check:intent`, run before this commit.

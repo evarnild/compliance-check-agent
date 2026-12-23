@@ -4,6 +4,7 @@
 // half is queue.mjs.
 import { findCycles, isMerged, openChain, parseBlockers } from './blockers-lib.mjs';
 import { autoSummary, gateSummary, isRecorded } from './session-lib.mjs';
+import { isApprovalStale, parseGate } from './intent-check-lib.mjs';
 import { holderParts } from './branch-copy-lib.mjs';
 
 /** Status → the group it is listed under. Anything else lands in `other`. */
@@ -46,7 +47,8 @@ export function pickSource(mainMeta, branchMeta, branchMerged) {
 }
 
 /**
- * Entries are `{ id, metadata, source, mergeRank }`; mergeRank is the
+ * Entries are `{ id, metadata, source, mergeRank, reviewedAt }`; reviewedAt is
+ * the time `live_checked` must not be older than, or null; mergeRank is the
  * position of the merge on main's first-parent history, 0 = newest, or null
  * when unknown. Returns `{ inFlight, queued, shipped, stopped, other }`;
  * shipped are newest merge first, unknown ranks after them, then by id.
@@ -151,7 +153,7 @@ export function queueData(entries, { knownIds = [] } = {}) {
       type: e.metadata.type ?? null,
       status: e.metadata.status ?? null,
       gates: gateSummary(e.metadata),
-      live_checked: isRecorded(e.metadata.live_checked),
+      live_checked: isRecorded(e.metadata.live_checked) && !isApprovalStale(parseGate(e.metadata.live_checked), e.reviewedAt),
       auto: autoSummary(e.metadata),
       source: e.source,
       holder: e.holder ?? null,

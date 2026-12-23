@@ -5,8 +5,11 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after as afterAll, before as beforeAll, describe, it } from 'node:test';
 import { expect } from './expect.mjs';
+import { canMove } from './drain-lib.mjs';
 import { formatInbox } from './inbox-lib.mjs';
 import { loadInbox, reviewPageLink } from './inbox-io.mjs';
+import { queueIo } from './queue-io.mjs';
+import { queueData } from './queue-lib.mjs';
 import { eventLogPath } from './session-io.mjs';
 
 describe('reviewPageLink', () => {
@@ -116,5 +119,25 @@ describe('loadInbox', () => {
     const items = loadInbox(repo);
     expect(items.some((i) => i.kind === 'whoami')).toBe(false);
     expect(items.find((i) => i.id === 9)).toMatchObject({ kind: 'held', stop: 'held by ana@laptop' });
+  });
+
+  it('keeps a live check waiting, and the drain stopped, while the approval is older than the reviewed commit', () => {
+    const rc = git('rev-parse', '--short', 'HEAD');
+    const approve = (approval) => {
+      write('intents/10-age/metadata.yml', meta(`auto_stopped: live check owed\nlive_checked: ${approval}\n`).replace('id: 7\nslug: probe', 'id: 10\nslug: age'));
+      write('intents/10-age/review.md', `reviewed-commit: ${rc}\nlive-check: owed\n`);
+      git('add', '.');
+      git('commit', '-q', '-m', `§10 ${approval}`);
+    };
+    const movable = () => {
+      const io = queueIo(repo);
+      return canMove(queueData(io.collectEntries()).inFlight.find((e) => e.id === 10));
+    };
+    approve('2026-10-02');
+    expect(loadInbox(repo).find((i) => i.id === 10)).toMatchObject({ kind: 'live-check' });
+    expect(movable()).toBe(false);
+    approve('2999-01-01');
+    expect(loadInbox(repo).find((i) => i.id === 10)).toBeUndefined();
+    expect(movable()).toBe(true);
   });
 });

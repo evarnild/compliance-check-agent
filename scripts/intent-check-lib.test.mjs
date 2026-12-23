@@ -4,6 +4,7 @@ import {
   ADJUSTMENT_LIMITS,
   checkChange,
   formatResult,
+  isApprovalStale,
   parseArgs,
   parseAuto,
   parseBranch,
@@ -593,5 +594,45 @@ describe('the product path rules', () => {
 
   each(['README.md', 'docs/prompts/check.md', 'evals/reports/2026-12-22.md'])('still does not treat %s as code', (path) => {
     expect(unapproved(path)).toEqual([]);
+  });
+});
+
+describe('isApprovalStale', () => {
+  const reviewedAt = '2026-12-22T10:15:40.000Z';
+  const stale = (value, at = reviewedAt) => isApprovalStale(parseGate(value), at);
+
+  it('compares a named stamp to the minute: before is stale, the same minute and after are not', () => {
+    for (const who of ['tester@desk', 'by-agent tester@desk']) {
+      expect(stale(`2026-12-22T10:14Z ${who}`)).toBe(true);
+      expect(stale(`2026-12-22T10:15Z ${who}`)).toBe(false);
+      expect(stale(`2026-12-22T10:16Z ${who}`)).toBe(false);
+    }
+    expect(stale('2026-12-21T23:59Z tester@desk')).toBe(true);
+  });
+
+  it('compares a day-only date by day: the day before is stale, the same day and after are not', () => {
+    for (const suffix of ['', ' by-agent']) {
+      expect(stale(`2026-12-21${suffix}`)).toBe(true);
+      expect(stale(`2026-12-22${suffix}`)).toBe(false);
+      expect(stale(`2026-12-23${suffix}`)).toBe(false);
+    }
+  });
+
+  it('is false without a recorded gate or without a time to compare with', () => {
+    for (const value of [undefined, [], 'yes', '2026-10']) expect(stale(value)).toBe(false);
+    for (const at of [null, undefined, '']) expect(isApprovalStale(parseGate('2026-10-02'), at)).toBe(false);
+    expect(isApprovalStale(undefined, reviewedAt)).toBe(false);
+  });
+});
+
+describe('checkChange and an old live-check approval', () => {
+  const run = (state, reviewedAt) =>
+    checkChange(base({ metadata: meta({ live_checked: '2026-10-02' }), review: { 'live-check': state, 'reviewed-commit': 'abc1234' }, reviewedAt }));
+
+  it('fails only an owed live check whose approval is older than the reviewed commit', () => {
+    expect(run('owed', '2026-12-22T10:15:40.000Z').errors.join()).toMatch(/older than the reviewed commit abc1234 \(committed 2026-12-22T10:15Z\)/);
+    expect(run('not-needed', '2026-12-22T10:15:40.000Z').errors).toEqual([]);
+    expect(run('owed', '2026-10-02T10:00:00.000Z').errors).toEqual([]);
+    expect(run('owed', undefined).errors).toEqual([]);
   });
 });

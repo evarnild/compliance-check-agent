@@ -581,7 +581,9 @@ describe('npm run deliver: preconditions, wiring and refusals', { timeout: 180_0
   });
 
   it('does not re-record a live check that is already on the branch', () => {
-    makeIntent(39, { liveCheck: 'owed', live: '2026-10-01 by-agent    # owner: "earlier"' });
+    // Tomorrow's date: never older than the reviewed commit, even across midnight.
+    const current = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+    makeIntent(39, { liveCheck: 'owed', live: `${current} by-agent    # owner: "earlier"` });
     const r = ship(['39', '--live-checked', 'new words']);
     expect(r.status, out(r)).toBe(0);
     expect(r.stdout).not.toMatch(/done\s+live-check/);
@@ -589,6 +591,26 @@ describe('npm run deliver: preconditions, wiring and refusals', { timeout: 180_0
     const meta = read('intents', '39-t39', 'metadata.yml');
     expect(meta).toContain('"earlier"');
     expect(meta).not.toContain('new words');
+  });
+
+  it('replaces an approval older than the reviewed commit with the new words', () => {
+    makeIntent(62, { liveCheck: 'owed', live: '2026-10-01 by-agent    # owner: "earlier"' });
+    const r = ship(['62', '--live-checked', 'new words']);
+    expect(r.status, out(r)).toBe(0);
+    expect(r.stdout).toMatch(/done\s+live-check/);
+    const meta = read('intents', '62-t62', 'metadata.yml');
+    expect(meta).toMatch(/live_checked: \d{4}-\d\d-\d\dT\d\d:\d\dZ by-agent tester@desk {4}# tester@desk: "new words"/);
+    expect(meta).not.toContain('earlier');
+  });
+
+  it('stops on an approval older than the reviewed commit when no new one is given', () => {
+    const w = makeIntent(63, { liveCheck: 'owed', live: '2026-10-01 by-agent    # owner: "earlier"' });
+    const before = snapshot(w);
+    const r = ship(['63']);
+    expect(r.status, out(r)).toBe(1);
+    expect(r.stdout).toMatch(/STOPPED\s+preconditions/);
+    expect(r.stdout).toContain('approval in live_checked: (2026-10-01 by-agent) is older than the reviewed commit');
+    expect(snapshot(w)).toEqual(before);
   });
 
   it('stops on an intent with no branch and no merge record, and on an unknown id', () => {

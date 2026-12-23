@@ -5,7 +5,7 @@ id: 12
 slug: stale-live-check
 holder: eric@laptop-ddhcbne9
 type: fix                # feature | fix | refactor | adjustment | experiment
-status: accepted            # draft | accepted | in-progress | in-review | done | abandoned | deferred
+status: in-review           # draft | accepted | in-progress | in-review | done | abandoned | deferred
 title: An old live-check approval no longer covers a later fix
 review_tier: reviewed    # empty = REVIEW-POLICY.md's path table decides; set only to raise it (attested | reviewed)
 # Gates: `YYYY-MM-DDTHH:MMZ <handle>@<computer>` (UTC, to the minute) when a maintainer
@@ -20,8 +20,8 @@ merged:                  # merge commit hash
 delivered:               # written by `npm run deliver`: YYYY-MM-DDTHH:MMZ <handle>@<computer> of the person who asked
 konmari:                 # empty, or `skip` (the owner's words in a comment): skips the KonMari tidy-up step. NOT a gate
 auto_authorized: 2026-12-22T22:43Z by-agent eric@laptop-ddhcbne9    # eric@laptop-ddhcbne9: "/auto 12"
-auto_round:              # /auto only: the review round a stopped run is in, 1 to 3
-auto_stopped:            # /auto only: why it stopped, written without ` #`; cleared on resume
+auto_round: 2
+auto_stopped: ready for /deliver
 follows_up:              # fix only: id of the intent whose change caused this defect, if known
 links:
   - intents/11-short-review-round    round 2, F3 of its review found this
