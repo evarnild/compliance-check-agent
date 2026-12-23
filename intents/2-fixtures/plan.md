@@ -323,3 +323,12 @@ coordinator's. Tests: 177 in `src/domain/`, `src/ingest/` and
 
 Cases 3 and 4 need their blind labels redone (coordinator). Tests: 178 in
 `src/domain/`, `src/ingest/` and `src/lint-rules.test.ts`.
+
+### 2026-12-23 — rework, F6 a
+
+Case 3's element is "risks controlled by measures" and requirement 3's
+paraphrase says "controlled by measures" (51 words). Overall residual risk no
+longer says that control measures were applied: its first sentence dropped that
+clause, and its last now says "reduction" where it said "measure". No other
+section of the six states by itself that the device's risks are controlled by
+measures; Software risk management says it for software only.
