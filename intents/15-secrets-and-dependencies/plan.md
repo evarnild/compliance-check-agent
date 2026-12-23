@@ -194,3 +194,13 @@ this line is the implementer's to edit. -->
 - Divergences: the five timed `check:dependencies` runs asked npm each, beside `verify`'s own
   calls. An advisory is judged by the installed versions its range covers, so that an old
   vulnerable copy doesn't fail because of a new safe one.
+
+### 2026-12-23 — subtask 6
+
+- Commits: `fc810e5`, and the one that sets `status: in-review`.
+- AC8: both checks pass on this repository with the four values accepted and no other entry.
+- Breakages tried: 42, each restored from a copy. 40 were caught at once. Two survived (the
+  word boundary before a key's prefix; a binary file in the file scan), got a test each and
+  are caught now.
+- Tests: `verify` green with six checks: test 308 passed; test:kit 782 passed. `check:intent`
+  PASS. AC10 is the coordinator's.
