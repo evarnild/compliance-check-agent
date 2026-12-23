@@ -38,8 +38,10 @@ const VALUE_LETTERS = { clean: 'e', push: 'o', checkout: 'bB', switch: 'cC', bra
 /** The options of one git call: `has('-f', '--force')`, short groups read letter by letter. */
 function options(verb, args) {
   const found = new Set();
-  for (const a of args) {
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i];
     if (a === '--') break;
+    if (verb === 'branch' && a === '--sort') i++; // its value may start with `-`
     if (a.startsWith('--')) found.add(a.split('=')[0]);
     else if (a.startsWith('-')) {
       for (const letter of a.slice(1)) {

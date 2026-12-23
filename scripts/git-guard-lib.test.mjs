@@ -103,6 +103,8 @@ describe('the harmless neighbour of each passes, also in the main checkout', () 
     'git branch -vv',
     'git branch -u origin/main',
     'git branch -uorigin/dev',
+    'git branch --sort -committerdate',
+    'git branch --sort=-committerdate',
     'git branch new-one',
     'git worktree remove ../x',
     'git worktree list',
