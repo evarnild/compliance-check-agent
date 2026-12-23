@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// `npm run verify`: typecheck, lint, the product tests and the kit's tests.
+// `npm run verify`: typecheck, lint, the product tests, the kit's tests, and the
+// checks for secrets and for vulnerable dependencies.
 // The running is in verify-lib.mjs.
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

@@ -25,10 +25,12 @@ npm run db:up          # start PostgreSQL 16 + pgvector (Docker Compose), 127.0.
 npm run db:migrate     # create this worktree's database if needed, apply pending migrations
 npm run db:reset       # drop and rebuild this worktree's database (refuses with DATABASE_URL set)
 npm run db:down        # stop the server, keep the data
-npm run verify        # THE check before a change is done: typecheck, lint, test, test:kit
+npm run verify        # THE check before a change is done: typecheck, lint, test, test:kit, check:secrets, check:dependencies
 npm run typecheck     # tsc, strict, no output
 npm run lint          # ESLint, fails on any warning (product code; the kit's .mjs stay outside)
 npm run test          # Vitest, src/**/*.test.ts; needs db:up
+npm run check:secrets  # secrets in the files and in this branch's commits that aren't on origin; push-branch and deliver run it too
+npm run check:dependencies # known vulnerabilities of the versions in package-lock.json; asks npm
 npm run check:intent  # does this branch's change match its intent? (intents/README.md)
 npm run size:baseline  # measure the size budget; --write rewrites scripts/size-baseline.json (a shrinking change runs it)
 npm run sdlc:scan     # the evidence behind docs/sdlc-grid.md
@@ -47,9 +49,14 @@ The kit needs Node ≥ 22 and nothing else: its scripts and `npm run test:kit`
 work without `npm install`. The product needs Node ≥ 22.18, the dependencies
 and Docker.
 
-- **`verify` is one command** and runs all four checks side by side, even when
+- **`verify` is one command** and runs all six checks side by side, even when
   one fails. It needs the database server: without it the product tests fail and
   name `npm run db:up`. They are never skipped. Keep it one command.
+- **Warnings.** `check:dependencies` fails for a high or critical vulnerability
+  in a version the change adds; every other one is a warning, shown as
+  `PASS check:dependencies (2 warnings)`. Offline it says "not checked": a
+  warning, or a failure when `package-lock.json` differs from `main`'s. Whoever
+  sees a warning reports it to a maintainer.
 - **The database.** All worktrees share one server; each has its own database,
   named after its folder (`src/db/config.ts`). `DATABASE_URL` overrides the
   connection (a `postgres://` or `postgresql://` URL), `CCA_DB_PORT` the port (set it the same in every worktree: the
@@ -250,6 +257,13 @@ Later steps add the brief's other folders: `src/graph/`, `retrieve/`,
 - Model calls and external APIs are faked or recorded in tests, never called
   live from the suite.
 - No secret, token or real user data is committed, including in fixtures
-  and logs.
+  and logs. `check:secrets` knows a short list of forms, so a reader still
+  looks. A test joins a made-up key from pieces at run time.
+- A finding of either check is taken out, not waved through. It is accepted in
+  `accepted-findings.json` **only on a maintainer's words** in the current
+  conversation: an agent stops and asks. A secret is listed by kind and
+  fingerprint, a vulnerability by advisory and package (it counts again after
+  90 days), each with a reason, the date and who accepted it. A secret that was
+  ever pushed is revoked first.
 - No new dependency arrives without a line in the intent's `plan.md` saying
   why.

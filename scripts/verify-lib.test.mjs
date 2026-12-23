@@ -69,6 +69,15 @@ describe('runChecks', () => {
     expect(output).toContain('FAIL unstarted\n');
   });
 
+  it('shows a passed check\'s warning count beside it in the closing list', async () => {
+    const two = standIn('two-warnings', `console.log('warnings: 7'); console.log('text'); console.log('warnings: 2')`);
+    const one = standIn('one-warning', `console.log('warnings: 1')`);
+    const red = standIn('red-warning', `console.log('warnings: 3'); process.exit(1)`);
+    const early = standIn('not-last', `console.log('warnings: 4'); console.log('done')`);
+    const { output } = await run([two, one, red, early]);
+    expect(output).toContain('PASS two-warnings (2 warnings)\nPASS one-warning (1 warning)\nFAIL red-warning\nPASS not-last\n');
+  });
+
   it('runs the checks at the same time', async () => {
     // The first waits for a file only the second writes: run in turn, it gives up.
     const waits = standIn(
@@ -92,13 +101,14 @@ describe('runChecks', () => {
 describe('npm run verify', () => {
   const { scripts } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 
-  it('runs typecheck, lint, the product tests and the kit tests', () => {
+  it('runs typecheck, lint, the product tests, the kit tests and the two checks', () => {
     expect(scripts.verify).toBe('node scripts/verify.mjs');
-    expect(CHECKS).toEqual(['typecheck', 'lint', 'test', 'test:kit'].map((name) => ({ name, command: `npm run ${name}` })));
+    const names = ['typecheck', 'lint', 'test', 'test:kit', 'check:secrets', 'check:dependencies'];
+    expect(CHECKS).toEqual(names.map((name) => ({ name, command: `npm run ${name}` })));
     for (const { name } of CHECKS) expect(typeof scripts[name]).toBe('string');
   });
 
-  /** Runs a copy of verify.mjs on four stand-in scripts, `failing` of which fails. */
+  /** Runs a copy of verify.mjs on six stand-in scripts, `failing` of which fails. */
   function verifyCopy(failing) {
     const root = mkdtempSync(join(dir, 'root-'));
     mkdirSync(join(root, 'scripts'));

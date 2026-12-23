@@ -35,7 +35,7 @@ You need Node.js 22.18 or later and Docker. From a fresh clone:
 npm run setup:worktree   # install the locked dependencies
 npm run db:up            # start the database (127.0.0.1:5433)
 npm run db:migrate       # create this checkout's database and its tables
-npm run verify           # typecheck, lint, product tests, kit tests
+npm run verify           # typecheck, lint, product tests, kit tests, secrets, dependencies
 ```
 
 `npm run db:down` stops the server and keeps the data; `npm run db:reset`

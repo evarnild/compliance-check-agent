@@ -37,7 +37,7 @@ means" at the end of "The report".
 | --- | --- | --- | --- |
 | **Automated** | `npm run verify` and `npm run check:intent` are green, then merge | nothing beyond merging | `intents/**` artefacts only; `docs/**`; `README.md` wording |
 | **Attested** | `/review` runs every pass and writes `review.md` | read the report, not the diff; if you agree with its scope, merge | `src/**` not listed below, tests-only changes, `scripts/**` not listed below, build config |
-| **Reviewed** | the same report, plus `## Read before approving`: every risky hunk quoted, each with a second reading by a fresh reviewer | read the report, including `## Read before approving`, then merge; no diff read unless the header says `diff-read: needed` | this file; the kit's enforcement (`scripts/intent-check-lib.mjs`, `scripts/check-intent.mjs`, and the merge preconditions in `scripts/deliver-lib.mjs`, `scripts/deliver.mjs`, and the one push an agent may make, `scripts/push-branch-lib.mjs`, `scripts/push-branch.mjs`); `maintainers.yml`; lint guardrails (`eslint.config.js`; a config change that loosens a rule, a raised or removed warning cap, a new disable comment in `src/`); `.claude/agents/**`, `.codex/agents/**`, `.claude/skills/**`; `.claude/settings.json` and the hook script it runs, `scripts/session-event.mjs` (they run in every session); model prompts the product ships (`prompts/`); the eval data every number is measured against (`fixtures/`, `evals/cases/`), which counts as code for the gates whatever the file type; the model calls and the expert's page, which send text on without a human in between (`src/agent/`, `src/review/`); the file that reads credentials (`src/db/config.ts`); **and, by meaning, wherever it is:** model prompts and agent instructions the product ships, anything else that sends text to a user or an external system without a human in between, other credential handling, and storage or logging of users' personal data |
+| **Reviewed** | the same report, plus `## Read before approving`: every risky hunk quoted, each with a second reading by a fresh reviewer | read the report, including `## Read before approving`, then merge; no diff read unless the header says `diff-read: needed` | this file; the kit's enforcement (`scripts/intent-check-lib.mjs`, `scripts/check-intent.mjs`, and the merge preconditions in `scripts/deliver-lib.mjs`, `scripts/deliver.mjs`, and the one push an agent may make, `scripts/push-branch-lib.mjs`, `scripts/push-branch.mjs`); the checks for secrets and vulnerable dependencies (`scripts/secrets-lib.mjs`, `scripts/secrets-io.mjs`, `scripts/check-secrets.mjs`, `scripts/dependencies-lib.mjs`, `scripts/check-dependencies.mjs`, `scripts/accepted-lib.mjs`) and what they accept (`accepted-findings.json`); `maintainers.yml`; lint guardrails (`eslint.config.js`; a config change that loosens a rule, a raised or removed warning cap, a new disable comment in `src/`); `.claude/agents/**`, `.codex/agents/**`, `.claude/skills/**`; `.claude/settings.json` and the hook script it runs, `scripts/session-event.mjs` (they run in every session); model prompts the product ships (`prompts/`); the eval data every number is measured against (`fixtures/`, `evals/cases/`), which counts as code for the gates whatever the file type; the model calls and the expert's page, which send text on without a human in between (`src/agent/`, `src/review/`); the file that reads credentials (`src/db/config.ts`); **and, by meaning, wherever it is:** model prompts and agent instructions the product ships, anything else that sends text to a user or an external system without a human in between, other credential handling, and storage or logging of users' personal data |
 
 **Approving means:** "I read the report and the hunks it quotes, I accept its
 scope — including the Not-checked list — and I take responsibility for this
@@ -52,8 +52,8 @@ something is not a defence.
 
 If `npm run verify` stops running the tests, or a module loses its tests,
 the Attested tier is suspended for those paths until the tests are back.
-`npm run verify` runs the product's tests (`src/`) and the kit's (`scripts/`);
-its database tests need `npm run db:up` and are never skipped.
+`npm run verify` runs the product's tests (`src/`) and the kit's (`scripts/`),
+and `check:secrets` and `check:dependencies`; its database tests need `npm run db:up` and are never skipped.
 
 ### Against rubber-stamping
 
@@ -279,6 +279,10 @@ A short round runs less than all of them, at every tier ("Short rounds").
    intent's `plan.md` saying why. No secret, token or user data is
    committed, including in fixtures and logs. No user- or model-supplied
    text reaches a shell, `eval`, SQL, or HTML unescaped.
+   `check:secrets` and `check:dependencies` cover only part of this: still read
+   for what they can't find (a secret or user data of no known form, a package
+   that was taken over). Report their warnings, and check that a new entry in
+   `accepted-findings.json` rests on a maintainer's words.
 9. **Repository-specific footguns.** This list starts empty and grows from
    findings: when a class of bug recurs, name it here so every later review
    looks for it.
