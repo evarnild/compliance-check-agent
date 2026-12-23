@@ -1,6 +1,7 @@
 import { Client, type DatabaseError } from 'pg';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, inject, it } from 'vitest';
-import { EDGE_TRIPLES, EVAL_CASE_SOURCES, REVIEW_DECISIONS, ROUTINGS, VERDICTS } from '../domain/vocabulary.ts';
+import { EDGE_TRIPLES, EMBEDDING_KINDS, EVAL_CASE_SOURCES, REVIEW_DECISIONS, ROUTINGS, VERDICTS } from '../domain/vocabulary.ts';
+import { searchText } from '../domain/search-text.ts';
 
 const CHECK = '23514';
 const UNIQUE = '23505';
@@ -63,7 +64,9 @@ async function rejection(work: Promise<unknown>) {
 /** Inserts a second copy of the table's valid row with `change` applied. */
 async function insertChanged(table: Table, change: Row) {
   const { rows } = await valid();
-  const row = { ...rows[table], ...(table === 'run' ? { workflow_id: 'wf-2' } : {}), ...change };
+  // What must differ for a second copy to be a row of its own.
+  const own: Partial<Record<Table, Row>> = { run: { workflow_id: 'wf-2' }, eval_case: { source: 'expert_review' } };
+  const row = { ...rows[table], ...own[table], ...change };
   const columns = Object.keys(row);
   const sql = `INSERT INTO ${table} (${columns.join(', ')}) VALUES (${columns.map((_, i) => `$${i + 1}`).join(', ')})`;
   return client.query(sql, Object.values(row));
@@ -219,6 +222,61 @@ describe('eval_case.expected_section_ids', () => {
   });
 });
 
+// §3: what loading relies on, so that it can't write a row twice.
+describe('one of each', () => {
+  const unique = (constraint: string) => ({ code: UNIQUE, constraint });
+
+  /** Inserts a second row like the table's valid one, with `change` applied. */
+  async function second(table: Table, change: Row = {}) {
+    const { rows } = await valid();
+    await client.query('SAVEPOINT one');
+    return rejection(insert(table, { ...rows[table], ...change }));
+  }
+
+  it.each<[string, Table, Row, string]>([
+    ['current document per device and title', 'document', { sha256: 'other' }, 'document_one_current'],
+    ['row per device, title and hash', 'document', { replaced_at: new Date(0) }, 'document_content_unique'],
+    ['requirement per source, reference and version', 'requirement', {}, 'requirement_key_unique'],
+    ['device per tenant and name', 'device', {}, 'device_name_unique'],
+    ['seed case per requirement and device', 'eval_case', {}, 'eval_case_seed_unique'],
+  ])('%s', async (_name, table, change, constraint) => {
+    expect(await second(table, change)).toEqual(unique(constraint));
+  });
+
+  it.each<[string, Table, Row]>([
+    ['a replaced version beside the current one', 'document', { sha256: 'older', replaced_at: new Date(0) }],
+    ['a new version of a requirement', 'requirement', { version: '2' }],
+    ['the same device name for another tenant', 'device', { tenant_id: 'other' }],
+    ['an expert review beside the seed case', 'eval_case', { source: 'expert_review' }],
+  ])('allows %s', async (_name, table, change) => {
+    expect(await second(table, change)).toEqual({ code: undefined, constraint: undefined });
+  });
+});
+
+describe('embedding', () => {
+  const vector = (length: number) => `[${Array.from({ length }, () => 1).join(',')}]`;
+  const add = (change: Row = {}) => {
+    const row = { model: 'fake', kind: 'document', text_md5: 'a', embedding: vector(1024), ...change };
+    return client.query('INSERT INTO embedding (model, kind, text_md5, embedding) VALUES ($1, $2, $3, $4)', Object.values(row));
+  };
+
+  it('takes 1024 numbers, once per model, kind and text', async () => {
+    await add();
+    await add({ model: 'other' });
+    await add({ kind: 'query' });
+    await add({ text_md5: 'b' });
+    expect(await rejection(add())).toEqual({ code: UNIQUE, constraint: 'embedding_pkey' });
+  });
+
+  it.each([1023, 1025])('refuses %i numbers', async (length) => {
+    expect((await rejection(add({ embedding: vector(length) }))).code).toBe('22000');
+  });
+
+  it('refuses another kind', async () => {
+    expect(await rejection(add({ kind: 'title' }))).toEqual({ code: CHECK, constraint: 'embedding_kind_allowed' });
+  });
+});
+
 describe('search', () => {
   it('measures a vector distance', async () => {
     const { rows } = await client.query<{ distance: number }>("SELECT '[1,2,3]'::vector <-> '[1,2,5]'::vector AS distance");
@@ -230,6 +288,25 @@ describe('search', () => {
     const sql = "SELECT id FROM section WHERE tsv @@ plainto_tsquery('english', $1)";
     expect((await client.query<{ id: string }>(sql, ['alarms raised'])).rows.map((r) => Number(r.id))).toEqual([ids.sectionId]);
     expect((await client.query(sql, ['sterile'])).rows).toEqual([]);
+  });
+
+  it('finds a word that is only in the heading', async () => {
+    const { ids } = await valid();
+    const sql = "SELECT id FROM section WHERE tsv @@ plainto_tsquery('english', 'alarm') AND NOT to_tsvector('english', text) @@ plainto_tsquery('english', 'occlusions')";
+    await client.query("UPDATE section SET heading = 'Occlusion', text = 'The pump stops.'");
+    expect((await client.query(sql)).rows).toEqual([]);
+    const found = await client.query<{ id: string }>("SELECT id FROM section WHERE tsv @@ plainto_tsquery('english', 'occlusion')");
+    expect(found.rows.map((r) => Number(r.id))).toEqual([ids.sectionId]);
+  });
+
+  // The keys of the saved embeddings: the database computes both (§3 spec, B7).
+  it('keeps the md5 of what is searched, heading and body, and of a paraphrase', async () => {
+    await valid();
+    const section = await client.query<{ same: boolean }>("SELECT search_md5 = md5($1) AS same FROM section", [
+      searchText('Alarms', 'The pump raises an occlusion alarm.'),
+    ]);
+    const requirement = await client.query<{ same: boolean }>('SELECT query_md5 = md5($1) AS same FROM requirement', ['Alarms exist.']);
+    expect([section.rows[0]?.same, requirement.rows[0]?.same]).toEqual([true, true]);
   });
 
   it('indexes the full-text column, and has no embedding column yet', async () => {
@@ -254,6 +331,7 @@ describe("the database's lists equal the ones in src/domain", () => {
     ['finding_routing_allowed', ROUTINGS],
     ['review_decision_allowed', REVIEW_DECISIONS],
     ['eval_case_source_allowed', EVAL_CASE_SOURCES],
+    ['embedding_kind_allowed', EMBEDDING_KINDS],
   ])('%s', async (constraint, expected) => {
     expect((await listed(constraint)).sort()).toEqual([...expected].sort());
   });

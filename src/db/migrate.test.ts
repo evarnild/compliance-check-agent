@@ -44,10 +44,10 @@ afterAll(async () => {
 });
 
 describe('migrate', () => {
-  it('creates the ten tables in an empty database, and then has nothing to apply', async () => {
+  it('creates the eleven tables in an empty database, and then has nothing to apply', async () => {
     const url = await emptyDatabase();
-    expect(await migrate(url, MIGRATIONS_DIR)).toEqual(['0001_vector', '0002_tables']);
-    const expected = ['citation', 'device', 'document', 'edge', 'eval_case', 'finding', 'requirement', 'review', 'run', 'section'];
+    expect(await migrate(url, MIGRATIONS_DIR)).toEqual(['0001_vector', '0002_tables', '0003_retrieval']);
+    const expected = ['citation', 'device', 'document', 'edge', 'embedding', 'eval_case', 'finding', 'requirement', 'review', 'run', 'section'];
     expect(await tables(url)).toEqual(expected);
     expect(await migrate(url, MIGRATIONS_DIR)).toEqual([]);
     expect(await tables(url)).toEqual(expected);

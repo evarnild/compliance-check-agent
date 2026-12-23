@@ -13,6 +13,10 @@ export type ReviewDecision = (typeof REVIEW_DECISIONS)[number];
 export const EVAL_CASE_SOURCES = ['seed', 'expert_review'] as const;
 export type EvalCaseSource = (typeof EVAL_CASE_SOURCES)[number];
 
+/** Whether a saved embedding is of a passage or of a search query. */
+export const EMBEDDING_KINDS = ['document', 'query'] as const;
+export type EmbeddingKind = (typeof EMBEDDING_KINDS)[number];
+
 /** The typed edges of the graph: which relation may join which two kinds. */
 export const EDGE_TRIPLES = [
   { from: 'device', relation: 'applies_to', to: 'requirement' },
