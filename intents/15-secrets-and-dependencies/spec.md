@@ -42,6 +42,9 @@ Recommend a: otherwise an agent could wave its own key through, and the branch i
 ### Answers and amendments
 
 - 2026-12-23T10:06Z eric@laptop-ddhcbne9: "yes, all recommended, record spec_accepted for §14 and §15" — Q1 a, Q2 a, Q3 a
+- **A1.** 2026-12-23T10:23Z eric@laptop-ddhcbne9: "/auto 15, count address passwords from 3 characters", in answer to the
+  build's stop: a one-letter stand-in password in the product's own tests was a finding, while AC8
+  accepts four values and no others. B2 changed.
 
 ## Sources that apply
 
@@ -72,8 +75,8 @@ What I tried on this repository, on 2026-12-23:
   `origin` yet, with its message. So a key that was added and removed again is found. Without
   a remote, it reads the branch's whole history. Binary files are skipped.
 - **B2.** It looks for *(Q1)*: keys of Anthropic, Voyage AI, OpenAI, GitHub, AWS, Google, Slack
-  and npm; private key blocks; signed web tokens; a web or database address with a password in
-  it; and a literal text of 12 characters or more assigned to a name like `api_key`, `secret`,
+  and npm; private key blocks; signed web tokens; a web or database address with a password of
+  3 characters or more in it *(A1)*; and a literal text of 12 characters or more assigned to a name like `api_key`, `secret`,
   `token` or `password`.
 - **B3.** A finding fails the check. It shows the file and line, or the commit, the kind, and
   a short fingerprint. It never shows the value or any part of it, on any path, errors
