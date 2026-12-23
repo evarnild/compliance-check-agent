@@ -206,3 +206,21 @@ this line is the implementer's to edit. -->
   are caught now.
 - Tests: `verify` green with six checks: test 308 passed; test:kit 782 passed. `check:intent`
   PASS. AC10 is the coordinator's.
+
+### 2026-12-23 — rework of round 1, STOPPED for a decision (AC8)
+
+- Commits: `d3bf065` (WIP).
+- Done, with tests that failed first: F1, F2, F5, F6, F12, F20, F21, and the pattern rows of F10.
+  Not started: F3, F4, F7 to F9, F11, F13, F16, F22, F23, the rest of F10, mutants, timings.
+- Stopped: the widened patterns find texts that no accepted entry covers. No rule was loosened,
+  no entry added, no other file edited.
+  - `intents/15-secrets-and-dependencies/review.md:23`, two findings: a quoted literal that is
+    really the Markdown text between two inline code spans.
+  - branch `feat/3-ingest-and-retrieval`, `src/models/providers.ts:86,100` and its
+    `review.md:209,223`, two values: an unquoted value that is code, a lookup in square brackets,
+    so it holds no bracket of a call and no name with a dot.
+  - `main` and `feat/14-block-unsafe-git`: nothing.
+- Tried on a copy, restored: counting a name followed by a square bracket as code, and not
+  counting a backtick literal that starts with a space or a comma, leaves no finding anywhere.
+- Git: a merge shows "Binary files differ" for a zero byte or a `-diff` attribute, `--text` or
+  not, so F4 and F7 can both be met by reading the blob, without `--attr-source`.
