@@ -87,6 +87,8 @@ describe('the folder, asked of git', () => {
   it('refuses an unreadable folder, and passes a missing one unless the command adds a worktree', () => {
     refused(event('git -C "$SOMEWHERE" push', CLONE), /write the path out/);
     passes(event('git clone . ../later && cd ../later && git push', CLONE));
+    passes(event('git -C ./missing push', MAIN));
+    refused(event('cd ./missing\ngit reset --hard', MAIN), /reset/);
     refused(event('git worktree add ../later && cd ../later && git reset --hard', MAIN), /write the path out/);
   });
 });

@@ -114,14 +114,39 @@ function bashPath(path, ctx) {
   return slashes(p, ctx.win32);
 }
 
-/** `target` seen from `base`, or null when it cannot be read from the text. */
-function resolveFolder(base, target, ctx) {
+/** `target` as a path, absolute or still relative, or null when it cannot be read from the text. */
+function readPath(target, ctx) {
   let t = target.replace(/^~(?=$|[\\/])/, () => ctx.home);
   t = t.replace(/\$\{((?:env:)?\w+)\}|\$((?:env:)?\w+)/gi, (all, braced, plain) => ctx.lookup(braced ?? plain) ?? all);
   if (/[$*?]/.test(t) || t.startsWith('~')) return null;
-  t = ctx.ps ? slashes(t, ctx.win32) : bashPath(t, ctx);
-  if (/^([a-z]:)?\//i.test(t)) return posix.normalize(t);
-  return base === null ? null : posix.join(base, t);
+  return ctx.ps ? slashes(t, ctx.win32) : bashPath(t, ctx);
+}
+
+// A folder is known only when the whole command has been read (a later `mkdir`
+// counts), so it is kept as where it was reached from: a path, null when
+// unreadable, or `{ to, from, moved }`, `moved` for a `cd` as opposed to `-C`.
+const step = (from, target, ctx, moved) => ({ from, moved, to: target === null ? null : readPath(target, ctx) });
+
+/**
+ * The folder a node stands for. A `cd` to a folder that isn't there fails, and
+ * the shell stays where it was (B4, A1), unless the command creates folders.
+ */
+function folderPath(node, keep) {
+  if (node === null || typeof node === 'string') return node;
+  if (node.path !== undefined) return node.path;
+  const { from, moved, to } = node;
+  let path = null;
+  if (to !== null) {
+    if (/^([a-z]:)?\//i.test(to)) path = posix.normalize(to);
+    else {
+      const base = folderPath(from, keep);
+      if (base !== null) path = posix.join(base, to);
+    }
+  }
+  if (path !== null && /^[a-z]:$/i.test(path)) path += '/'; // `C:` alone means the drive's current folder
+  if (path !== null && moved && !keep(path)) path = folderPath(from, keep) ?? path;
+  node.path = path;
+  return path;
 }
 
 /** The variables and folder of one shell, as the commands go by. */
@@ -188,13 +213,17 @@ function collect(text, dialect, start, ctx, out) {
     if (CHANGE_DIR.has(command)) {
       const target = values.slice(from + 1).find((v) => v === '-' || !v.startsWith('-'));
       if (command === 'pushd' || command === 'push-location') scope.back.push(scope.dir);
-      if (target === undefined) scope.dir = command === 'pushd' ? null : resolveFolder(scope.dir, ctx.home, folderCtx);
-      else scope.dir = target === '-' ? null : resolveFolder(scope.dir, target, folderCtx);
+      if (target === '-' || (target === undefined && command === 'pushd')) scope.dir = null;
+      else scope.dir = step(scope.dir, target ?? ctx.home, folderCtx, true);
       continue;
     }
     if (BACK.has(command)) {
       scope.dir = scope.back.pop() ?? null;
       continue;
+    }
+
+    if (command === 'mkdir' || (ps && (command === 'md' || (command === 'new-item' && values.some((v) => /(^|:)directory$/i.test(v)))))) {
+      out.creates = true;
     }
 
     findCall(words, dialect, scope, folderCtx, out);
@@ -229,12 +258,13 @@ function readGit(before, args, scope, ctx, out) {
   for (; i < args.length && args[i].startsWith('-'); i++) {
     const [option] = args[i].split('=');
     if (option === '--git-dir' || option === '--work-tree') hidden = true;
-    if (args[i] === '-C') dir = resolveFolder(dir, args[++i] ?? '', ctx);
+    if (args[i] === '-C') dir = step(dir, args[++i] ?? '', ctx, false);
     else if (['-c', '--git-dir', '--work-tree', '--namespace', '--config-env'].includes(args[i])) i++;
   }
   const verb = args[i];
   const rest = args.slice(i + 1);
   if (verb === 'worktree' && rest[0] === 'add') out.worktreeAdd = true;
+  if (verb === 'clone' || verb === 'init') out.creates = true;
   const rule = ruleFor(verb, rest);
   if (rule) out.calls.push({ ...rule, verb, args: rest, dir: hidden ? null : dir });
 }
@@ -243,13 +273,13 @@ const refusal = (id, text) => ({ id, message: `git guard: refused ${text}\n${CLO
 
 /**
  * The verdict on one command: null to let it through, else `{ id, message }`.
- * `folder(dir)` returns `{ exists, inRepo, isMain }`; it is asked only when a
- * rule could apply.
+ * `folder(dir)` returns `{ exists, inRepo, isMain }` and `exists(dir)` says only
+ * whether the folder is there; they are asked only when a rule could apply.
  */
-export function judge({ command, dialect = 'bash', cwd, home, tmp, folder, platform = process.platform }) {
+export function judge({ command, dialect = 'bash', cwd, home, tmp, folder, exists = (dir) => folder(dir).exists, platform = process.platform }) {
   const win32 = platform === 'win32';
   const ctx = { win32, home: slashes(home ?? '', win32), tmp: slashes(tmp ?? '', win32) };
-  const out = { calls: [], unclosed: false, worktreeAdd: false };
+  const out = { calls: [], unclosed: false, worktreeAdd: false, creates: false };
   const start = { dir: cwd ? posix.normalize(bashPath(cwd, ctx)) : null, vars: new Map(), gitEnv: false };
   collect(command, dialect, start, ctx, out);
 
@@ -258,14 +288,17 @@ export function judge({ command, dialect = 'bash', cwd, home, tmp, folder, platf
     return refusal('quoting', "a git command whose quoting can't be followed. Close the quote, or write the message to a file and use `git commit -F <file>`.");
   }
 
+  // a folder that isn't there is kept when this command may make it
+  const keep = (dir) => out.creates || out.worktreeAdd || exists(dir);
   for (const call of out.calls) {
     const { what, use, rule } = REFUSALS[call.id];
     const flag = call.args.find((a) => a.startsWith('-') || ['drop', 'clear', 'remove', 'expire', 'delete', '.'].includes(a));
     const label = `\`git ${call.verb}${flag ? ` ${flag}` : ''}\``;
     const unreadable = () =>
       refusal(call.id, `${label} (${what}): the folder it acts on can't be read, so write the path out (\`git -C <full path> …\`). Rule: ${rule}.`);
-    if (call.dir === null) return unreadable();
-    const at = folder(call.dir);
+    const dir = folderPath(call.dir, keep);
+    if (dir === null) return unreadable();
+    const at = folder(dir);
     if (!at.exists) {
       // a folder that isn't there yet is usually a clone made by this command; a new worktree is ours
       if (out.worktreeAdd) return unreadable();

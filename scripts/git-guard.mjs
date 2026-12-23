@@ -35,11 +35,13 @@ function gitFolders(cwd) {
   }
 }
 
+const isFolder = (dir) => statSync(dir, { throwIfNoEntry: false })?.isDirectory() === true;
+
 /** What a folder is to this project: the repository it was started for, its main checkout, or neither. */
 function folderReader(projectDir) {
   let project;
   return (dir) => {
-    if (!statSync(dir, { throwIfNoEntry: false })?.isDirectory()) return { exists: false };
+    if (!isFolder(dir)) return { exists: false };
     project ??= gitFolders(projectDir);
     if (!project) throw new Error(`the project folder ${projectDir} is not a git repository`);
     const at = gitFolders(dir);
@@ -62,6 +64,7 @@ try {
     home: homedir(),
     tmp: tmpdir(),
     folder: folderReader(projectDir),
+    exists: isFolder,
   });
   if (verdict) refuse(verdict.message);
 } catch (e) {

@@ -12,6 +12,7 @@ const FOLDERS = {
   [`${MAIN}/src`]: { inRepo: true, isMain: true },
   [WT]: { inRepo: true, isMain: false },
   [OTHER]: { inRepo: false, isMain: false },
+  'C:/': { inRepo: false, isMain: false },
   'C:/Users/ada/Temp/scratch': { inRepo: true, isMain: false },
   'C:/Users/ada': { inRepo: false, isMain: false },
 };
@@ -167,7 +168,12 @@ describe('B4: the folder a call acts on', () => {
     [`cd "$HOME" && git push`, MAIN],
     [`D=/c/clone; cd "$D" && git push`, MAIN],
     [`export D=/c; E=$D/clone; git -C \${E} push`, MAIN],
-    [`cd C:/nowhere && git push`, MAIN],
+    [`mkdir C:/new && cd C:/new && git push`, MAIN],
+    [`git init -q C:/new && cd C:/new && git push`, MAIN],
+    [`bash -c "mkdir C:/new"; cd C:/new; git push`, MAIN],
+    [`git -C C:/nowhere push`, MAIN],
+    [`cd C:/nowhere; git push`, OTHER],
+    [`cd C:/nowhere; cd ..; git checkout x`, WT],
     [`git clone url C:/new && cd C:/new && git push`, MAIN],
     [`cd ${OTHER} && git checkout x`, MAIN],
     [`cd ${WT} && git checkout x`, MAIN],
@@ -211,6 +217,29 @@ describe('B4: the folder a call acts on', () => {
   ])('%j cannot be read: refused', (command) => {
     const r = ask(command, { cwd: OTHER });
     expect(r?.message).toContain('write the path out');
+  });
+
+  each([
+    ['cd ./missing\ngit reset --hard', MAIN, 'reset'],
+    ['cd ./missing; git push', MAIN, 'push'],
+    ['cd C:/nowhere && git push', MAIN, 'push'],
+    ['pushd C:/nowhere; git push', MAIN, 'push'],
+    ['cd C:/nowhere; cd ..; git checkout x', `${MAIN}/src`, 'switch-main'],
+    ['cd C:/nowhere; git -C . merge x', MAIN, 'merge'],
+    ['echo mkdir; cd C:/nowhere; git push', MAIN, 'push'],
+  ])('A1: after a cd to a missing folder, %j from %s is judged in the folder before it', (command, cwd, id) => {
+    expect(verdict(command, { cwd })).toBe(id);
+  });
+
+  it('A1: PowerShell creates folders with mkdir, md and New-Item of a directory', () => {
+    const ps = { dialect: 'powershell' };
+    for (const create of ['mkdir C:\\new', 'md C:\\new', 'New-Item -ItemType Directory C:\\new', 'New-Item -Path C:\\new -Type:Directory']) {
+      expect(verdict(`${create}; cd C:\\new; git push`, ps), create).toBeNull();
+    }
+    for (const other of ['New-Item C:\\new', 'New-Item -ItemType File C:\\new']) {
+      expect(verdict(`${other}; cd C:\\new; git push`, ps), other).toBe('push');
+    }
+    expect(verdict('Set-Location C:\\nowhere; git push', ps)).toBe('push');
   });
 
   it('an unreadable folder lets a harmless command through', () => {
