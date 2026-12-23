@@ -1,5 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { worktreeRoot } from '../db/config.ts';
+import { searchText } from '../domain/search-text.ts';
+import { parseDocument } from '../domain/markdown.ts';
 import type { Requirement, SeedCase } from '../domain/fixtures.ts';
 import type { Usage } from '../domain/model-catalog.ts';
 import { loadFixtures } from '../ingest/fixtures.ts';
@@ -22,7 +24,6 @@ afterAll(() => db.drop());
 
 describe('measure', () => {
   it('measures the 17 cases with expected sections, per reranker, on one search each', async () => {
-    const { reranker } = fakeLlm('{"order":[]}');
     const usage: Usage = {};
     let time = 0;
     const [route, ...rest] = await measure(db.client, {
@@ -46,9 +47,83 @@ describe('measure', () => {
     }
     // 17 cases, each 10 ms to search and 10 ms to rerank on this clock.
     expect(route!.seconds).toBeCloseTo(0.34, 10);
-    await expect(
-      measure(db.client, { deviceId, embedding: MODEL, rerankers: [reranker], usage, clock: () => 0 }),
-    ).rejects.toThrow('no usable order');
+    expect(route!.failure).toBeNull();
+  });
+
+  // F3: one reranker that fails for good costs its own route, no other.
+  it('marks a failed route, asks its reranker nothing more, and finishes the others', async () => {
+    const good = arrangingRanker((positions) => positions);
+    // Its first 3 calls are good, then a bad order twice: the 4th case fails.
+    let calls = 0;
+    const failing = arrangingLlm((numbers) => (++calls > 3 ? [] : numbers));
+    const usage: Usage = {};
+    const [failed, kept] = await measure(db.client, { deviceId, embedding: MODEL, rerankers: [failing.reranker, good.reranker], usage, clock: () => 0 });
+    const references = kept!.cases.map((c) => c.reference);
+    expect(failed!.failure).toEqual({
+      reference: references[3],
+      message: 'anthropic:claude-haiku-5-5 gave no usable order, twice. Its reply leaves a section out.',
+    });
+    expect(failing.model.doGenerateCalls).toHaveLength(5);
+    expect(failed!.cases.map((c) => c.reference)).toEqual(references);
+    for (const [at, result] of failed!.cases.entries()) {
+      expect(result.passages === null).toBe(at >= 3);
+      expect(result.stages.reranked.length > 0).toBe(at < 3);
+      expect(result.stages.merged).toEqual(kept!.cases[at]!.stages.merged);
+    }
+    expect(kept!.failure).toBeNull();
+    expect(good.calls).toHaveLength(17);
+    // The five requests were paid for.
+    expect(usage['anthropic:claude-haiku-5-5']).toEqual({ input: 500, output: 50 });
+    expect(failed!.reranking).toEqual({ input: 500, output: 50 });
+  });
+
+  // F5: a route's price is the embedding of every text once and its own requests.
+  it("counts each route's own reranking tokens, and estimates the embedding tokens of the set", async () => {
+    const ranker = arrangingRanker((positions) => positions);
+    let calls = 0;
+    // The first reply is bad, so one case is asked twice.
+    const llm = arrangingLlm((numbers) => (++calls === 1 ? [] : numbers));
+    const usage: Usage = {};
+    const routes = await measure(db.client, {
+      deviceId,
+      embedding: MODEL,
+      rerankers: [{ kind: 'none', name: 'none' }, ranker.reranker, llm.reranker],
+      usage,
+      clock: () => 0,
+    });
+    expect(routes.map((r) => r.reranking)).toEqual([
+      { input: 0, output: 0 },
+      { input: 17 * 1000, output: 0 },
+      { input: 18 * 100, output: 18 * 10 },
+    ]);
+    expect(usage).toEqual({ 'voyage:rerank-3': { input: 17_000, output: 0 }, 'anthropic:claude-haiku-5-5': { input: 1800, output: 180 } });
+    const sections = shipped.sources.documents.flatMap((d) => parseDocument(d.source).sections.map((s) => searchText(s.heading, s.text)));
+    const characters = [...sections, ...measuredParaphrases()].join('').length;
+    expect(sections).toHaveLength(33);
+    expect(routes.map((r) => r.embeddingTokens)).toEqual(Array(3).fill(Math.ceil(characters / 4.5)));
+  });
+
+  // F6: what came back is kept, with every stage's place and score.
+  it("keeps each route's first five sections with their places and scores", async () => {
+    const reversing = arrangingRanker((positions) => positions.reverse());
+    const [none, reversed] = await measure(db.client, {
+      deviceId,
+      embedding: MODEL,
+      rerankers: [{ kind: 'none', name: 'none' }, reversing.reranker],
+      usage: {},
+      clock: () => 0,
+    });
+    for (const [route, result] of [none!, reversed!].flatMap((route) => route.cases.map((result) => [route, result] as const))) {
+      const passages = result.passages!;
+      expect(passages.map((p) => p.section)).toEqual(result.stages.reranked.slice(0, 5));
+      for (const [at, { section, stages }] of passages.entries()) {
+        expect(stages.merged!.place).toBe(result.stages.merged.indexOf(section) + 1);
+        expect(stages.merged!.score).toBeGreaterThan(0);
+        expect(stages.vector?.place ?? 0).toBe(result.stages.vector.indexOf(section) + 1);
+        expect(stages.keyword?.place ?? 0).toBe(result.stages.keyword.indexOf(section) + 1);
+        expect(stages.reranked).toEqual(route.choice.reranker === 'none' ? null : { place: at + 1, score: 1 - at / 100 });
+      }
+    }
   });
 
   const measuredParaphrases = () => {
@@ -103,7 +178,7 @@ describe('measure', () => {
   it('gives the reranker nothing of a case but the paraphrase', async () => {
     // Fails on the first case, after two calls: enough to read what was sent.
     const { model, reranker } = fakeLlm('{"order":[]}');
-    await expect(measure(db.client, { deviceId, embedding: MODEL, rerankers: [reranker], usage: {}, clock: () => 0 })).rejects.toThrow();
+    await measure(db.client, { deviceId, embedding: MODEL, rerankers: [reranker], usage: {}, clock: () => 0 });
     const [seed] = (shipped.sources.cases as SeedCase[]).filter((c) => c.expected_sections.length);
     const sent = JSON.stringify(model.doGenerateCalls.map((c) => c.prompt));
     for (const secret of [seed!.reason, ...seed!.elements.map((e) => e.text)]) expect(sent).not.toContain(secret);

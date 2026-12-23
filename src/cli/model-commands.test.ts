@@ -15,10 +15,12 @@ interface Setup {
   written?: number;
   /** Whether the measured routes return the expected section. */
   found?: boolean;
+  /** The reranker whose routes fail. */
+  failing?: string;
 }
 
 /** Fake effects: a load that embeds what is "missing", and a measurement with a known result. */
-function setup({ env = {}, missing = [], written = 0, found = true }: Setup = {}) {
+function setup({ env = {}, missing = [], written = 0, found = true, failing }: Setup = {}) {
   const lines: string[] = [];
   const errors: string[] = [];
   const reports: { file: string; content: string }[] = [];
@@ -44,7 +46,10 @@ function setup({ env = {}, missing = [], written = 0, found = true }: Setup = {}
       return rerankers.map((r) => ({
         choice: { embedding, reranker: r.name },
         seconds: 1,
-        cases: [{ reference: '3', expected: ['a'], stages: { keyword: list, vector: list, merged: list, reranked: list } }],
+        cases: [{ reference: '3', expected: ['a'], stages: { keyword: list, vector: list, merged: list, reranked: list }, passages: [] }],
+        embeddingTokens: 100,
+        reranking: { input: 0, output: 0 },
+        failure: r.name === failing ? { reference: '3', message: `${r.name} failed (HTTP 429)` } : null,
       }));
     },
     writeReport: (file, content) => {
@@ -161,6 +166,23 @@ describe('npm run eval:retrieval', () => {
     expect(errors).toEqual(['the database went away']);
     expect(lines).toEqual([expect.stringContaining('voyage:rerank-3: 4000 input'), expect.stringContaining('total')]);
     expect(reports).toEqual([]);
+  });
+
+  it('writes the report and exits 1 when a route of the comparison failed, though the target is met', async () => {
+    const { deps, lines, reports, steps } = setup({ env: keys, failing: 'anthropic:claude-haiku-5-5' });
+    expect(await runEvalRetrieval(['--compare'], deps)).toBe(1);
+    expect(steps).toHaveLength(4);
+    expect(reports[0]!.content).toContain('anthropic:claude-haiku-5-5 failed (HTTP 429)');
+    expect(lines).toContainEqual(expect.stringContaining('Target met'));
+    expect(lines).toContain('3 of 9 routes failed, so the command exits 1.');
+    expect(lines).toContainEqual(expect.stringContaining('Winner:'));
+  });
+
+  it('exits 1 with its message when the configured reranker fails', async () => {
+    const { deps, lines, reports } = setup({ env: { ...keys, CCA_RERANKER: 'voyage:rerank-3' }, failing: 'voyage:rerank-3' });
+    expect(await runEvalRetrieval([], deps)).toBe(1);
+    expect(reports).toHaveLength(1);
+    expect(lines).toContain(`Target not met: the configured route ${LOCAL} + voyage:rerank-3 failed at requirement 3: voyage:rerank-3 failed (HTTP 429)`);
   });
 
   it('refuses another argument', async () => {

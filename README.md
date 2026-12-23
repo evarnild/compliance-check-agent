@@ -61,7 +61,12 @@ running and `ollama pull qwen3-embedding:0.6b`. The others need
 `VOYAGE_API_KEY` or `ANTHROPIC_API_KEY` in the shell; only the invented
 documents and our paraphrases are sent. Each run prints its tokens and dollars.
 `eval:retrieval` writes a report to `evals/reports/` and exits 1 when the
-configured route's recall@5 is below 0.95 or below keyword search alone.
+configured route's recall@5 is below 0.95 or below keyword search alone, or when
+a reranker failed; a comparison then finishes the other routes and names the
+failed one.
+
+Before a comparison, add a payment method to the Voyage account: without one it
+allows 3 requests and 10,000 tokens a minute, too few for `--compare`.
 
 ## Commands
 

@@ -65,6 +65,8 @@ and Docker.
   Ollama on this computer and no key. `ingest` and `eval:retrieval` call models,
   so they are not part of `verify`, and tests can't reach the network. A command
   names what is missing before its first call. Reports go to `evals/reports/`.
+  Before `eval:retrieval -- --compare`, the Voyage account needs a payment
+  method: without one it allows 3 requests and 10,000 tokens a minute.
 - **Migrations** are plain SQL files in `src/db/migrations/`, forward only, each
   in its own transaction. Add a new file; don't edit an applied one.
 - **Shipping.** `npm run deliver` runs verify in the main checkout, which may

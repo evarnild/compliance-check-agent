@@ -190,6 +190,35 @@ describe('the requests to the providers', () => {
     expect(usage).toEqual({ 'anthropic:claude-haiku-5-5': { input: 40, output: 8 } });
   });
 
+  // The SDK throws away a reply that names an unknown position, tokens and all.
+  it.each<[string, unknown, Usage]>([
+    ['counts the tokens of a reply that names an unknown position', { total_tokens: 33 }, { 'voyage:rerank-3': { input: 66, output: 0 } }],
+    ['says so when such a reply has no count', undefined, { 'voyage:rerank-3': { input: 0, output: 0, uncounted: 2 } }],
+  ])('%s', async (_name, count, expected) => {
+    const { providers } = wire({ data: [9, 0, 1].map((index) => ({ index, relevance_score: 1 })), usage: count });
+    const usage: Usage = {};
+    await expect(ids(providers.reranker('voyage:rerank-3'), usage)).rejects.toThrow('names an unknown section');
+    expect(usage).toEqual(expected);
+  });
+
+  it('marks a usable reply without a count, from either provider', async () => {
+    const usage: Usage = {};
+    await ids(wire({ data: ranking.data }).providers.reranker('voyage:rerank-3'), usage);
+    await ids(wire({ ...message, usage: { input_tokens: 0, output_tokens: 0 } }).providers.reranker('anthropic:claude-haiku-5-5'), usage);
+    expect(usage).toEqual({
+      'voyage:rerank-3': { input: 0, output: 0, uncounted: 1 },
+      'anthropic:claude-haiku-5-5': { input: 0, output: 0, uncounted: 1 },
+    });
+  });
+
+  it.each(['voyage:rerank-3', 'anthropic:claude-haiku-5-5'] as const)('marks a request %s refused', async (model) => {
+    const fetch = (async () => new Response('{}', { status: 400 })) as typeof globalThis.fetch;
+    const usage: Usage = {};
+    const providers = createProviders({ env: { VOYAGE_API_KEY: 'k', ANTHROPIC_API_KEY: 'k' }, usage, fetch });
+    await expect(ids(providers.reranker(model), usage)).rejects.toThrow(`${model} failed (HTTP 400)`);
+    expect(usage).toEqual({ [model]: { input: 0, output: 0, uncounted: 1 } });
+  });
+
   it("asks Voyage for rerank-3, and takes its tokens from the reply's body", async () => {
     const { sent, providers } = wire({ data: [2, 0, 1].map((index, i) => ({ index, relevance_score: 1 - i / 10 })), usage: { total_tokens: 33 } });
     const usage: Usage = {};

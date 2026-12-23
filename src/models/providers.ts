@@ -3,7 +3,7 @@ import { createAnthropic } from '@ai-sdk/anthropic';
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
 import { createVoyage } from '@ai-sdk/voyage';
 import { embedMany, type EmbeddingModel, type LanguageModel, type RerankingModel } from 'ai';
-import { addUsage, type EmbeddingModelName, type ModelName, type RerankerName, type Usage } from '../domain/model-catalog.ts';
+import { recordRequest, type EmbeddingModelName, type ModelName, type RerankerName, type Usage } from '../domain/model-catalog.ts';
 import type { EmbeddingKind } from '../domain/vocabulary.ts';
 import type { Embedder } from './embedder.ts';
 import { providerError } from './provider-error.ts';
@@ -13,15 +13,22 @@ const ANTHROPIC_URL = 'https://api.anthropic.com/v1';
 const VOYAGE_URL = 'https://api.voyageai.com/v1';
 const OLLAMA_URL = 'http://127.0.0.1:11434';
 
-/** More than the SDK's 2: an account without a payment method has a low rate limit. */
+/**
+ * More than the SDK's 2, to get over a short rate limit. It is not enough for a
+ * Voyage account without a payment method (3 requests and 10,000 tokens a
+ * minute): add one before a comparison.
+ */
 export const MAX_RETRIES = 5;
 
 /** qwen3's documented form of a search query; its documents go in as they are. */
 const QWEN_QUERY = 'Instruct: Given a web search query, retrieve relevant passages that answer the query\nQuery:';
 
+/** A reranking model of the SDK's current kind, whose reply can be read on the way. */
+export type RerankerModel = Extract<RerankingModel, { specificationVersion: 'v4' }>;
+
 export type Reranker =
   | { kind: 'none'; name: 'none' }
-  | { kind: 'ranker'; name: RerankerName; model: RerankingModel }
+  | { kind: 'ranker'; name: RerankerName; model: RerankerModel }
   | { kind: 'llm'; name: RerankerName; model: LanguageModel; providerOptions: { anthropic: { effort: 'low' } } };
 
 export interface Providers {
@@ -61,9 +68,10 @@ export function embedderFor(name: EmbeddingModelName, model: EmbeddingModel, usa
           maxRetries: MAX_RETRIES,
           providerOptions: provider === 'voyage' ? { voyage: { inputType: kind, outputDimension: 1024 } } : undefined,
         });
-        addUsage(usage, name, { input: result.usage.tokens || 0, output: 0 });
+        recordRequest(usage, name, result.usage.tokens);
         return result.embeddings;
       } catch (error) {
+        recordRequest(usage, name);
         throw providerError(name, error);
       }
     },

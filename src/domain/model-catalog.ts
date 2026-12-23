@@ -56,27 +56,44 @@ export function costUsd(model: ModelName, tokens: Tokens): number {
   return (tokens.input * price.input + tokens.output * price.output) / 1_000_000;
 }
 
-/**
- * What the winner rule means by "lowest price": the list prices per million
- * tokens of the route's models, added up. It doesn't depend on what a run
- * happened to send.
- */
-export function listPrice({ embedding, reranker }: Choice): number {
-  return [PRICES[embedding], PRICES[reranker]].reduce((sum, p) => sum + p.input + p.output, 0);
+/** How an embedding's tokens are estimated where none are counted. */
+export const CHARS_PER_TOKEN = 4.5;
+
+export const estimateTokens = (texts: readonly string[]) => Math.ceil(texts.join('').length / CHARS_PER_TOKEN);
+
+/** Tokens, and the requests whose tokens no reply told. */
+export interface Spent extends Tokens {
+  uncounted?: number;
 }
 
 /** The tokens a run used, by model. */
-export type Usage = Partial<Record<ModelName, Tokens>>;
+export type Usage = Partial<Record<ModelName, Spent>>;
 
-export function addUsage(usage: Usage, model: ModelName, tokens: Tokens): void {
+export function addUsage(usage: Usage, model: ModelName, spent: Spent): void {
   const before = usage[model] ?? { input: 0, output: 0 };
-  usage[model] = { input: before.input + tokens.input, output: before.output + tokens.output };
+  const uncounted = (before.uncounted ?? 0) + (spent.uncounted ?? 0);
+  usage[model] = { input: before.input + spent.input, output: before.output + spent.output, ...(uncounted && { uncounted }) };
 }
+
+/**
+ * One request's tokens. Every request sends text, so no input count, or 0, means
+ * that nobody counted it: it is kept as missing, never as free (§3 spec, B18).
+ */
+export function recordRequest(usage: Usage, model: ModelName, input?: number, output?: number): void {
+  addUsage(usage, model, input ? { input, output: output || 0 } : { input: 0, output: 0, uncounted: 1 });
+}
+
+export const requests = (count: number) => `${count} refused or uncounted request${count === 1 ? '' : 's'}`;
 
 /** One line per model and a total, for printing. */
 export function usageLines(usage: Usage): string[] {
-  const used = Object.entries(usage) as [ModelName, Tokens][];
-  const lines = used.map(([model, t]) => `${model}: ${t.input} input and ${t.output} output tokens, $${costUsd(model, t).toFixed(4)}`);
+  const used = Object.entries(usage) as [ModelName, Spent][];
+  const lines = used.map(([model, t]) => {
+    const line = `${model}: ${t.input} input and ${t.output} output tokens, $${costUsd(model, t).toFixed(4)}`;
+    return t.uncounted ? `${line}; ${requests(t.uncounted)} missing` : line;
+  });
   const total = used.reduce((sum, [model, t]) => sum + costUsd(model, t), 0);
-  return [...lines, `total: $${total.toFixed(4)} at the list prices of ${PRICES_DATED}, free allowances not deducted`];
+  const missing = used.reduce((sum, [, t]) => sum + (t.uncounted ?? 0), 0);
+  const line = `total: $${total.toFixed(4)} at the list prices of ${PRICES_DATED}, free allowances not deducted`;
+  return [...lines, missing ? `${line}; ${requests(missing)} ${missing === 1 ? 'is' : 'are'} missing from it` : line];
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addUsage, costUsd, DEFAULT_CHOICE, EMBEDDING_MODELS, listPrice, RERANKERS, resolveChoice, usageLines, type Usage } from './model-catalog.ts';
+import { addUsage, costUsd, DEFAULT_CHOICE, EMBEDDING_MODELS, estimateTokens, recordRequest, RERANKERS, resolveChoice, usageLines, type Usage } from './model-catalog.ts';
 
 describe('resolveChoice', () => {
   it('takes the default, and each variable on its own', () => {
@@ -26,10 +26,10 @@ describe('cost', () => {
     expect(costUsd('ollama:qwen3-embedding:0.6b', { input: 1_000_000, output: 0 })).toBe(0);
   });
 
-  it('adds the list prices of a route', () => {
-    expect(listPrice(DEFAULT_CHOICE)).toBe(0);
-    expect(listPrice({ embedding: 'voyage:voyage-4-lite', reranker: 'voyage:rerank-3' })).toBeCloseTo(0.07, 12);
-    expect(listPrice({ embedding: 'voyage:voyage-4-lite', reranker: 'anthropic:claude-haiku-5-5' })).toBeCloseTo(0.62, 12);
+  it('estimates the tokens of texts at 4.5 characters each, all together', () => {
+    expect(estimateTokens(['a'.repeat(9), 'b'.repeat(36)])).toBe(10);
+    expect(estimateTokens(['abc', 'de'])).toBe(2);
+    expect(estimateTokens([])).toBe(0);
   });
 
   it('sums the tokens by model and prints each with its dollars', () => {
@@ -41,6 +41,27 @@ describe('cost', () => {
       'voyage:rerank-3: 1000000 input and 0 output tokens, $0.0500',
       'anthropic:claude-haiku-5-5: 100000 input and 20000 output tokens, $0.0200',
       'total: $0.0700 at the list prices of 2026-12-23, free allowances not deducted',
+    ]);
+  });
+
+  // B18 calls the total an upper bound: a request without a count must show.
+  it('says which requests are missing from the total, and counts none as 0', () => {
+    const usage: Usage = {};
+    recordRequest(usage, 'voyage:rerank-3', 1000, 0);
+    recordRequest(usage, 'voyage:rerank-3');
+    recordRequest(usage, 'voyage:rerank-3', 0, 0);
+    recordRequest(usage, 'anthropic:claude-haiku-5-5', undefined, 7);
+    recordRequest(usage, 'voyage:voyage-4-lite', Number.NaN);
+    expect(usage).toEqual({
+      'voyage:rerank-3': { input: 1000, output: 0, uncounted: 2 },
+      'anthropic:claude-haiku-5-5': { input: 0, output: 0, uncounted: 1 },
+      'voyage:voyage-4-lite': { input: 0, output: 0, uncounted: 1 },
+    });
+    expect(usageLines(usage)).toEqual([
+      'voyage:rerank-3: 1000 input and 0 output tokens, $0.0001; 2 refused or uncounted requests missing',
+      'anthropic:claude-haiku-5-5: 0 input and 0 output tokens, $0.0000; 1 refused or uncounted request missing',
+      'voyage:voyage-4-lite: 0 input and 0 output tokens, $0.0000; 1 refused or uncounted request missing',
+      'total: $0.0001 at the list prices of 2026-12-23, free allowances not deducted; 4 refused or uncounted requests are missing from it',
     ]);
   });
 });

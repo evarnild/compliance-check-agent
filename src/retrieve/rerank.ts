@@ -6,11 +6,11 @@ import path from 'node:path';
 import { generateText, InvalidResponseDataError, NoObjectGeneratedError, NoOutputGeneratedError, Output, rerank } from 'ai';
 import { z } from 'zod';
 import { byTitleThenPosition } from '../domain/fusion.ts';
-import { addUsage, type Usage } from '../domain/model-catalog.ts';
+import { recordRequest, type Usage } from '../domain/model-catalog.ts';
 import { orderingProblem } from '../domain/rerank-reply.ts';
 import { searchText } from '../domain/search-text.ts';
 import { providerError } from '../models/provider-error.ts';
-import { MAX_RETRIES, type Reranker } from '../models/providers.ts';
+import { MAX_RETRIES, type Reranker, type RerankerModel } from '../models/providers.ts';
 import type { Passage } from './search.ts';
 
 export const PROMPT_VERSION = 'rerank-v1';
@@ -37,7 +37,7 @@ export function rerankPrompt(query: string, passages: readonly Passage[]): strin
 }
 
 async function askLlm(reranker: Extract<Reranker, { kind: 'llm' }>, query: string, passages: readonly Passage[], usage: Usage): Promise<Reply> {
-  const count = (input = 0, output = 0) => addUsage(usage, reranker.name, { input, output });
+  const count = (input?: number, output?: number) => recordRequest(usage, reranker.name, input, output);
   try {
     const result = await generateText({
       model: reranker.model,
@@ -56,22 +56,42 @@ async function askLlm(reranker: Extract<Reranker, { kind: 'llm' }>, query: strin
       return 'is not the list asked for';
     }
     if (NoOutputGeneratedError.isInstance(error)) return 'is empty';
+    count();
     throw providerError(reranker.name, error);
   }
 }
 
+/**
+ * The model, keeping each reply's body. The SDK throws a reply that names an
+ * unknown position away, and its token count with it (§3 spec, B18).
+ */
+function keepingBody(model: RerankerModel, keep: (body: unknown) => void): RerankerModel {
+  return {
+    specificationVersion: model.specificationVersion,
+    provider: model.provider,
+    modelId: model.modelId,
+    doRerank: async (options) => {
+      const reply = await model.doRerank(options);
+      keep(reply.response?.body);
+      return reply;
+    },
+  };
+}
+
 async function askRanker(reranker: Extract<Reranker, { kind: 'ranker' }>, query: string, passages: readonly Passage[], usage: Usage): Promise<Reply> {
   const documents = passages.map((p) => searchText(p.heading, p.text));
+  // Voyage's provider reports no usage of its own; the reply's body has it.
+  let body: unknown;
+  const model = keepingBody(reranker.model, (kept) => (body = kept));
   try {
-    const { ranking, response } = await rerank({ model: reranker.model, query, documents, maxRetries: MAX_RETRIES });
-    // Voyage's provider reports no usage of its own; the reply's body has it.
-    const tokens = (response.body as { usage?: { total_tokens?: number } } | undefined)?.usage?.total_tokens;
-    addUsage(usage, reranker.name, { input: tokens ?? 0, output: 0 });
+    const { ranking } = await rerank({ model, query, documents, maxRetries: MAX_RETRIES });
     return ranking.map((r) => ({ at: r.originalIndex, score: r.score }));
   } catch (error) {
     // The SDK refuses a position outside the list before we see it.
     if (InvalidResponseDataError.isInstance(error)) return 'names an unknown section';
     throw providerError(reranker.name, error);
+  } finally {
+    recordRequest(usage, reranker.name, (body as { usage?: { total_tokens?: number } } | undefined)?.usage?.total_tokens);
   }
 }
 

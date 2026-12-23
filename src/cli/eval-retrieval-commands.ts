@@ -43,7 +43,7 @@ async function run(compare: boolean, deps: EvalDeps): Promise<number> {
   const file = deps.writeReport(reportName(at), renderReport(measurement));
   summaryLines(measurement).forEach(deps.log);
   deps.log(`Report: ${file}`);
-  return targetResult(measurement).met ? 0 : 1;
+  return targetResult(measurement).met && !routes.some((r) => r.failure) ? 0 : 1;
 }
 
 export async function runEvalRetrieval(argv: readonly string[], deps: EvalDeps): Promise<number> {

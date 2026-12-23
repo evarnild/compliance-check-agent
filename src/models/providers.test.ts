@@ -67,6 +67,18 @@ describe('embedding', () => {
   });
 });
 
+it('says when an embedding request has no count, or is refused', async () => {
+  const usage: Usage = {};
+  const local = createProviders({ env, usage, fetch: fakeFetch({ data: [{ embedding: [1] }] }).fetch });
+  await local.embedder('ollama:qwen3-embedding:0.6b').embed('query', ['x']);
+  const refused = createProviders({ env, usage, fetch: fakeFetch({ detail: 'no' }, 400).fetch });
+  await expect(refused.embedder('voyage:voyage-4-lite').embed('query', ['x'])).rejects.toThrow('HTTP 400');
+  expect(usage).toEqual({
+    'ollama:qwen3-embedding:0.6b': { input: 0, output: 0, uncounted: 1 },
+    'voyage:voyage-4-lite': { input: 0, output: 0, uncounted: 1 },
+  });
+});
+
 /** Answers 500, asking to be tried again at once, `failures` times before `reply`. */
 function failingFetch(failures: number, reply: unknown) {
   const sent: string[] = [];
