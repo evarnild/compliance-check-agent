@@ -29,6 +29,7 @@ describe('splitting a Bash command', () => {
     ['x=$(cat <<EOF\ntext\nEOF)\nb', [['cat'], ['x=$()'], ['b']]],
     ['echo $((1<<2))\nb', [['echo', '$()'], ['b']]],
     ['a <<< "git push"', [['a']]],
+    ['a -I{} b {} c^{commit} {x}; {\nd; }', [['a', '-I{}', 'b', '{}', 'c^{commit}', '{x}'], ['d']]],
   ])('%j', (text, expected) => {
     const r = splitCommands(text);
     expect(commands(text)).toEqual(expected);

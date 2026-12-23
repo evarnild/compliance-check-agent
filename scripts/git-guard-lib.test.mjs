@@ -276,6 +276,23 @@ describe('B4: the folder a call acts on', () => {
   });
 });
 
+describe('B2, B4: a brace inside a word does not end the command', () => {
+  it('reads what follows it', () => {
+    expect(verdict('git worktree list | xargs -I{} git worktree remove {} --force')).toBe('worktree-remove');
+    expect(verdict('git reset HEAD^{commit} --hard')).toBe('reset');
+    expect(ask('ls | xargs -I{} git -C {} push')?.message).toContain('write the path out');
+    expect(ask('cd "a{b}" && git push')?.message).toContain('write the path out');
+  });
+
+  it('a brace of its own still groups, and PowerShell reads every brace', () => {
+    expect(verdict('{ git push; }')).toBe('push');
+    expect(verdict('if true; then { git push; }; fi')).toBe('push');
+    for (const command of ['if ($true) { git push }', '& {git push}', '{git push}']) {
+      expect(verdict(command, { dialect: 'powershell' }), command).toBe('push');
+    }
+  });
+});
+
 describe('B5: finding the git call', () => {
   each([
     'git status && git push',

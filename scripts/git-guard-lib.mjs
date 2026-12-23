@@ -118,7 +118,7 @@ function bashPath(path, ctx) {
 function readPath(target, ctx) {
   let t = target.replace(/^~(?=$|[\\/])/, () => ctx.home);
   t = t.replace(/\$\{((?:env:)?\w+)\}|\$((?:env:)?\w+)/gi, (all, braced, plain) => ctx.lookup(braced ?? plain) ?? all);
-  if (/[$*?]/.test(t) || t.startsWith('~')) return null;
+  if (/[$*?{}]/.test(t) || t.startsWith('~')) return null; // braces: `-C {}` under xargs
   return ctx.ps ? slashes(t, ctx.win32) : bashPath(t, ctx);
 }
 

@@ -13,6 +13,7 @@ const HEREDOC = /<<(-?)[ \t]*(?:'([^'\n]+)'|"([^"\n]+)"|\\?([A-Za-z_][\w.-]*))/y
 const PS_HERE_STRING = /@(['"])[ \t]*\n/y;
 const REF_BRACES = /@\{[^\s{}]*\}/y; // stash@{0}, HEAD@{1}, @{u}
 const REDIRECT = /[<>]+[&|]?/y;
+const WORD_END = /^($|[\s;&|()<>])/;
 
 export function splitCommands(text, dialect = 'bash') {
   const s = String(text).replace(/\r\n?/g, '\n');
@@ -199,7 +200,8 @@ export function splitCommands(text, dialect = 'bash') {
         endCommand();
         i++;
         nested(')', false);
-      } else if (';&|){}'.includes(c)) {
+      } else if (';&|)'.includes(c) || ((c === '{' || c === '}') && (ps || (!word && WORD_END.test(next ?? ''))))) {
+        // in Bash a brace groups only as a word of its own: `-I{}` and `^{commit}` are words
         endCommand();
         i++;
       } else {
