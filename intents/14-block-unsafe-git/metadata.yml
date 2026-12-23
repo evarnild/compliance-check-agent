@@ -21,7 +21,7 @@ delivered:               # written by `npm run deliver`: YYYY-MM-DDTHH:MMZ <hand
 konmari:                 # empty, or `skip` (the owner's words in a comment): skips the KonMari tidy-up step. NOT a gate
 auto_authorized: 2026-12-23T10:57Z by-agent eric@laptop-ddhcbne9    # eric@laptop-ddhcbne9: "/auto 14, all recommended"
 auto_round: 3    # /auto only: the review round a stopped run is in, 1 to 3
-auto_stopped:    # /auto only: why it stopped, written without ` #`; cleared on resume
+auto_stopped: re-check mismatch    # /auto only: why it stopped, written without ` #`; cleared on resume
 follows_up:              # fix only: id of the intent whose change caused this defect, if known
 links:
   - intents/12-stale-live-check    the other change to the merge preconditions
