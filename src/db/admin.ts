@@ -9,7 +9,8 @@ const NO_SUCH_DATABASE = '3D000';
 // Another process created it first: the catalog reports either code.
 const ALREADY_THERE = ['42P04', '23505'];
 
-async function connected<T>(url: string, work: (client: Client) => Promise<T>): Promise<T> {
+/** Runs `work` on a connection of its own, which is closed afterwards. */
+export async function connected<T>(url: string, work: (client: Client) => Promise<T>): Promise<T> {
   const client = new Client({ connectionString: url, connectionTimeoutMillis: CONNECT_TIMEOUT_MS });
   await client.connect();
   try {
