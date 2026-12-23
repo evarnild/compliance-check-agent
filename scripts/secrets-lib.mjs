@@ -23,7 +23,8 @@ function unquoted(raw) {
   let value = raw;
   // Not past a stand-in: the brace of `${NAME}` is its own.
   while (!PLACEHOLDER.test(value) && /[,;)\]}\\]$/.test(value)) value = value.slice(0, -1);
-  const code = value.includes('(') || /^[A-Za-z_$][\w$]*\??\./.test(value);
+  // A call, or a name followed by a property or a lookup.
+  const code = value.includes('(') || /^[A-Za-z_$][\w$]*(?:\??\.|\[)/.test(value);
   return value.length >= 12 && !code ? value : null;
 }
 
@@ -51,7 +52,7 @@ const PATTERNS = [
   // The same after `||` or `??`: the literal that is used when nothing else is set.
   ['assigned-secret', new RegExp(`${NAME}(?:\\\\*["'\`\\]])*(?:[ \\t]*${IS}[^\\n;,]*?)?[ \\t]*(?:\\|\\||\\?\\?)=?[ \\t]*${QUOTED}`, 'gi')],
   // Without quotes: YAML, .env and shell files, and `NAME=value command`.
-  ['assigned-secret', new RegExp(`${NAMED}(?<value>[^\\s"'\`]{12,})`, 'gi'), unquoted],
+  ['assigned-secret', new RegExp(`${NAMED}(?<value>[^\\s"'\`]+)`, 'gi'), unquoted],
 ];
 
 export const KINDS = [...new Set(PATTERNS.map(([kind]) => kind))];
@@ -65,8 +66,10 @@ function* matches(text) {
   for (const [kind, pattern, take = (value) => value] of PATTERNS) {
     for (const match of text.matchAll(pattern)) {
       const value = take(match.groups?.value ?? match[0]);
-      const interpolated = match.groups?.quote?.endsWith('`') && value.includes('${');
-      if (value !== null && !PLACEHOLDER.test(value) && !interpolated) yield { kind, value, index: match.index };
+      // In backticks, `${…}` makes it a template, and a space or a comma first
+      // is the text between two code spans of Markdown, not a literal.
+      const notLiteral = match.groups?.quote?.endsWith('`') && (value.includes('${') || /^[\s,]/.test(value));
+      if (value !== null && !PLACEHOLDER.test(value) && !notLiteral) yield { kind, value, index: match.index };
     }
   }
 }

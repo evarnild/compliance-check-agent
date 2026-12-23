@@ -69,6 +69,13 @@ const FOUND = [
   ['assigned-secret', glue("process.env['API_TOKEN']", " ?? '", body(16), "'")],
   ['assigned-secret', glue('clientSecret', ': config.value ?? "', body(16), '",')],
   ['assigned-secret', glue('options.apiKey', " ||= '", body(16), "'")],
+
+  // The neighbours of what passes below: a space or a comma first in other quotes, a
+  // space further into a backtick literal, and a square bracket not straight after a name.
+  ['assigned-secret', assigned('password', glue(' ', body(12)))],
+  ['assigned-secret', assigned('password', glue(', ', body(12)), "'")],
+  ['assigned-secret', assigned('password', glue(body(6), ' , ', body(6)), '`')],
+  ['assigned-secret', unquoted('api_key', glue(body(6), '-[', body(8), ']'))],
 ];
 
 const PASSED = [
@@ -93,6 +100,10 @@ const PASSED = [
   ['an unquoted stand-in in lower case', unquoted('password', '<your-password-here>')],
   ['a stand-in as a fallback', glue('process.env.API_KEY', ' || "', '<your-key-here>', '"')],
   ['a short fallback', glue('process.env.API_KEY', ' || "', body(11), '"')],
+  ['the text between two code spans, after a space', glue('the `', 'API_TOKEN=', '` unquoted, the same name `', 'x')],
+  ['the text between two code spans, after a comma', glue('the `', 'password:', '`, a quoted value and more `', 'x')],
+  ['such a text as a fallback', glue('`', 'process.env.API_KEY ||', '`, or what else is set `')],
+  ['an unquoted lookup in square brackets', unquoted('apiKey', 'env[SECRET.voyageName] })')],
   ['a fallback under another name', glue('const label = title', ' ?? "', body(16), '"')],
   ['an address without a password', 'http://localhost:5215/@vite and git@github.com:owner/repo.git'],
   ['a literal of 11 characters', assigned('password', body(11))],
