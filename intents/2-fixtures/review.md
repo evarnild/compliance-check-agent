@@ -223,6 +223,15 @@ The other entries in Hazard analysis (over- and under-delivery, air, occlusion, 
 
      — you should see: for each case, a verdict that you agree follows from the quoted evidence. A correction is a defect and goes back to rework.
 
+result: pass pending owner
+
+- Step 1 [agent]: pass, at `f9b30e7` (the tidied code). 24 blocks; 13 `met`, 4 `partly_met`, 4 `missing`, 3 `not_applicable`; 45 elements, 34 with a quote, 11 "no evidence"; 24 labels equal to the expected verdicts; no quote not found; exit code 0.
+- Step 2 [owner only]: open.
+- **Coordinator, re-run:** step 1 with the checker's script into a separate folder: exit 0, the same counts, an identical page. A check of my own finds every paraphrase, reason and document paragraph in the page in full. Step 1 is the only step an agent can do, so there was no second one to re-run.
+- Two points the checker raised are added to the page as notes for step 2. 4: the regulation's text on safety information also names contra-indications (confirmed in the text of Annex I); the paraphrase doesn't. 17.4: the documents neither describe a network nor say there is none.
+- Page (private): https://claude.ai/artifact/8ZGVErfsCt8gU5oZSNGUSB
+- Committed copy: [result](live-check/result.md), [top of the page](live-check/step-1-top.png), [closest calls](live-check/step-1-look-closely.png). The screenshots were taken before the two notes were added.
+
 ## Not checked
 
 - Whether any sentence matches a paid ISO or IEC standard word for word. I don't have those texts; I judged by reading.
