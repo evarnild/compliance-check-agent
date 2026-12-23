@@ -90,6 +90,8 @@ const PASSED = [
   ['a port, with an @ in the query', glue('http://localhost:5215', '/?mail=a@b.invalid')],
   ['a port, with the query straight after it', glue('http://localhost:5215', '?mail=a@b.invalid')],
   ['a port, with an @ after a #', glue('http://localhost:5215', '#mail=a@b.invalid')],
+  ['an @ after a query that holds a colon', glue('http://db.invalid', '?to:', 'abcdef', '@b.invalid')],
+  ['a comparison without a space after it', glue('if (token', ' ==expectedTokenValue) {')],
   ['an AWS key id that runs on', glue('AK', 'IA', 'ABCD2345'.repeat(2), 'Z')],
   ['an unquoted value of 11 characters', unquoted('api_key', body(11))],
   ['an unquoted value that calls something', unquoted('VOYAGE_API_KEY', 'z.string().min(1)')],
