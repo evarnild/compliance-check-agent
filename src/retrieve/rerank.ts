@@ -27,7 +27,8 @@ export interface Ranked<P> {
 /** Positions into the passages, best first; a string says why the reply can't be used. */
 type Reply = { at: number; score: number | null }[] | string;
 
-const asked = z.object({ order: z.array(z.number().int()) });
+// Not `.int()`: it adds bounds to the schema that is sent. orderingProblem checks.
+const asked = z.object({ order: z.array(z.number()) });
 
 /** The requirement and the passages, numbered from 1 and marked off as material. */
 export function rerankPrompt(query: string, passages: readonly Passage[]): string {
