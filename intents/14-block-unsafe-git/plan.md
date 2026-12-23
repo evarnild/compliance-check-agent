@@ -20,13 +20,15 @@ None.
   whole shell language. Known misses: aliases, scripts, git's shortened options
   (`reset --har`), and `git checkout <file>` without `--` in a worktree, which looks like a
   branch name.
-- **A folder that doesn't exist yet passes**, since a clone made in the same command is the
+- **A folder that doesn't exist yet passes** only when the same command also creates one (A1), since a clone made in the same command is the
   usual reason (S2). `worktree add` in the same command is the exception.
 - **The step with `!` needs Eric:** an agent can't type into an interactive session.
 
 ### Answers and amendments
 
-None.
+- **A1.** 2026-12-23T10:57Z eric@laptop-ddhcbne9: "/auto 14, all recommended", in answer to review round 1 (F1 a, F5 a, F6 a). S1 and
+  S2 follow the spec's A1 where they say otherwise: a missing folder, a quoted git program, and
+  `branch -C`, `checkout -B`, `switch -C`.
 
 ## Goal
 

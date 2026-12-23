@@ -44,6 +44,8 @@ Recommend a: with b, a broken hook looks like a working one. With a, the agent c
 ### Answers and amendments
 
 - 2026-12-23T10:06Z eric@laptop-ddhcbne9: "yes, all recommended, record spec_accepted for §14 and §15" — Q1 a, Q2 a
+- **A1.** 2026-12-23T10:57Z eric@laptop-ddhcbne9: "/auto 14, all recommended", in answer to review round 1 (F1 a, F5 a, F6 a). B2: three
+  more ways to overwrite a branch. B4: what a missing folder means. B5: git as a quoted program.
 
 ## Sources that apply
 
@@ -68,7 +70,8 @@ Kit tooling:
     `restore` (except `--staged` alone), `checkout` with `--`, `.` or `--force`, `switch`
     with `--force` or `--discard-changes`;
   - `stash drop` and `stash clear`;
-  - deleting, moving by force or renaming by force a branch (`branch -d`, `-D`, `-f`, `-M`);
+  - deleting, moving by force or renaming by force a branch (`branch -d`, `-D`, `-f`, `-M`),
+    or overwriting one (`branch -C`, `checkout -B`, `switch -C`) *(A1)*;
   - `worktree remove --force`;
   - rewriting the store itself: `update-ref`, `filter-branch`, `reflog expire` and
     `reflog delete`.
@@ -78,11 +81,14 @@ Kit tooling:
   current folder, changed by `cd` and `-C` in the command. It applies when that folder
   belongs to this repository. Other repositories, clones included, are left alone. When the
   folder can't be read, for example because it is a variable, a command from B2 or B3 is
-  refused, and the message says to write the path out.
+  refused, and the message says to write the path out. After a `cd` to a folder that doesn't
+  exist, the call is judged in the folder before it, unless the same command also creates a
+  folder (`git clone`, `git init`, `mkdir`) *(A1)*.
 - **B5. Finding the git call.** It finds git calls in chained commands, over several lines,
   behind another program (`timeout 90 git push`), with options before the verb
   (`git -C <path> push`), and in the text given to `bash -c` or `powershell -Command`.
   Quoted text and here-documents don't count: a commit message may say "git push".
+  A quoted git program counts when it is the command itself: `"C:/…/git.exe" push` *(A1)*.
 - **B6. The refusal** is one or two lines: what was refused, what to use instead, and which
   rule says so. For example: `npm run push-branch -- <id>` for a push, `npm run deliver` on
   a maintainer's request for a merge, a copy of the file for `checkout --`.

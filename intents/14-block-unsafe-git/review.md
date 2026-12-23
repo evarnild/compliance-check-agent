@@ -21,7 +21,7 @@ diff-read: not-needed
 **F1 · HIGH** `scripts/git-guard-lib.mjs:263-266` — After a `cd` to a folder that doesn't exist, the next line isn't guarded, though the shell stays where it was. I ran the hook in a throwaway repository: `cd ./missing` then, on a new line, `git reset --hard` gave exit 0. So did `cd ./missing; git push nowhere HEAD`. A mistyped folder is an ordinary mistake, and here it discards the work in the current folder. The plan says "A folder that doesn't exist passes", so the code follows the plan. The implementer lists this as a known miss, but the plan's weak points and `CLAUDE.md` don't name this effect.
 Needs decision:
 a) a missing folder passes only when the same command also creates a folder (`git clone`, `git init`, `mkdir`); otherwise the call is judged in the folder before the `cd` · b) keep it, and name the miss in `CLAUDE.md`
-Recommend a: it closes the likeliest way to lose work by accident. Its cost is that `cd missing && git push`, which would never have run, is refused too. It needs F2 fixed first, or existing clones under `/tmp` would be refused.
+Recommend a: it closes the likeliest way to lose work by accident. Its cost is that `cd missing && git push`, which would never have run, is refused too. It needs F2 fixed first, or existing clones under `/tmp` would be refused. → taken: a (eric@laptop-ddhcbne9, 2026-12-23T10:57Z)
 
 **F2 · HIGH** `scripts/git-guard-lib.mjs:106-109` — Git Bash's `/tmp/…` isn't translated on Windows, so an existing folder there reads as missing and passes. `/tmp` is `C:\Users\eric\AppData\Local\Temp` here. With a throwaway repository as the project, `git -C /tmp/<repo> push nowhere HEAD` and `cd /tmp/<repo> && git push nowhere HEAD` gave exit 0. The same folder written as `C:/…` gave exit 2. A scratch worktree of this repository under `/tmp` is therefore unguarded, against B4.
 Needs rework: on Windows, map a leading `/tmp` to the temporary folder, passed into `judge` like `home`. Add a case to the `/c/` forms in `git-guard.test.mjs`.
@@ -48,12 +48,12 @@ Needs rework: skip the word after `--sort` for `branch`, and add both forms to t
 **F5 · MEDIUM** `scripts/git-guard-lib.mjs:201` — A quoted git program isn't found: `& "C:\Program Files\Git\cmd\git.exe" push` in PowerShell, `"C:/Program Files/Git/cmd/git.exe" push`, `"git" push`. The path has a space, so quoting is the usual way to write it on Windows. The plan says "any unquoted word", so the code follows the plan, but `CLAUDE.md`'s list of misses (B10) leaves it out.
 Needs decision:
 a) count a quoted word as git when it is the command itself (the first word after keywords and assignments); quoted arguments stay text · b) keep it, and add it to the misses in `CLAUDE.md`
-Recommend a: small, and `node tool.mjs --grep "git" push` would still pass.
+Recommend a: small, and `node tool.mjs --grep "git" push` would still pass. → taken: a (eric@laptop-ddhcbne9, 2026-12-23T10:57Z)
 
 **F6 · MEDIUM** `scripts/git-guard-lib.mjs:69-76` — `git branch -C a b` passes everywhere. `git checkout -B x` and `git switch -C x` pass in a worktree. All three overwrite an existing branch, as `branch -f` does. B2 says "moving by force" but lists only `-d`, `-D`, `-f`, `-M`.
 Needs decision:
 a) refuse all three as `branch`, and add them to B2 · b) keep them, and name them in `CLAUDE.md`
-Recommend a: the effect is the same as the listed forms, and `-b`, `-c` still make a new branch.
+Recommend a: the effect is the same as the listed forms, and `-b`, `-c` still make a new branch. → taken: a (eric@laptop-ddhcbne9, 2026-12-23T10:57Z)
 
 **F7 · LOW** `scripts/git-guard-lib.mjs:204` — Time grows with the square of the number of unquoted words, because `rest` is rebuilt for every word. `judge` alone took 0.3 s for 5,000 words, 4.8 s for 20,000 and 41 s for 50,000. The whole hook took 370 ms (median) for 8,000 words, over AC8's 150 ms. Past 10 seconds a harmless command is refused by the timeout. Quoted text and here-documents are not affected (400,000 characters: 24 ms or less).
 Needs rework: build `rest` only once a shell or git is found. Test 50,000 words with a generous limit.
