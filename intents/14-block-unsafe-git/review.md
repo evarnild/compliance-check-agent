@@ -1,48 +1,66 @@
 <!-- generated-by: compliance-check-agent/review@0.5.0 -->
-# §14 review, round 3 — Block unsafe git actions with a hook
+# §14 review, round 4 — Block unsafe git actions with a hook
 
-**What changed.** Before every Bash and PowerShell command, a new hook reads the text and refuses git calls that push by hand, lose work, or change the main checkout around `npm run deliver`; this round closes the last gap with a failed `cd`, adds the missing tests and asks git once per folder.
+**What changed.** Before every Bash and PowerShell command, a new hook reads the text and refuses git calls that push by hand, lose work, or change the main checkout around `npm run deliver`; this round adds the one test case F17 asked for, on top of the tidy-up.
 
-**Verdict.** rework — 1 finding needs rework (one test case), 0 of them your decision. This was the last round `/auto` allows.
+**Verdict.** rework — 1 finding needs rework (three test rows, no product code), 0 of them your decision.
 
-**You.** Say whether F17's test case is added and checked in one more short round, by hand.
+**You.** Say whether F18's three test rows are added and checked in one more round, by hand.
 
 verdict: rework
 tier: reviewed
-reviewed-commit: 4633bf0fa31d7998364dd7c912dc410a46e02df7
-round: 3
+reviewed-commit: 9d64d2c40237c1fd383243c4163637927a12f739
+round: 4
 sampled: no
-run: auto
+run: manual
 live-check: owed
 diff-read: not-needed
 
-Short round: round 2 ran every pass and had no HIGH or CRITICAL finding. Since `0a16647`, one commit (`0e9c480`) changes code, only for F12 to F14: 5 lines added and 2 removed outside tests. It adds no dependency and loosens or removes no test assertion. The intent and spec are untouched, and the plan gained only a progress entry. No new HIGH or CRITICAL finding, and the tier is the same.
+Short round: the maintainer approved it as a short round ("yes to 14", recorded in `metadata.yml`), outside `/auto`'s cap of three; the usual conditions don't hold, because round 3 had a HIGH finding (F17, a missing test). The new HIGH finding F18 makes the round full under the policy, so I ran all ten passes on the whole branch. What I didn't repeat is under "Not checked".
 
 ## Findings
 
-Closed: r2 F12, F13 and F14, each checked with my own cases or breakages.
+Closed: r3 F17. `43055cf` adds exactly the row F17 asks for and changes nothing else. The row passes on the code and fails with M29. In a copy without the row, M29 survives.
 
-- **F12:** the real hook now refuses `cd "$X"; cd C:/nowhere; git reset --hard` in Bash and in PowerShell (exit 0 before, 2 now).
-- **F13:** M56b, N15 and N18 are killed.
-- **F14:** 20 guarded calls in a clone now take about as long as one.
+Still open as "Worth a look": r1 F9, r2 F15 and r3 F16.
 
-Still open as "Worth a look": r1 F9 and r2 F15.
+**F18 · HIGH** `scripts/git-guard-lib.test.mjs:208` (the code is `scripts/git-guard-lib.mjs:309` and `:323`) — No test proves that the guard goes on to the next git call after one that is allowed here, or that a later allowed call doesn't hide an earlier refused one. The code is right: the real hook refuses all three commands below. But each of these breakages leaves 325 of 325 guard tests green:
 
-**F17 · HIGH** `scripts/git-guard-lib.test.mjs`, "cannot be read" table — no test proves that a relative `git -C` after an unreadable folder is refused. The code is right: `cd "$X"; git -C sub push` is refused. But with M29 (lib:144, an unreadable folder read as `/`) it passes, and so do `git -C "$X" -C sub push` and `cd - ; git -C sub reset --hard`, while 324 of 324 guard tests stay green. Until round 2 the row `cd "$SOMEWHERE"; cd sub; git push` caught M29. Since F12's fix a failed `cd` falls back to the unreadable folder anyway, so that row no longer does. Found by the coordinator after the tidy-up; it is the same at `9e643e7`, before it.
-Needs rework: add `cd "$SOMEWHERE"; git -C sub push` to the table. M29 must then be killed.
+- **V1:** a call that is only refused in the main checkout ends the check in a worktree. Then `git checkout -b feat/x && git push` passes there; I saw exit 0 from the broken hook.
+- **V2:** a call in another repository ends the check. Then `git -C C:/clone push; git push` passes.
+- **V4:** only the last guarded call is judged. Then `git push && git checkout main` passes in a worktree; also exit 0 from the broken hook.
 
-**F16 · LOW** `scripts/git-guard-lib.mjs:151` — The F12 fix refuses one harmless form that passed before. All of these must hold: the earlier folder can't be read, a full path to a missing folder follows, and something the hook doesn't know creates that folder. Example: `D=$(mktemp -d); cd "$D" && gh repo clone a/b C:/new && cd C:/new && git push`. This follows from B4, which names `git clone`, `git init` and `mkdir` only; with those three it still passes. The refusal says to write the path out with `git -C`, and that works.
+These are ordinary commands. It is the same kind of gap as M54 in r1 F3, which covered only a missing folder. V1, V2 and V4 also survive on round 2's code, so neither F12's fix nor the tidy-up caused this; earlier rounds didn't try them.
+Needs rework: add three rows to the "from %s is refused" table, after line 208:
+```js
+    ['git checkout -b feat/x && git push', WT, 'push'],
+    [`git -C ${OTHER} push; git push`, MAIN, 'push'],
+    ['git push && git checkout main', WT, 'push'],
+```
+The rework must kill V1, V2 and V4, and J9 (V1 and V2 together: `continue` at lib:323 becomes `return null`). In a copy with these rows and F19's, the code passes 265 of 265 tests in that file, and each breakage is killed by the row meant for it.
+
+**F19 · LOW** `scripts/git-guard-lib.test.mjs:215` — One more row lost its force the way M29's did. Since F12, `cd "$SOMEWHERE"; cd sub; git push` is caught by the fallback after a failed `cd`, not by the rule for relative paths. The breakage U3b (an unreadable folder read as `/`, for `cd` only) was killed by this row in round 2 and survives now. With it, `cd "$X"; cd ..; git push` passes the broken hook; the real one refuses. The risk is small: `cd` and `-C` share one line of code (lib:150), F17's row protects that line, and U3b needs an extra condition written into it.
+Worth a look. If F18 is reworked, the row `['cd "$SOMEWHERE"; mkdir sub; cd sub; git push']` beside it kills U3b (tried).
+
+**F20 · LOW** `scripts/git-guard-lib.test.mjs`, B4 and B5 tables — Rarer forms work today but have no test of their own:
+- a folder written as `~name` or with `?`;
+- two `-C` options where the first one matters. The row `git -C .. -C clone push` (line 169) also passes when the first is ignored;
+- `cd` inside `if`, `else`, `while` or after `!`; `chdir`, `sl`, `Push-Location`, `Pop-Location`; `pushd` or `popd` alone;
+- a `cd` before a bracket; `D=… git -C $D push`; `GIT_WORK_TREE=… git …`; `zsh -c`, `dash -c`; `git --namespace x push`; `git reset HEAD@{1} --hard` in PowerShell; `/cygdrive/c/…`.
+
 Worth a look.
 
 ## The change
 
-- `scripts/git-guard-lib.mjs` — this round:
+- `scripts/git-guard-lib.test.mjs` — this round: one row, a relative `git -C` after an unreadable folder is refused (B4, F17).
+- `scripts/git-guard-lib.mjs` — since round 3, the three KonMari commits: one helper fills in a command's variables, a null check no caller could reach is gone, and a comment is corrected. No verdict changes (`konmari.md`).
+
+Carried from r3, with "this round" now reading "round 3":
+
+- `scripts/git-guard-lib.mjs` — round 3:
   - after a failed `cd`, a folder that can't be read stays unreadable, so the call is refused (B4 with A1, F12);
   - git is asked once per folder and command (plan S2, F14).
-- `scripts/git-guard-lib.test.mjs` — this round: cases for F12 in both shells, for `GIT_DIR` in brackets and `bash -c`, for `/tmpx`, for `/tmp` outside Windows, and for asking once (F12 to F14).
-
-Carried from r2, with "this round" now reading "round 2":
-
+- `scripts/git-guard-lib.test.mjs` — round 3: cases for F12 in both shells, for `GIT_DIR` in brackets and `bash -c`, for `/tmpx`, for `/tmp` outside Windows, and for asking once (F12 to F14).
 - `scripts/shell-words.mjs` (new) — splits Bash or PowerShell text into simple commands and words. Round 2: in Bash, a brace groups only as a word of its own (B5, F11).
 - `scripts/git-guard-lib.mjs` (new) — finds the git calls, works out each one's folder and gives the verdict (B2 to B8). Round 2:
   - a `cd` to a missing folder leaves the shell where it was (F1);
@@ -59,11 +77,59 @@ Carried from r2, with "this round" now reading "round 2":
 
 ## Read before approving
 
-The two hunks this round changed come first. The rest is carried from r2, with the second reader's answers from then.
+The hunks changed since round 3 come first. The rest is carried from r3, with line numbers corrected. I can't start a second reader, so two readings are still owed and marked below.
 
-**Changed this round**
+**Changed since round 3**
 
-- `scripts/git-guard-lib.mjs:138-154` (changed: line 151)
+- `scripts/git-guard-lib.test.mjs:215-217` (F17's fix: line 216)
+```js
+    ['cd "$SOMEWHERE"; cd sub; git push'], // relative to a folder that can't be read
+    ['cd "$SOMEWHERE"; git -C sub push'], // and so is a relative -C
+    ['cd "$SOMEWHERE"; cd C:/nowhere; git push'], // a full path that isn't there leaves the shell in it
+```
+The new row is the only one that kills M29. After `-C` there is no fallback to an earlier folder, so only the rule for relative paths can refuse here. Second reading: **owed** (new this round).
+
+- `scripts/git-guard-lib.mjs:115-135` (tidied by `7817cdf` and `858851f`: lines 121-123, 127 and 135) and `:182` (`7817cdf`)
+```js
+/** A path as Bash reads it: on Windows, Git Bash's `/tmp` is the temporary folder. */
+function bashPath(path, ctx) {
+  const p = ctx.win32 && ctx.tmp ? path.replace(/^\/tmp(?=\/|$)/, () => ctx.tmp) : path;
+  return slashes(p, ctx.win32);
+}
+
+/** `text` with its `$name` and `${name}` filled in, as far as `lookup` knows them. */
+const fillVariables = (text, lookup) =>
+  text.replace(/\$\{((?:env:)?\w+)\}|\$((?:env:)?\w+)/gi, (all, braced, plain) => lookup(braced ?? plain) ?? all);
+
+/** `target` as a path, absolute or still relative, or null when it cannot be read from the text. */
+function readPath(target, ctx) {
+  const t = fillVariables(target.replace(/^~(?=$|[\\/])/, () => ctx.home), ctx.lookup);
+  if (/[$*?{}]/.test(t) || t.startsWith('~')) return null; // braces: `-C {}` under xargs
+  return ctx.ps ? slashes(t, ctx.win32) : bashPath(t, ctx);
+}
+
+// A folder is known only when the whole command has been read (a later `mkdir`
+// counts), so it is kept as where it was reached from: a path, null when
+// unreadable, or `{ to, from, moved }`, `moved` for a `cd` as opposed to `-C`.
+const step = (from, target, ctx, moved) => ({ from, moved, to: readPath(target, ctx) });
+```
+```js
+  const expand = (value) => fillVariables(value.replace(/^~(?=$|\/)/, () => ctx.home), lookup);
+```
+The pattern that fills in variables stood in two places and now stands in one. A name the command doesn't set stays as written, so its `$` makes the folder unreadable. Both callers of `step` always pass text (`target ?? ctx.home` and `args[++i] ?? ''`), so the dropped null check did nothing. The `/tmp` part is F2's fix, unchanged: PowerShell has no such name, so leaving it alone there is right. A session folder given as `/tmp/…` is mapped for both tools (line 296). Second reading: agrees with the wording before the tidy-up; the temporary folder is the one `cygpath` gives here (round 2). The tidied lines were read in the KonMari check, with no finding; a fresh second reading of them is **owed**.
+
+- `scripts/git-guard-lib.mjs:164-167` (`d0cc2c6`, a comment only)
+```js
+/**
+ * Pushes every git call of `text` that a rule is about onto `out.calls`, as
+ * `{ id, mainOnly, verb, args, dir }`, with `dir` as `step` keeps a folder.
+ */
+```
+It matches what `readGit` records at line 282. No behaviour. Second reading: not needed for a comment.
+
+**Carried from r3**
+
+- `scripts/git-guard-lib.mjs:141-157` (changed in round 3: now line 154)
 ```js
 function folderPath(node, keep) {
   if (node === null || typeof node === 'string') return node;
@@ -83,9 +149,9 @@ function folderPath(node, keep) {
   return path;
 }
 ```
-A `cd` that fails leaves the call in the folder before it. If that folder can't be read, the answer is now "can't be read", and the call is refused as B4 says. `git -C <missing>` still passes, because git itself fails there. The "cannot be read" table and a PowerShell test pin it; putting `?? path` back fails both. Second reading: agrees: the unreadable folder now carries through to the refusal, and the harmless forms still pass.
+A `cd` that fails leaves the call in the folder before it. If that folder can't be read, the answer is "can't be read", and the call is refused as B4 says. `git -C <missing>` still passes, because git itself fails there. The "cannot be read" table and a PowerShell test pin it; putting `?? path` back fails both. Second reading: agrees: the unreadable folder now carries through to the refusal, and the harmless forms still pass (round 3).
 
-- `scripts/git-guard-lib.mjs:297-324` (changed: lines 302-304 and 315)
+- `scripts/git-guard-lib.mjs:299-326` (changed in round 3: now lines 304-306 and 317)
 ```js
   if (out.unclosed) {
     if (!/\bgit\b/i.test(command) || !GUARDED.test(command)) return null;
@@ -116,9 +182,7 @@ A `cd` that fails leaves the call in the folder before it. If that folder can't 
   }
   return null;
 ```
-The verdict: an unreadable folder refuses, another repository passes, and a missing one passes only after `-C` or when the command creates folders. A remembered answer can't go stale within one command. The whole verdict is reached before the command starts, so nothing in it can change a folder in between. The memory is keyed by the full path, is made anew for each command, and holds what a folder is, not the verdict. If git fails, nothing is remembered and the hook refuses. Second reading: agrees: nothing goes stale between commands, and answers are not mixed up between folders.
-
-**Carried from r2**
+The verdict: an unreadable folder refuses, another repository passes, and a missing one passes only after `-C` or when the command creates folders. A remembered answer can't go stale within one command. The whole verdict is reached before the command starts, so nothing in it can change a folder in between. The memory is keyed by the full path, is made anew for each command, and holds what a folder is, not the verdict. If git fails, nothing is remembered and the hook refuses. New this round: the loop and its last `continue` are right, but the tests don't hold them (F18). Second reading: agrees: nothing goes stale between commands, and answers are not mixed up between folders (round 3).
 
 - `.claude/settings.json:3-16`
 ```json
@@ -198,31 +262,9 @@ A later change that weakens the guard gets the Reviewed tier. Nothing is loosene
       return null;
   }
 ```
-The rules of B2 (`anywhere`) and B3 (`inMain`), with A1's three forms. `--force-create` is git's long name for `switch -C`, so refusing it follows B2. Mutants N21 to N25 are killed (r2). Second reading: agrees (round 2).
+The rules of B2 (`anywhere`) and B3 (`inMain`), with A1's three forms. `--force-create` is git's long name for `switch -C`, so refusing it follows B2. This round I broke the rules' refused and harmless forms one by one: all killed. Second reading: agrees (round 2).
 
-- `scripts/git-guard-lib.mjs:116-132`
-```js
-function bashPath(path, ctx) {
-  const p = ctx.win32 && ctx.tmp ? path.replace(/^\/tmp(?=\/|$)/, () => ctx.tmp) : path;
-  return slashes(p, ctx.win32);
-}
-
-/** `target` as a path, absolute or still relative, or null when it cannot be read from the text. */
-function readPath(target, ctx) {
-  let t = target.replace(/^~(?=$|[\\/])/, () => ctx.home);
-  t = t.replace(/\$\{((?:env:)?\w+)\}|\$((?:env:)?\w+)/gi, (all, braced, plain) => ctx.lookup(braced ?? plain) ?? all);
-  if (/[$*?{}]/.test(t) || t.startsWith('~')) return null; // braces: `-C {}` under xargs
-  return ctx.ps ? slashes(t, ctx.win32) : bashPath(t, ctx);
-}
-
-// A folder is known only when the whole command has been read (a later `mkdir`
-// counts), so it is kept as where it was reached from: a path, null when
-// unreadable, or `{ to, from, moved }`, `moved` for a `cd` as opposed to `-C`.
-const step = (from, target, ctx, moved) => ({ from, moved, to: target === null ? null : readPath(target, ctx) });
-```
-The fix for F2. Git Bash's `/tmp` is the temporary folder; PowerShell has no such name, so leaving it alone there is right. A session folder given as `/tmp/…` is mapped for both tools (line 294). Corrected: its tests, the gap in r2 F13, are now complete. Second reading: agrees; the temporary folder is the one `cygpath` gives here (round 2).
-
-- `scripts/git-guard-lib.mjs:229-231` and `:277-278`
+- `scripts/git-guard-lib.mjs:231-233` and `:279-280`
 ```js
     if (command === 'mkdir' || (ps && (command === 'md' || (command === 'new-item' && values.some((v) => /(^|:)directory$/i.test(v)))))) {
       out.creates = true;
@@ -234,7 +276,7 @@ The fix for F2. Git Bash's `/tmp` is the temporary folder; PowerShell has no suc
 ```
 Which commands create a folder: A1's three, and PowerShell's own names for `mkdir`. Leaving out `ni` can only cause a false refusal, never a miss. Second reading: agrees with A1's wording; its consequences are in r2 F15 (round 2).
 
-- `scripts/git-guard-lib.mjs:242-262`
+- `scripts/git-guard-lib.mjs:244-264`
 ```js
 function findCall(words, from, dialect, scope, ctx, out) {
   for (let g = 0; g < words.length; g++) {
@@ -321,7 +363,7 @@ try {
   );
 }
 ```
-Worktrees share the common git folder, clones don't, and only the main checkout has both folders equal. No command text reaches a shell, and every error ends in a refusal (Q2 a). Corrected: the repeated questions to git (r2 F14) are now stopped in `judge`; this file didn't change. Second reading: agrees; its note about asking once per call is settled by F14's fix (round 2).
+Worktrees share the common git folder, clones don't, and only the main checkout has both folders equal. No command text reaches a shell, and every error ends in a refusal (Q2 a). The repeated questions to git (r2 F14) are stopped in `judge`; this file didn't change. Second reading: agrees; its note about asking once per call is settled by F14's fix (round 2).
 
 - `scripts/shell-words.mjs:16` and `:203-206`
 ```js
@@ -333,11 +375,11 @@ const WORD_END = /^($|[\s;&|()<>])/;
         endCommand();
         i++;
 ```
-The fix for F11. `-I{}` and `HEAD^{commit}` stay words in Bash, while `{ git push; }` and PowerShell's `{git push}` are still read. Mutants N33 to N38 are killed (r2). Second reading: agrees (round 2).
+The fix for F11. `-I{}` and `HEAD^{commit}` stay words in Bash, while `{ git push; }` and PowerShell's `{git push}` are still read. Mutants N33 to N38 are killed (run again this round). Second reading: agrees (round 2).
 
 ## Live check
 
-Decided again from the whole branch: still owed. The steps are carried from r2, word for word.
+Decided again from the whole branch: still owed. The steps are carried from r3, word for word.
 
 - owed: rule 2 (`.claude/settings.json`), and rule 3 for the first five "Not checked" items.
 - Every refused command names a remote, a stash or a branch that doesn't exist, or has no effect, so a failed hook does no harm. `<wt>` is `C:/Users/eric/src/compliance-check-agent-wt/14-block-unsafe-git`; no port is needed.
@@ -351,7 +393,7 @@ Decided again from the whole branch: still owed. The steps are carried from r2, 
 
 ## Not checked
 
-Carried from r2; all still true.
+Carried from r3; all still true.
 
 - Whether Claude Code runs the hook in a session, in an agent it starts and in PowerShell (AC9). I only ran the script by hand.
 - Whether `onFailure: "block"` refuses when the script is missing, crashes on start or passes 10 seconds. The tests pin the setting, not its effect.
@@ -359,131 +401,152 @@ Carried from r2; all still true.
 - `npm run push-branch` and `npm run deliver` under a live hook (AC6). By reading the text, both pass.
 - What happens when the session's own folder has been deleted: Claude Code may then fail to start the hook, which would block every command.
 - A session started in a subfolder such as `src/`: whether Claude Code loads this `settings.json` there.
-- How real PowerShell treats the PowerShell forms: no reviewer had a PowerShell tool, so those cases rest on reading. The past commands replayed in round 2 include none from PowerShell.
-- Linux and macOS. The new `/tmp` test names Linux as the platform but ran on Windows.
+- How real PowerShell treats the PowerShell forms: those cases rest on reading. The past commands replayed in round 2 include none from PowerShell.
+- Linux and macOS. The `/tmp` test names Linux as the platform but ran on Windows.
+- The project's past commands were last replayed in round 2, not in round 3 or this round.
 
 New this round:
 
-- I didn't replay the project's past commands again. I compared the old and new rules on generated commands instead (see "Verified myself").
+- AC8 on a quiet computer. My two series ran beside other work; see "Verified myself".
 
 ## Earlier rounds
 
 - r1: rework — F1 a, F5 a and F6 a decided (eric@laptop-ddhcbne9); F2, F4 to F8 and F11 fixed; F1 and F3 finished in r2's rework (F12, F13); F9 left as rare; F10 settled in the live-check steps
 - r2: rework — F12, F13 and F14 fixed; F15 left as rare
+- r3: rework — F17 fixed (`43055cf`); F16 left as rare
 
 ---
 Evidence: what the verdict rests on.
 
 ## Passes
 
+All ten were run on the whole branch, because F18 makes the round full.
+
 | # | Pass | Result |
 | --- | --- | --- |
-| 1 | Intent and plan match | pass: the commit does F12 to F14 and nothing more; plan S2's "once per folder" now holds |
+| 1 | Intent and plan match | pass: since `4633bf0` the only changes outside `intents/` are F17's row and the three commits in `konmari.md`; the plan gained only a progress entry |
 | 2 | Type check | pass; the only error is the owed live check |
-| 3 | Behaviour against the spec | pass for the fix (B4 with A1, AC8); the rest carried from r2 |
-| 4 | Tests prove the behaviour | finding (F17): the changed lines are proven, but the fix left an older rule without a test |
-| 5 | Conventions | pass on the fix |
-| 6 | Numbers in prose | pass: 308 product, 1062 kit and 324 guard tests reproduced, and the 7 changed lines. The progress entry's times were higher than mine, but show the same thing: 10 calls cost about as much as 1 |
-| 7 | Documentation | carried from r2 (pass); no document changed, and the fix makes none untrue |
-| 8 | Guardrails and hygiene | pass on the fix: no dependency, no secret, lint green, no warning cap raised |
-| 9 | Repository-specific footguns | carried from r2 (the list is empty) |
-| 10 | Architecture | pass on the fix: the rules stay pure, and the memory lives inside one call of `judge`; no `konmari.md` yet |
+| 3 | Behaviour against the spec | pass: no deviation in 27 ordinary commands of my own, each judged from four places. AC9 and part of AC5 and AC6 wait for the live check |
+| 4 | Tests prove the behaviour | finding (F18), with F19 and F20 worth a look: the tests prove the rules, the folder and the failures, but not that every call in a command is judged |
+| 5 | Conventions | pass |
+| 6 | Numbers in prose | pass: 308 product, 1063 kit and 325 guard tests reproduced, also "324 of 324 without the row, 1 of 325 fails with it" |
+| 7 | Documentation | pass: the texts in `CLAUDE.md`, `sdlc.md` and `REVIEW-POLICY.md` match the code |
+| 8 | Guardrails and hygiene | pass: no dependency, no secret, lint green, no warning cap raised |
+| 9 | Repository-specific footguns | pass (the list is empty) |
+| 10 | Architecture | pass: pure rules apart from the hook's I/O (principles 3, 6, 9), and the tidy-up removes a duplicate (5). F18 falls under principle 10. The KonMari commits stay in reach, touch no test and match `outcome: kept` |
 
-Tier, decided again from the whole branch: Reviewed, by the path table (`.claude/settings.json`, `REVIEW-POLICY.md`) and by `review_tier: reviewed`.
+Tier, decided again from the whole branch: Reviewed, by the path table (`.claude/settings.json`, `REVIEW-POLICY.md`, the guard's scripts) and by `review_tier: reviewed`.
 
 ## Type check
 
 ```
 type-check: FAIL (intent 14, feature)
   error: A live check is owed and not recorded. Do the steps in intents/14-block-unsafe-git/review.md → ## Live check, then set live_checked: <stamp> in intents/14-block-unsafe-git/metadata.yml.
-  note:  11 file(s), 1479 line(s) changed outside intents/.
+  note:  11 file(s), 1482 line(s) changed outside intents/.
 exit 1
 ```
 This is the maintainer's to clear, not rework.
 
 ## Mutants
 
-This round: 12 breakages of `scripts/git-guard-lib.mjs`, each in its own clone outside the repository, against the four guard test files. The harness checked that the text to change occurred exactly once and that the file changed; the unbroken copy passed 324 of 324. All 12 killed. The reviewer first reported R4 as surviving; see the coordinator's lines below.
+No result below is carried. Every breakage ran on `9d64d2c`, in copies outside the repository, against the four guard test files; the slow file (`git-guard.test.mjs`) ran only for what the other three left alive. Line endings were normalised first. The harness required the text to occur exactly once and the file to change. The unbroken copy passed 325 of 325.
+
+- **The breakages in round 3's tables:** 61 runs (M56b, N15 and N18 are in both of its scripts), 55 killed and 6 survived. These are the coordinator's survivors on `c736f91` without M29. Each survivor was also checked for its effect.
+- **New breakages of the folder rules and what surrounds them, with four survivors of round 1:** 80 runs, 53 killed, 27 survived.
+- **New breakages of the rules, the options, the word splitter, the hook and the settings:** 120 runs, 102 killed, 18 survived.
+
+**Did another case lose its test like M29?** Yes, one: U3b (F19). I ran the same breakages on round 2's code with round 2's tests. U3b is the only one killed there that survives now. 11 of the 141 couldn't be applied there, because the code they change came later.
+
+Which rows hold the rules for unreadable and missing folders:
+
+| Rule | Breakages | What kills them |
+| --- | --- | --- |
+| `readPath`, lib:127-128 | `$`, `*` or braces readable; an unreadable target read as `.` or `/`; an unknown variable read as empty | `$`, `.`, `/` and empty: 7 to 11 failures each. `*`: only `cd ../clone* && git push`. Braces: only the xargs test. `~name` and `?`: nothing (F20) |
+| `folderPath`, relative after unreadable, lib:150 | M29, U3 (the target alone), U3c (M29 for `-C` only) | only F17's row; U3b: nothing (F19) |
+| `folderPath`, unreadable target, lib:146 | keeps the folder before it, for both, for `cd` only, for `-C` only | 11, 10 and 2 failures |
+| `folderPath`, failed `cd`, lib:154 | N2, P1 to P5, and one folder too far back | the A1 table, the `cd C:/nowhere` rows and the PowerShell test |
+| `step`, lib:135, 223 and 274 | forgets where it came from; `-C` as `cd`; `cd` as `-C` | 5, 1 and 10 failures. With two `-C`, the first ignored: nothing (F20) |
+| `keep`, lib:308 | always false; `exists` ignored; only `exists`; N4; N5 | 29, 23, 6, 5 and 1 failures |
+| `judge` after them, lib:316-322 | unreadable passes; unreadable skips B3; `worktree add` ignored; missing always refused; missing not skipped; M54 | 22, 1, 1, 7, 7 and 1 failures |
+| `judge`, the last `continue`, lib:323 | V1, V2, J9 | nothing (F18) |
+
+Survivors:
 
 | Mutant | Result |
 | --- | --- |
-| R4 lib:303, the answers are kept outside `judge`, across calls | killed by "git is asked once per folder" (corrected by the coordinator) |
-| M56b lib:158, `GIT_DIR` not inherited by brackets and `bash -c` | killed by the two new `export GIT_DIR=x` rows |
-| N15 lib:117, `/tmpx` read as `/tmp` | killed by the `/tmp` test |
-| N18 lib:117, `/tmp` replaced outside Windows | killed by "outside Windows /tmp is the folder it names" |
-| P1 lib:151, `?? path` put back | killed by the "cannot be read" row and the PowerShell test |
-| P2 lib:151, always unreadable after a failed `cd` | killed by "`cd C:/nowhere; git push` passes" and one more row |
-| P3 lib:151, also for `git -C` | killed in both `git-guard-lib.test.mjs` and `git-guard.test.mjs` |
-| P4 lib:151, line removed | killed by 11 failures, among them the A1 table |
-| P5 lib:151, only when the earlier folder is readable | killed by the same two tests as P1 |
-| R1 lib:304, answers not remembered | killed by "git is asked once per folder" |
-| R2 lib:315, the loop asks `folder` directly | killed by the same test |
-| R3 lib:304, one answer for every folder | killed by "a missing folder that passes does not end the check" |
-
-Carried from r2, not run again. Dropped there: the rows for M56b, N1, N15 and N18, which are killed above (N1's change is now the code, and P1 is its reverse). Corrected: lib:303 is now lib:306.
-
-| Mutant | Result in r2 |
-| --- | --- |
-| N9 lib:229, `md` also creates a folder in Bash | survived; Bash has no `md`, so no real effect |
-| N20 git-guard.mjs:67, hook passes no `exists` | survived; same verdict, one more question to git |
+| V1 lib:323, a main-only call elsewhere ends the check | **survived (F18)** |
+| V2 lib:323, a call in another repository ends the check | **survived (F18)** |
+| V4 lib:309, only the last call is judged | **survived (F18)** |
+| J9 lib:323, `continue` → `return null` (V1 and V2 together) | **survived (F18)** |
+| U3b lib:150, M29 for `cd` only | survived (F19); killed in round 2 |
+| N9 lib:231, `md` also creates a folder in Bash | survived; Bash has no `md`. Corrected: if someone types it anyway, a call after a failed `cd` would pass |
+| N20 git-guard.mjs:67, hook passes no `exists` | survived; by reading the same verdict, with one more question to git |
 | N26 lib:44, `--sort` skipped for every verb | survived; no other guarded verb has `--sort` |
-| N29 lib:245, any quoted first word is read, not only git | survived; the spec speaks of git only (r2 F15, quoted shell) |
-| N39 lib:152, a folder's path isn't remembered | survived; same verdict, only slower on long chains of failed `cd`s |
-| N40 lib:144, a path starting with `/` not absolute | survived in r2; killed at `c736f91` (corrected by the coordinator) |
+| N29 lib:247, any quoted first word is read, not only git | survived; the spec speaks of git only (r2 F15) |
+| N39 lib:155, a folder's path isn't remembered | survived; no difference in 588,000 cases, only slower |
 | N41 git-guard.mjs:38, a file counts as a folder | survived; by reading, git then fails and the hook refuses |
-| M29 lib:144, an unreadable folder read as `/` | killed in r2; **survives now** (F17, corrected by the coordinator) |
+| Q2 and Q5 lib:128, `~name` and `?` readable; T4 lib:274, the first of two `-C` ignored; C2 and C3 lib:222 and 227, `pushd` and `popd` alone; C7 lib:190, a bracket starts in the session's folder; C9 lib:201, a PowerShell variable set by a command read as empty; C10 lib:218, `D=…` before a command sticks; C20 and C21 lib:104-105, `chdir`, `sl`, `Push-Location`, `Pop-Location`; H5 lib:269, `GIT_WORK_TREE=` before git; Z4 lib:112, `/cygdrive/` | survived; each can let a rare form through (F20) |
+| Keywords one by one, lib:103: `else`, `elif`, `if`, `while`, `until`, `!`, `time`, `builtin`, `command`; `zsh` and `dash`, lib:107; `--namespace` and `--config-env`, lib:275; `HEAD@{1}` in PowerShell, shell-words:184 | survived; same (F20) |
+| O2 lib:45, `--name=value` kept whole | survived; `git switch --force-create=x` would then pass in a worktree; rare |
+| Q11 and C19 lib:182 and 201, `~` or `$name` inside a variable's value; C15 lib:172, case ignored in Bash; C23 and C24 lib:255 and 260, an inner shell starts unreadable; B27 lib:82, `worktree move --force`; H9 lib:279, any `worktree` verb counts as `add`; Z3 lib:112, `/c/` mapped on Linux | survived; in the cases I tried they only refuse too much or change the message |
+| H6 lib:274, `git -C` without a path; U7 lib:153, every drive root is `C:/` | survived; no difference in the cases I tried |
+| M62, M63, M67, M78 (round 1's) | survived, as in round 1 |
+
+Killed:
+
+| Mutant | Result |
+| --- | --- |
+| M29 lib:150, an unreadable folder read as `/` | killed by F17's row, and only by it |
+| M56b lib:161, `GIT_DIR` not inherited by brackets and `bash -c` | killed by the two `export GIT_DIR=x` rows |
+| N15 lib:117, `/tmpx` read as `/tmp` | killed by the `/tmp` test |
+| N18 lib:117 and N40 lib:147, `/tmp` replaced outside Windows; a path starting with `/` not absolute | killed by "outside Windows /tmp is the folder it names" |
+| P1 lib:154, `?? path` put back | killed by the "cannot be read" row and the PowerShell test |
+| P2 lib:154, always unreadable after a failed `cd` | killed by "`cd C:/nowhere; git push` passes" and one more row |
+| P3 lib:154, also for `git -C` | killed by "`git -C C:/nowhere push` passes" |
+| P4 lib:154, line removed | killed by 10 failures in the quick test files, among them the A1 table |
+| P5 lib:154, only when the earlier folder is readable | killed by the same two tests as P1 |
+| R1 lib:306, answers not remembered; R2 lib:317, the loop asks `folder` directly; R4 lib:305, answers kept across calls of `judge` | killed by "git is asked once per folder" |
+| R3 lib:306, one answer for every folder | killed by "a missing folder that passes does not end the check" |
 | M5, M36, M54, M55, M56 (round 1's other five) | killed by `git-guard-lib.test.mjs` |
-| The missing folder and what creates one, lib:151, 229, 278, 306 (N2 to N8, N10 to N12) | killed by the B4 and A1 tables |
-| Drive root, lib:150 (N13) | killed by `cd .. && cd clone && git push` |
+| The missing folder and what creates one, lib:154, 231, 280, 308 (N2 to N8, N10 to N12) | killed by the B4 and A1 tables |
+| Drive root, lib:153 (N13) | killed by `cd .. && cd clone && git push` |
 | `/tmp` not mapped, mapped in PowerShell, not for the session folder, not passed by the hook (N14, N16, N17, N19) | killed by the `/tmp` test and `git-guard.test.mjs` |
 | `-B`, `-C`, `--force-create`, `branch -C`, `--sort` (N21 to N25) | killed by the B2 and harmless-neighbour tables |
 | Quoted git never, anywhere, only as the first word (N27, N28, N30) | killed by the B5, A1 table |
-| Braces, lib:125 and shell-words:16, 203 (N31, N33 to N38) | killed by the brace tests and `shell-words.test.mjs` |
+| Braces, lib:128 and shell-words:16, 203 (N31, N33 to N38) | killed by the brace tests and `shell-words.test.mjs` |
 | Words copied for every word (N32) | killed by the 50,000-word test |
 | Unreadable folder passes; `bash -c "mkdir"` not seen (N42, N43) | killed by the B4 tables |
+| New: the B2 and B3 rules' refused and harmless forms; value letters; quoting (B8); only the first call judged | killed by the B2, B3, B4, B8 and harmless-neighbour tables |
+| New: comments, here-documents, quotes, substitutions, redirections, PowerShell strings in `shell-words.mjs` | killed by `shell-words.test.mjs` and the B5 tables |
+| New: the hook script (10) and `settings.json` (3) | killed by `git-guard.test.mjs` |
 
-Re-run by the coordinator: M56b, N15, N18, P1 and R1 (the fix had to catch them) and R4.
+For the coordinator to re-run: V1, V2, V4, J9 and U3b (alive now; F18's rows must kill the first four), M29 (killed), and N9, N20, N26, N29, N39 and N41 (alive). The scripts are `run.mjs`, `new.mjs`, `new2.mjs` and `f18.mjs` in `C:/Users/eric/AppData/Local/Temp/claude/s/901103730194/scratchpad/s14-rev4/`.
 
 ## Verified myself vs. taken on trust
 
 Verified myself this round (earlier rounds: `review-history.md`):
 
-- `npm run verify`: exit 0, 3 min 28 s, four PASS; 308 product and 1062 kit tests, no kit test failed or skipped.
-- **F12, both directions.** I put 388,962 generated cases to the old and the new `judge`: up to three steps (`cd`, `pushd`, `popd`, `mkdir`, `git clone`, `git worktree add`, brackets, `git -C` and more) and then a command, in Bash and PowerShell, from a main checkout, a worktree and a clone.
-  - 7,104 verdicts differ. All go from passed to refused, with the "write the path out" message.
-  - All of them contain an unreadable folder and a `cd` or `pushd` to a missing full path, and none contains a command that creates a folder. Nothing that was refused now passes.
-- **F14.** In those same cases the new code never asked `folder` more often than the old.
-- **The real hook**, old and new version, in a throwaway repository and clone, since deleted. No refused command was run; the hook only got its text.
-  - F12's command: 0 before and 2 now, in Bash and PowerShell.
-  - Still passing: `cd "$X"; cd <clone>; git push`, and an unreadable folder followed by `git clone u C:/nowhere; cd C:/nowhere; git push`.
-  - Two folders in one command are kept apart: calls in the clone, then `git push` in the repository, is refused, and so is the reverse order.
-- **Speed**, 15 runs each, two series, median / largest in ms for the whole hook in a clone. A first series, run beside other work, was too uneven to use.
+- **Coordinator, re-run:** `npm run verify` at `9d64d2c`: exit 0, four PASS, 308 product and 1063 kit tests, none failed or skipped. Same as the reviewer.
+- **Coordinator, re-run:** `npm run check:intent`: the owed live check only, 11 files, 1482 lines.
+- **Coordinator, re-run:** every breakage of rounds 2 and 3 but N1: M29 is killed by F17's row; N9, N20, N26, N29, N39 and N41 survive; all others are killed.
+- **Coordinator, own script:** V1, V2, V4, J9 and U3b all survive as the tests are. With F18's three rows and F19's row the unbroken code passes, and each breakage is killed by the row meant for it.
 
-| | Old | New |
-| --- | --- | --- |
-| Node alone | — | 62/80 and 49/63 |
-| 1 guarded call | 122/172 and 96/111 | 115/143 and 105/121 |
-| 5 calls | 168/247 and 163/185 | 110/138 and 102/113 |
-| 10 calls | 230/330 and 240/259 | 94/110 and 104/128 |
-| 20 calls | 389/485 and 406/432 | 130/167 and 101/125 |
-| Refused push | — | 104/130 and 112/151 |
-
-  The medians include Node's own start, so the hook adds well under AC8's 150 ms.
-- `sdlc:scan --sample-due auto --exclude 14`: sampled: no.
-- `main` is still at the branch's base (`2725675`). The worktree is clean at `4633bf0`. I changed no tracked file, pushed nothing and committed nothing.
-
-- **Coordinator, re-run:** `npm run verify` in the worktree at `7d6069a` (code as at `4633bf0`): exit 0, four PASS, 308 product and 1062 kit tests. Matches.
-- **Coordinator, re-run:** `npm run check:intent`: the owed live check only, 11 files, 1479 lines. Matches.
-- **Coordinator, re-run:** M56b, N15, N18, P1 and R1, each in a clone against the four guard test files (324 tests): all killed. Matches.
-- **Coordinator, re-run:** R4: killed, where the reviewer reported it as surviving. **Mismatch**, which stopped the run (`re-check mismatch`); the maintainer resumed it with "/auto 14". The cause: the reviewer's script removed the line `const answers = new Map();` only when it ended in LF, and its clones had CRLF. The line stayed and hid the new one, so nothing was broken. Repeating the reviewer's edit in a new clone left both lines in place, and 324 of 324 passed. With the line really moved out of `judge`, one test fails. The reviewer's other 11 breakages change text within one line, so line endings don't affect them.
-- **Coordinator:** an earlier version of this report (`76b7d69`) said that R4 survived this re-run. That was wrong, and `09a5e56` took it back.
-- **Coordinator, re-run:** F12 with the real hook: `cd "$X"; cd C:/nowhere; git reset --hard` is refused.
+- `npm run verify`: exit 0, 4 min 56 s, four PASS; 308 product and 1063 kit tests, no kit test failed or skipped, no lint warning.
+- `npm run check:intent`: the owed live check only.
+- **F17:** `43055cf` is one added line. In a copy at `d0cc2c6`, without the row, M29 survives all 324 tests. At HEAD it fails one test, the new row.
+- **What changed since `4633bf0`:** outside `intents/`, only `7817cdf`, `858851f`, `d0cc2c6` and `43055cf`.
+- **F18 and F19:** the real hook refuses F18's three commands and `cd "$X"; cd ..; git push`. With the breakage in, the hook gave exit 0 for V1, V4 and U3b; V2 I ran through the tests only. No refused command was run; the hook only got its text.
+- **That breakages change something:** I compared `judge` with and without most of the breakages of the rules file on 588,000 generated cases, and put a specific command to 26 survivors.
+- **Speed**, 15 runs each, two series beside other work, median / largest in ms: Node alone 102/131 and 93/182; `git status` 135/220 and 120/283; refused push 240/366 and 209/261. By the median the hook adds 116 to 138 ms, under AC8's 150 even here. Round 3's quieter figures stand; the code changes since then are only the tidy-up.
+- `sdlc:scan --sample-due manual --exclude 14`: sampled: no.
+- `main` has moved to `114b230` since round 3, with only §16's intent files. No overlap with this branch.
+- The worktree is clean at `9d64d2c`. I changed no tracked file, pushed nothing and committed nothing. I ran all breakages in my own copies, which are still in the folder named above.
 
 Taken on trust:
 
 - Claude Code's documentation, as the spec quotes it, on `PreToolUse`, `onFailure` and `!`.
-- Rounds 1 and 2 for everything the fix didn't touch, including round 2's replay of 1,318 past commands.
-- The exact times in the implementer's progress entry; I reproduced their pattern, not the values.
+- The replay of 1,318 past commands (round 2), and the comparisons of the old and new `judge` in round 3 and the KonMari check.
+- The second readings from rounds 1 to 3.
 
 ## KonMari check
 
