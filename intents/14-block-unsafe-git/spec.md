@@ -13,17 +13,17 @@ at them and records the decisions that have no other home.
 
 ## Decisions
 
-What you decide: answer Q1 and Q2 (or say all recommended), then `spec_accepted`.
+What you decide: nothing open; Q1 and Q2 are answered below.
 
 ### Open questions
 
 **Q1. How does something you explicitly ask for get through?** (B7)
 a) the hook always refuses, and the agent gives you the exact command to run yourself, by typing `! <command>` in the session or in your own terminal · b) Claude Code asks you on screen each time, and you approve or refuse there
-Recommend a: nothing waits for you. With b, a mistaken command stops an unattended run until you answer, and a prompt is easily approved by reflex. The cost of a is that you type or paste a command in the rare case, like the first push of `main`.
+Recommend a: nothing waits for you. With b, a mistaken command stops an unattended run until you answer, and a prompt is easily approved by reflex. The cost of a is that you type or paste a command in the rare case, like the first push of `main`. → taken: a
 
 **Q2. What happens when the hook itself breaks?** (B8)
 a) shell commands are refused until it is repaired · b) they run unchecked, with a notice
-Recommend a: with b, a broken hook looks like a working one. With a, the agent can still repair it with its file tools, and your own terminal isn't affected.
+Recommend a: with b, a broken hook looks like a working one. With a, the agent can still repair it with its file tools, and your own terminal isn't affected. → taken: a
 
 ### Weak points
 
@@ -43,7 +43,7 @@ Recommend a: with b, a broken hook looks like a working one. With a, the agent c
 
 ### Answers and amendments
 
-None.
+- 2026-12-23T10:06Z eric@laptop-ddhcbne9: "yes, all recommended, record spec_accepted for §14 and §15" — Q1 a, Q2 a
 
 ## Sources that apply
 
