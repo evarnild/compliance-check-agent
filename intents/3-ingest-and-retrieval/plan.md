@@ -260,3 +260,5 @@ this line is the implementer's to edit. -->
 - **Rework after review round 2** (2026-12-23, be4d7ba), tests and `src/testing/` only. Verify green: 488 product tests, 738 kit tests. S8 stays open.
   - F14: `arrangingRanker` records the documents. For each case, the documents and the LLM's whole prompt are compared with the text built from the shipped files in the merged list's order. " EXPECTED" after each expected section, given to the ranker only and to the LLM only: both killed.
   - F11: one assertion each for `r2-cli-no-usage-in-report`, `r2-missed-cell`, `r2-case-cell` and `r2-price-other-device`; all four killed.
+
+- **S8, as A2 shrinks it** (2026-12-23, 22bdc7b), documentation only. `docs/retrieval.md` for the present default, linked from README.md and CLAUDE.md. One local `npm run eval:retrieval`, no key set: keyword 0.907 / 0.804, vector 0.863 / 0.838, merged 0.922 / 0.941 (recall@5 / MRR), target missed, exit 1; the report was deleted. No paid run, no change of the default, no report file. Verify green: 488 product tests, 738 kit tests. `docs/architecture.md` and the code comments needed no change. AC12 is not met (A2).
