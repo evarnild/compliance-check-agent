@@ -48,6 +48,8 @@ Recommend a: otherwise an agent could wave its own key through, and the branch i
 - **A2.** 2026-12-23T11:10Z eric@laptop-ddhcbne9: "/auto 15, all recommended", in answer to review round 1
   (F6 a, F7 a, F8 a, F13 a). B1: UTF-16 files. B2: more ways to write an assignment. B6: what
   the change is compared with. B8: a date in the future.
+- **A3.** 2026-12-23T11:15Z eric@laptop-ddhcbne9: "/auto 15, both a", in answer to the rework's stop: the
+  wider rule read inline code in Markdown, and a lookup such as `env[…]`, as secrets. B2 changed.
 
 ## Sources that apply
 
@@ -83,7 +85,8 @@ What I tried on this repository, on 2026-12-23:
   3 characters or more in it *(A1)*; and a literal text of 12 characters or more assigned to a name like `api_key`, `secret`,
   `token` or `password`. That holds with and without quotes, in either case, inline as in
   `NAME=value command`, in JSON inside JSON, and as a fallback after `||` or `??`. An unquoted
-  value that is code doesn't count: one that holds `(`, or starts with a name and a dot *(A2)*.
+  value that is code doesn't count: one that holds `(`, or starts with a name and a dot *(A2)*
+  or a name and `[` *(A3)*. Nor does a text in backticks that starts with a space or a comma *(A3)*.
 - **B3.** A finding fails the check. It shows the file and line, or the commit, the kind, and
   a short fingerprint. It never shows the value or any part of it, on any path, errors
   included.
