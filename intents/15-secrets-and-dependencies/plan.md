@@ -151,3 +151,21 @@ The existing assertion on the four names in `CHECKS` becomes six; no other asser
 <!-- The implementer appends here, one entry per phase: date, commits, what
 shipped, test counts, anything that diverged from the plan. Nothing above
 this line is the implementer's to edit. -->
+
+### 2026-12-23 — subtasks 0 and 1, part of 2 — STOPPED for a decision
+
+- Commits: `f11b5b9` (WIP).
+- Shipped, not wired into anything and without tests: `scripts/secrets-lib.mjs`,
+  `scripts/accepted-lib.mjs`, `scripts/secrets-io.mjs`, `scripts/check-secrets.mjs`, and
+  `accepted-findings.json` with the four values of AC8. `package.json`, `verify` and the two
+  pushers are unchanged.
+- Subtask 0: no changed meaning found in the entries read.
+- Stopped: `node scripts/check-secrets.mjs` still reports 7 findings (0.6 s run). All are the
+  kind `address-password`, one fingerprint, a one-letter stand-in password in made-up test
+  addresses: `src/cli/db.test.ts:110,127`, `src/db/config.test.ts:87,149,151,152,158`. It is
+  not one of AC8's four values, and neither spec nor plan sets a minimum password length.
+  No entry was added.
+- Tests: `npm run verify` green before this entry (test 308 passed; test:kit 738 passed);
+  no new tests yet.
+- `npm run check:intent` FAILs: `metadata.yml` has `auto_round: 0`, outside 1 to 3. Not mine
+  to edit.
