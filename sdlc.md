@@ -119,7 +119,9 @@ Merging goes in this order:
 5. `npm run spawn -- <id> --remove`, if you used a worktree.
 
 You can ask Claude to do the merge, the push or the removal, each only when
-you ask for it, for that change, in the current conversation. `/deliver <id>`
+you ask for it, for that change, in the current conversation. Outside
+`/deliver` (and `npm run spawn -- <id> --remove` for the removal), Claude gives
+you the command to run yourself. `/deliver <id>`
 does all of it in order and stops at the first step that fails
 (`/deliver <id> --dry-run`, or "can §N ship?", only reports). If you approve
 the live-check result (or ran the check yourself), say so in the same message. Run it from the main checkout, on

@@ -126,8 +126,8 @@ rules below or with `intents/README.md` and `REVIEW-POLICY.md`, those win.
   worktrees.
 - **The git guard.** Before every Bash and PowerShell command a hook,
   `scripts/git-guard.mjs`, refuses one that would, in this repository, push by
-  hand, discard uncommitted or stashed work, delete or force-move a branch,
-  force-remove a worktree or rewrite git's records, and, in the main checkout,
+  hand, discard uncommitted or stashed work, delete, force-move or overwrite a
+  branch, force-remove a worktree or rewrite git's records, and, in the main checkout,
   switch branches, merge, rebase, cherry-pick or pull without `--ff-only`. The
   refusal says what to use instead; a command a maintainer asked for, they run
   themselves. It reads the command's text, so it misses a git call in a script,
