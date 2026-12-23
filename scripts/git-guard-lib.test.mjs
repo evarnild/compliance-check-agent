@@ -46,6 +46,7 @@ describe('B2: refused in every checkout of the repository', () => {
     ['git restore -sSTABLE a', 'restore'], // the S belongs to the source's name
     ['git checkout -- src/a.ts', 'checkout-discard'],
     ['git checkout .', 'checkout-discard'],
+    ['git checkout ./', 'checkout-discard'],
     ['git checkout HEAD -- a', 'checkout-discard'],
     ['git checkout --force main', 'checkout-discard'],
     ['git checkout -qf main', 'checkout-discard'],
@@ -168,6 +169,8 @@ describe('B4: the folder a call acts on', () => {
     [`cd .. && cd clone && git push`, MAIN],
     [`pushd ${OTHER} && git push; popd`, MAIN],
     [`if true; then cd ${OTHER}; git push; fi`, MAIN],
+    [`pushd ${MAIN}; popd; git push`, OTHER], // popd goes back to where pushd was
+    [`D=${OTHER}; (cd $D && git push)`, MAIN], // a bracket has the shell's variables
     [`git checkout -bfix`, WT],
     [`git switch -cfix`, WT],
     [`cd ~ && git push`, MAIN],
@@ -208,6 +211,7 @@ describe('B4: the folder a call acts on', () => {
 
   each([
     ['cd "$SOMEWHERE" && git push'],
+    ['cd "$SOMEWHERE"; cd sub; git push'], // relative to a folder that can't be read
     ['cd $(git rev-parse --show-toplevel) && git checkout x'],
     ['git -C "$T/repo" push'],
     ['cd - && git push'],
@@ -247,6 +251,10 @@ describe('B4: the folder a call acts on', () => {
       expect(verdict(`${other}; cd C:\\new; git push`, ps), other).toBe('push');
     }
     expect(verdict('Set-Location C:\\nowhere; git push', ps)).toBe('push');
+  });
+
+  it('a missing folder that passes does not end the check', () => {
+    expect(verdict('git -C C:/nowhere push; git push')).toBe('push');
   });
 
   it('an unreadable folder lets a harmless command through', () => {
@@ -432,8 +440,9 @@ describe('B8: quoting it cannot follow', () => {
     expect(verdict(command)).toBeNull();
   });
 
-  it('unclosed quoting inside bash -c counts too', () => {
+  it('unclosed quoting inside bash -c counts too, whatever follows it', () => {
     expect(verdict('bash -c "git push \'x"')).toBe('quoting');
+    expect(verdict('bash -c "git commit -m \'x && git merge y"; bash -c "ls"')).toBe('quoting');
   });
 });
 
