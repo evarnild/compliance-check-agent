@@ -224,3 +224,37 @@ this line is the implementer's to edit. -->
   counting a backtick literal that starts with a space or a comma, leaves no finding anywhere.
 - Git: a merge shows "Binary files differ" for a zero byte or a `-diff` attribute, `--text` or
   not, so F4 and F7 can both be met by reading the blob, without `--attr-source`.
+
+### 2026-12-23 — rework of round 1, with A2 and the two answers ("both a", to be recorded as A3)
+
+- Commits: `d3bf065`, `0c70572`, `7d29a7a`, `2fea9a6`, `11f3ead`.
+- F1: AWS's secret access key is found in the four forms.
+- F2: a key or address straight after an escaped line break or a percent code is found.
+- F3: tests put a made-up key into Git's own message and a ref name, for the three commands. Two
+  Git calls in `check-dependencies.mjs` sent Git's error text straight to the terminal; fixed.
+- F4: what a merge writes is read from the blobs where the log shows "Binary files differ".
+  No `--attr-source`, so no newer Git is needed.
+- F5, F21: an address password runs to the last `@` before `/`, `?`, `#`, a quote or a space.
+- F6, F12: lower-case, spaced, inline, JSON in JSON and fallback assignments; unquoted code is
+  no finding.
+- F7: a file with a UTF-16 mark is read as text, in the files and in the commits.
+- F8: a branch is compared with the commit where it left `main`.
+- F9: npm is asked with `--offline=false`.
+- F10: a row or case for each gap it lists.
+- F11: the warning count is read from the standard output.
+- F13: a date in the future is malformed, by the UTC day passed in.
+- F16: an operator is joined with its version; any other form counts as in the range.
+- F20: `redact` hides by position.
+- F22: a broken lockfile gives a fixed message.
+- F23: the fixing version comes from the part of the range that holds the installed version.
+- Answers: a backtick literal that starts with a space or a comma, and an unquoted value that
+  starts with a name and a square bracket, are no finding.
+- F14, F15, F17, F18, F19: no work, as asked.
+- Sweep, files and history, of `main` (2725675), this branch, §14 (0e9c480) and §3 (125f1ef):
+  nothing beyond the four accepted values.
+- Breakages: M1 to M14, M16 to M21, one in place of M15, and one or more per changed rule, 57 in
+  all. 55 were caught at once; two survived for want of a test row, got one and are caught now.
+- AC9, through `npm run`, computer at 22 to 34 % of 12 logical processors with other agents at
+  work: `check:secrets` 1208, 1227, 1186, 1197, 1193 ms; `check:dependencies` 1758, 1790,
+  1732 ms. A made-up history of 1000 commits with binary and UTF-16 files: under 1 s.
+- Tests: `verify` green, six checks: test 308 passed; test:kit 802 passed. `check:intent` PASS.
