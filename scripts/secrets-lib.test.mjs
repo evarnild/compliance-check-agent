@@ -212,6 +212,11 @@ describe('findSecrets', () => {
     expect(kinds(glue('token', ':', '\t'.repeat(200_000), 'x'))).toEqual([]);
     // Far above what it takes (under a second), far below what it took (tens of seconds).
     expect(Date.now() - started).toBeLessThan(15_000);
+    // The same spaces read twice costs 1,000 readings at most, so it takes a longer line to show:
+    // about 3 s as it is, about 40 s read twice.
+    const again = Date.now();
+    expect(kinds(glue('token', ':', ' '.repeat(16_000_000)))).toEqual([]);
+    expect(Date.now() - again).toBeLessThan(15_000);
     // The middle of a fallback is read for 1,000 characters.
     const after = (length) => glue('apiKey', ' = ', 'a'.repeat(length), ' || "', body(16), '"');
     expect(findSecrets(after(900), 'a.ts')).toHaveLength(1);
