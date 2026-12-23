@@ -3,15 +3,33 @@
 // line and a fingerprint (the start of the value's SHA-256).
 import { createHash } from 'node:crypto';
 
+// Also right after an escaped line break or a percent code, as JSON texts and addresses write them.
+const ESCAPED = '(?<=\\\\[nrt])|(?<=%[0-9A-Fa-f]{2})';
 // Not inside a longer word: `risk-management-summary` holds `sk-`.
-const START = '(?<![A-Za-z0-9_-])';
+const START = `(?:(?<![A-Za-z0-9_-])|${ESCAPED})`;
 const key = (body) => new RegExp(`${START}(?:${body})`, 'g');
 
 // A name whose literal value is taken for a secret.
-const NAME = 'api[_-]?key|secret(?:[_-]?key)?|token|password|passwd';
+const NAME = '(?:api[_-]?key|secret[_-]?access[_-]?key|secret(?:[_-]?key)?|token|password|passwd)';
+// What separates the name from its value: not `==`, `=>` or `::`.
+const IS = '(?::=|=(?![=>~])|:(?![:=]))';
+// After the name: its closing quote, which JSON inside JSON escapes, and a type.
+const NAMED = `${NAME}(?:\\\\*["'\`])?(?:[ \\t]*:[ \\t]*string)?[ \\t]*${IS}[ \\t]*`;
+// A literal in quotes, on one line. A passphrase may hold spaces.
+const QUOTED = '(?<quote>\\\\*["\'`])(?<value>(?:(?!\\k<quote>)[^\\n]){12,})\\k<quote>';
 
-// One row per pattern: the kind and what matches. A named group `value` is the
-// secret; without one, the whole match is.
+/** An unquoted value without what closes a list or a statement, or null when it is too short or is code. */
+function unquoted(raw) {
+  let value = raw;
+  // Not past a stand-in: the brace of `${NAME}` is its own.
+  while (!PLACEHOLDER.test(value) && /[,;)\]}\\]$/.test(value)) value = value.slice(0, -1);
+  const code = value.includes('(') || /^[A-Za-z_$][\w$]*\??\./.test(value);
+  return value.length >= 12 && !code ? value : null;
+}
+
+// One row per pattern: the kind, what matches and, when the match needs a
+// second look, what of it is the value. A named group `value` is the secret;
+// without one, the whole match is.
 const PATTERNS = [
   ['anthropic-key', key('sk-ant-[A-Za-z0-9_-]{20,}')],
   ['voyage-key', key('pa-[A-Za-z0-9_-]{40,}')],
@@ -24,14 +42,16 @@ const PATTERNS = [
   // To the END line, so that two keys don't share a fingerprint; else the next line.
   ['private-key', /-----BEGIN [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----(?:[\s\S]{0,10000}?-----END [A-Z0-9 ]*-----|.*(?:\n.*)?)/g],
   ['web-token', key('eyJ[A-Za-z0-9_-]{8,}\\.eyJ[A-Za-z0-9_-]{4,}\\.[A-Za-z0-9_-]{10,}')],
-  ['address-password', /(?<![A-Za-z0-9+.-])[a-z][a-z0-9+.-]*:\/\/[^\s:@/'"`]*:(?<value>[^\s@/'"`]{3,})@/gi],
-  // A literal in quotes, on one line. A passphrase may hold spaces.
-  ['assigned-secret', new RegExp(`(?:${NAME})["']?(?:[ \\t]*:[ \\t]*string)?[ \\t]*(?::=|=|:)[ \\t]*(?<quote>["'\`])(?<value>(?:(?!\\k<quote>)[^\\n]){12,})\\k<quote>`, 'gi')],
-  // The same without quotes, as YAML, .env and shell files write it: a name in capitals that starts its line.
+  // The password runs to the last `@` before the path, the query, a quote or a space.
   [
-    'assigned-secret',
-    /^[ \t]*(?:-[ \t]+)?(?:export[ \t]+)?[A-Z0-9_]*(?:API_?KEY|SECRET(?:_KEY)?|TOKEN|PASSWORD|PASSWD)(?:=|:[ \t])[ \t]*(?<value>[^\s"'`#]{12,})[ \t]*(?:#.*)?$/gm,
+    'address-password',
+    new RegExp(`(?:(?<![A-Za-z0-9+.-])|${ESCAPED})[a-z][a-z0-9+.-]*:\\/\\/[^\\s:@/?#'"\`]*:(?<value>[^\\s/?#'"\`]{3,})@`, 'gi'),
   ],
+  ['assigned-secret', new RegExp(`${NAMED}${QUOTED}`, 'gi')],
+  // The same after `||` or `??`: the literal that is used when nothing else is set.
+  ['assigned-secret', new RegExp(`${NAME}(?:\\\\*["'\`\\]])*(?:[ \\t]*${IS}[^\\n;,]*?)?[ \\t]*(?:\\|\\||\\?\\?)=?[ \\t]*${QUOTED}`, 'gi')],
+  // Without quotes: YAML, .env and shell files, and `NAME=value command`.
+  ['assigned-secret', new RegExp(`${NAMED}(?<value>[^\\s"'\`]{12,})`, 'gi'), unquoted],
 ];
 
 export const KINDS = [...new Set(PATTERNS.map(([kind]) => kind))];
@@ -42,11 +62,11 @@ const PLACEHOLDER = /^(?:\$[A-Za-z_]\w*|\$\{.*\}|<.*>|\*+|x+)$/i;
 const fingerprint = (value) => createHash('sha256').update(value).digest('hex').slice(0, 12);
 
 function* matches(text) {
-  for (const [kind, pattern] of PATTERNS) {
+  for (const [kind, pattern, take = (value) => value] of PATTERNS) {
     for (const match of text.matchAll(pattern)) {
-      const value = match.groups?.value ?? match[0];
-      const interpolated = match.groups?.quote === '`' && value.includes('${');
-      if (!PLACEHOLDER.test(value) && !interpolated) yield { kind, value, index: match.index };
+      const value = take(match.groups?.value ?? match[0]);
+      const interpolated = match.groups?.quote?.endsWith('`') && value.includes('${');
+      if (value !== null && !PLACEHOLDER.test(value) && !interpolated) yield { kind, value, index: match.index };
     }
   }
 }
@@ -62,7 +82,18 @@ export function findSecrets(text) {
 
 /** `text` with every value hidden: for a file name or an error message before it is printed. */
 export function redact(text) {
-  let out = String(text).replace(/\r\n/g, '\n');
-  for (const { value } of [...matches(out)]) out = out.split(value).join('<hidden>');
-  return out;
+  const plain = String(text).replace(/\r\n/g, '\n');
+  // By position, all at once: hiding one value first could leave the ends of another that holds it.
+  const spans = [];
+  for (const { value } of matches(plain)) {
+    for (let at = plain.indexOf(value); at !== -1; at = plain.indexOf(value, at + 1)) spans.push([at, at + value.length]);
+  }
+  spans.sort((a, b) => a[0] - b[0] || b[1] - a[1]);
+  let out = '';
+  let done = 0;
+  for (const [from, to] of spans) {
+    if (from >= done) out += `${plain.slice(done, from)}<hidden>`;
+    done = Math.max(done, to);
+  }
+  return out + plain.slice(done);
 }

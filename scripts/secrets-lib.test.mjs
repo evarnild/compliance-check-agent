@@ -39,6 +39,36 @@ const FOUND = [
   ['assigned-secret', unquoted('POSTGRES_PASSWORD', body(12))],
   ['assigned-secret', unquoted('export API_KEY', body(12), '=')],
   ['assigned-secret', unquoted('- APP_TOKEN', body(12), '=')],
+  // Followed by a comment, or by what closes a list.
+  ['assigned-secret', unquoted('API_TOKEN', glue(body(12), '   # the test one'))],
+  ['assigned-secret', glue('{ ', 'password', ': ', body(12), ' }')],
+
+  // Every other form of the kinds above.
+  ...['o', 'u', 's', 'r'].map((c) => ['github-token', glue('gh', c, '_', body(36))]),
+  ['aws-key', glue('AS', 'IA', 'ABCD2345'.repeat(2))],
+  ['openai-key', glue('sk', '-svcacct-', body(40))],
+  ['openai-key', glue('sk', '-admin-', body(40))],
+  ['slack-token', glue('xa', 'pp-', body(30))],
+  ['assigned-secret', assigned('passwd', body(12))],
+  ['private-key', glue('-----BEGIN PGP ', 'PRIVATE KEY BLOCK-----\n', body(40), '\n-----END PGP ', 'PRIVATE KEY BLOCK-----')],
+
+  // AWS's secret access key.
+  ['assigned-secret', unquoted('AWS_SECRET_ACCESS_KEY', body(40), '=')],
+  ['assigned-secret', assigned('AWS_SECRET_ACCESS_KEY', body(40))],
+  ['assigned-secret', unquoted('aws_secret_access_key', body(40), ' = ')],
+  ['assigned-secret', glue('{ ', 'secretAccessKey', ": '", body(40), "' }")],
+
+  // Lower-case, with spaces, inline, in JSON inside JSON, and as a fallback.
+  ['assigned-secret', unquoted('api_key', body(12))],
+  ['assigned-secret', unquoted('password', body(12))],
+  ['assigned-secret', unquoted('API_KEY', body(12), ' = ')],
+  ['assigned-secret', glue('PGPASSWORD', '=', body(12), ' psql -h db.invalid')],
+  ['assigned-secret', glue('docker run -e API_TOKEN', '=', body(12), ' image')],
+  ['assigned-secret', glue('{"body": "{\\"', 'password', '\\": \\"', body(16), '\\"}"}')],
+  ['assigned-secret', glue('const k = process.env.API_KEY', ' || "', body(16), '"')],
+  ['assigned-secret', glue("process.env['API_TOKEN']", " ?? '", body(16), "'")],
+  ['assigned-secret', glue('clientSecret', ': config.value ?? "', body(16), '",')],
+  ['assigned-secret', glue('options.apiKey', " ||= '", body(16), "'")],
 ];
 
 const PASSED = [
@@ -50,13 +80,26 @@ const PASSED = [
   ['angle brackets as an address password', address('<password>')],
   ['stars as an address password', address('*****')],
   ['an address password of 2 characters', address('ab')],
+  ['a port, with an @ in the query', glue('http://localhost:5215', '/?mail=a@b.invalid')],
+  ['a port, with the query straight after it', glue('http://localhost:5215', '?mail=a@b.invalid')],
+  ['a port, with an @ after a #', glue('http://localhost:5215', '#mail=a@b.invalid')],
+  ['an AWS key id that runs on', glue('AK', 'IA', 'ABCD2345'.repeat(2), 'Z')],
+  ['an unquoted value of 11 characters', unquoted('api_key', body(11))],
+  ['an unquoted value that calls something', unquoted('VOYAGE_API_KEY', 'z.string().min(1)')],
+  ['an unquoted call without a dot', unquoted('api_key', 'readTheKeyFromDisk()')],
+  ['an unquoted property of something', unquoted('VOYAGE_API_KEY', 'process.env.VOYAGE_API_KEY,')],
+  ['an unquoted optional property', unquoted('apiKey', 'config?.voyageApiKey')],
+  ['a comparison', glue('if (token', ' === expectedTokenValue) {')],
+  ['an unquoted stand-in in lower case', unquoted('password', '<your-password-here>')],
+  ['a stand-in as a fallback', glue('process.env.API_KEY', ' || "', '<your-key-here>', '"')],
+  ['a short fallback', glue('process.env.API_KEY', ' || "', body(11), '"')],
+  ['a fallback under another name', glue('const label = title', ' ?? "', body(16), '"')],
   ['an address without a password', 'http://localhost:5215/@vite and git@github.com:owner/repo.git'],
   ['a literal of 11 characters', assigned('password', body(11))],
   ['a literal of x only', assigned('api_key', 'x'.repeat(20))],
   ['an interpolated template', assigned('token', glue('$', '{prefix}-', body(12)), '`')],
   ['a name that is not one', assigned('tokenizer', body(20))],
   ['two short literals on two lines', glue('password = ', '"', body(5), '\n', body(9), '"')],
-  ['an unquoted value under a lower-case name', unquoted('password', body(12))],
   ['an unquoted variable', unquoted('POSTGRES_PASSWORD', glue('$', '{POSTGRES_PASSWORD}'))],
 ];
 
@@ -80,6 +123,42 @@ describe('findSecrets', () => {
     expect(Object.keys(first).sort()).toEqual(['fingerprint', 'kind', 'line']);
   });
 
+  it('finds a key straight after an escaped line break or a percent code', () => {
+    const keys = [
+      ['anthropic-key', glue('sk-', 'ant-api03-', body(40))],
+      ['github-token', glue('gh', 'p_', body(36))],
+      ['voyage-key', glue('pa', '-', body(43))],
+      ['address-password', address(body(20))],
+    ];
+    for (const [kind, value] of keys) {
+      for (const before of ['\\n', '\\r', '\\t', '%20', '%3D', '%3d']) expect([before, ...kinds(glue('x', before, value))]).toEqual([before, kind]);
+    }
+    // A letter, digit, `_` or `-` still blocks, one after a `%` with no code too.
+    for (const before of ['n', '0', '_', '-', '%zz', '\\x']) expect([before, ...kinds(glue('x', before, keys[1][1]))]).toEqual([before]);
+  });
+
+  it('takes an address password to the last @ before the host', () => {
+    for (const password of [glue('a@', body(12)), glue(body(12), '@', body(6))]) {
+      const [found] = findSecrets(address(password));
+      expect(found?.fingerprint).toBe(findSecrets(assigned('password', password))[0].fingerprint);
+      expect(redact(address(password))).toBe(address('<hidden>'));
+    }
+  });
+
+  it('takes an unquoted value without what closes it, and not its comment', () => {
+    const quoted = findSecrets(assigned('password', body(12)))[0].fingerprint;
+    for (const tail of ['', ',', ';', ' }', '})', ']', ' # note']) {
+      expect([tail, findSecrets(unquoted('password', glue(body(12), tail)))[0]?.fingerprint]).toEqual([tail, quoted]);
+    }
+    // 12 characters with what closes it are still 11.
+    expect(kinds(unquoted('password', glue(body(11), ',')))).toEqual([]);
+  });
+
+  it('tells two private keys without an END line apart', () => {
+    const open = (middle) => glue('-----BEGIN RSA ', 'PRIVATE KEY-----\n', middle);
+    expect(findSecrets(open(body(40)))[0].fingerprint).not.toBe(findSecrets(open(body(41)))[0].fingerprint);
+  });
+
   it('takes a private key\'s fingerprint over the whole block, whatever its line ends', () => {
     const one = findSecrets(block(body(40)))[0].fingerprint;
     expect(findSecrets(block(body(41)))[0].fingerprint).not.toBe(one);
@@ -93,5 +172,11 @@ describe('redact', () => {
     const token = glue('np', 'm_', body(36));
     expect(redact(glue('open ', token, '.txt at ', address(password)))).toBe(glue('open <hidden>.txt at ', address('<hidden>')));
     expect(redact('nothing here')).toBe('nothing here');
+    // A quoted text that holds a token: both are found, and nothing of either stays.
+    const outer = glue('before-', token, '-after');
+    expect(redact(assigned('password', outer))).toBe(assigned('password', '<hidden>'));
+    // One value inside another, in two places.
+    const long = glue('a@', token);
+    expect(redact(glue(address(long), ' ', assigned('password', glue(long, '@tail'))))).toBe(glue(address('<hidden>'), ' ', assigned('password', '<hidden>')));
   });
 });
