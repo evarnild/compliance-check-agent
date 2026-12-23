@@ -21,7 +21,7 @@ delivered:               # written by `npm run deliver`: YYYY-MM-DDTHH:MMZ <hand
 konmari:                 # empty, or `skip` (the owner's words in a comment): skips the KonMari tidy-up step. NOT a gate
 auto_authorized: 2026-12-23T08:43Z by-agent eric@laptop-ddhcbne9    # eric@laptop-ddhcbne9: "/auto 2, F6 a"
 auto_round: 3
-auto_stopped:
+auto_stopped: live check owed
 follows_up:              # fix only: id of the intent whose change caused this defect, if known
 links:
   - intents/1-stack-and-skeleton    the tables, lists and checks the fixtures must fit
