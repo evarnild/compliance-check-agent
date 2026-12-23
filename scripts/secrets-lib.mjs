@@ -4,7 +4,12 @@
 import { createHash } from 'node:crypto';
 
 // Also right after an escaped line break or a percent code, as JSON texts and addresses write them.
-const ESCAPED = '(?<=\\\\[nrt])|(?<=%[0-9A-Fa-f]{2})';
+const ESCAPED = [
+  '(?<=\\\\[nrt])|(?<=%[0-9A-Fa-f]{2})',
+  // A Unicode escape, and a terminal colour code: raw, or as JSON writes it.
+  '(?<=\\\\u[0-9A-Fa-f]{4})',
+  '(?<=(?:\\x1b|\\\\u001[Bb])\\[[0-9;]{0,30}m)',
+].join('|');
 // Not inside a longer word: `risk-management-summary` holds `sk-`.
 const START = `(?:(?<![A-Za-z0-9_-])|${ESCAPED})`;
 const key = (body) => new RegExp(`${START}(?:${body})`, 'g');
@@ -13,8 +18,10 @@ const key = (body) => new RegExp(`${START}(?:${body})`, 'g');
 const NAME = '(?:api[_-]?key|secret[_-]?access[_-]?key|secret(?:[_-]?key)?|token|password|passwd)';
 // What separates the name from its value: not `==`, `=>` or `::`.
 const IS = '(?::=|=(?![=>~])|:(?![:=]))';
-// After the name: its closing quote, which JSON inside JSON escapes, and a type.
-const NAMED = `${NAME}(?:\\\\*["'\`])?(?:[ \\t]*:[ \\t]*string)?[ \\t]*${IS}[ \\t]*`;
+// What closes the name: a quote, which JSON inside JSON escapes, and a square bracket.
+const CLOSERS = `(?:\\\\*["'\`\\]])*`;
+// After the name: what closes it, and a type.
+const NAMED = `${NAME}${CLOSERS}(?:[ \\t]*:[ \\t]*string)?[ \\t]*${IS}[ \\t]*`;
 // A literal in quotes, on one line. A passphrase may hold spaces.
 const QUOTED = '(?<quote>\\\\*["\'`])(?<value>(?:(?!\\k<quote>)[^\\n]){12,})\\k<quote>';
 
@@ -50,7 +57,8 @@ const PATTERNS = [
   ],
   ['assigned-secret', new RegExp(`${NAMED}${QUOTED}`, 'gi')],
   // The same after `||` or `??`: the literal that is used when nothing else is set.
-  ['assigned-secret', new RegExp(`${NAME}(?:\\\\*["'\`\\]])*(?:[ \\t]*${IS}[^\\n;,]*?)?[ \\t]*(?:\\|\\||\\?\\?)=?[ \\t]*${QUOTED}`, 'gi')],
+  // The middle stops after 1,000 characters, and reads no space twice: a long line stays quick.
+  ['assigned-secret', new RegExp(`${NAME}${CLOSERS}(?:[ \\t]*${IS}[^\\n;,]{0,1000}?|[ \\t]*)(?:\\|\\||\\?\\?)=?[ \\t]*${QUOTED}`, 'gi')],
   // Without quotes: YAML, .env and shell files, and `NAME=value command`.
   ['assigned-secret', new RegExp(`${NAMED}(?<value>[^\\s"'\`]+)`, 'gi'), unquoted],
 ];
@@ -62,8 +70,13 @@ const PLACEHOLDER = /^(?:\$[A-Za-z_]\w*|\$\{.*\}|<.*>|\*+|x+)$/i;
 
 const fingerprint = (value) => createHash('sha256').update(value).digest('hex').slice(0, 12);
 
-function* matches(text) {
+// In a TypeScript or JavaScript file an unquoted value is always code.
+const CODE_FILE = /\.(?:ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
+
+function* matches(text, file = '') {
+  const code = CODE_FILE.test(file);
   for (const [kind, pattern, take = (value) => value] of PATTERNS) {
+    if (code && take === unquoted) continue;
     for (const match of text.matchAll(pattern)) {
       const value = take(match.groups?.value ?? match[0]);
       // In backticks, `${…}` makes it a template, and a space or a comma first
@@ -74,11 +87,14 @@ function* matches(text) {
   }
 }
 
-/** `[{kind, line, fingerprint}]` in line order; `line` counts from 1. */
-export function findSecrets(text) {
+/**
+ * `[{kind, line, fingerprint}]` in line order; `line` counts from 1. `file` is the name of the file the text
+ * is from, and empty for every other text: a commit message, a name, an error.
+ */
+export function findSecrets(text, file = '') {
   const plain = text.replace(/\r\n/g, '\n');
   const lineAt = (index) => plain.slice(0, index).split('\n').length;
-  return [...matches(plain)]
+  return [...matches(plain, file)]
     .map(({ kind, value, index }) => ({ kind, line: lineAt(index), fingerprint: fingerprint(value) }))
     .sort((a, b) => a.line - b.line);
 }

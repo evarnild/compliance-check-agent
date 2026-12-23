@@ -26,8 +26,8 @@ function reading(what, fn) {
   }
 }
 
-/** The findings in `text`, each placed by `where(line)`. */
-const found = (text, where) => findSecrets(text).map(({ kind, line, fingerprint }) => ({ where: where(line), kind, fingerprint }));
+/** The findings in `text`, each placed by `where(line)`. `file` is its file's name; a message has none. */
+const found = (text, where, file = '') => findSecrets(text, file).map(({ kind, line, fingerprint }) => ({ where: where(line), kind, fingerprint }));
 
 /** A file's bytes as text: UTF-16 after its mark, else UTF-8. Null for a binary one (a zero byte). */
 function decode(bytes) {
@@ -56,7 +56,7 @@ export function scanFiles(root) {
   const names = new Set(read(root, 'ls-files', '-z', '--cached', '--others', '--exclude-standard').split('\0').filter(Boolean));
   return [...names].flatMap((name) => {
     const text = reading(name, () => fileText(join(root, name)));
-    return text === null ? [] : found(text, (line) => `${redact(name)}:${line}`);
+    return text === null ? [] : found(text, (line) => `${redact(name)}:${line}`, name);
   });
 }
 
@@ -151,9 +151,9 @@ function scanUnread(root, unread) {
     const had = new Set();
     for (const id of before) {
       const text = NONE.test(id) ? null : decode(parents.get(id));
-      if (text !== null) for (const f of findSecrets(text)) had.add(`${f.kind} ${f.fingerprint}`);
+      if (text !== null) for (const f of findSecrets(text, file)) had.add(`${f.kind} ${f.fingerprint}`);
     }
-    return found(texts.get(blob), (line) => `commit ${commit.slice(0, 7)}, ${redact(file)}:${line}`).filter((f) => !had.has(`${f.kind} ${f.fingerprint}`));
+    return found(texts.get(blob), (line) => `commit ${commit.slice(0, 7)}, ${redact(file)}:${line}`, file).filter((f) => !had.has(`${f.kind} ${f.fingerprint}`));
   });
 }
 
@@ -175,7 +175,7 @@ export function scanCommits(root, tip) {
   const diff = log('-p', '-c', '-U0', '--root', '-M', '--text', '--full-index', '--no-textconv', '--no-ext-diff', '--no-color', '--src-prefix=a/', '--dst-prefix=b/', '--format=%x00%H');
   const { blocks, unread } = addedBlocks(diff);
   const lines = blocks.flatMap(({ commit, file, start, text }) =>
-    found(text, (line) => `commit ${short(commit)}, ${redact(file)}:${start + line - 1}`),
+    found(text, (line) => `commit ${short(commit)}, ${redact(file)}:${start + line - 1}`, file),
   );
   return [...messages, ...lines, ...reading(`the files of ${tip}`, () => scanUnread(root, unread))];
 }

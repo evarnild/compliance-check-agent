@@ -76,6 +76,12 @@ const FOUND = [
   ['assigned-secret', assigned('password', glue(', ', body(12)), "'")],
   ['assigned-secret', assigned('password', glue(body(6), ' , ', body(6)), '`')],
   ['assigned-secret', unquoted('api_key', glue(body(6), '-[', body(8), ']'))],
+
+  // `:=`, and a value assigned through square brackets.
+  ['assigned-secret', glue('password', ' := "', body(16), '"')],
+  ['assigned-secret', unquoted('password', body(12), ' := ')],
+  ['assigned-secret', glue('config["', 'password', '"] = "', body(16), '"')],
+  ['assigned-secret', glue("process.env['", 'API_KEY', "'] = '", body(16), "'")],
 ];
 
 const PASSED = [
@@ -92,6 +98,12 @@ const PASSED = [
   ['a port, with an @ after a #', glue('http://localhost:5215', '#mail=a@b.invalid')],
   ['an @ after a query that holds a colon', glue('http://db.invalid', '?to:', 'abcdef', '@b.invalid')],
   ['a comparison without a space after it', glue('if (token', ' ==expectedTokenValue) {')],
+  ['an @ after a # that holds a colon', glue('http://db.invalid', '#to:', 'abcdef', '@b.invalid')],
+  ['an arrow', glue('password =>', body(12))],
+  ['a match operator', glue('password =~', body(12))],
+  ['a path with two colons', glue('Token::', body(12))],
+  ['a fallback after a comma', glue('apiKey: first, label || "', body(16), '"')],
+  ['a fallback after a semicolon', glue('apiKey = first; label ?? "', body(16), '"')],
   ['an AWS key id that runs on', glue('AK', 'IA', 'ABCD2345'.repeat(2), 'Z')],
   ['an unquoted value of 11 characters', unquoted('api_key', body(11))],
   ['an unquoted value that calls something', unquoted('VOYAGE_API_KEY', 'z.string().min(1)')],
@@ -148,6 +160,62 @@ describe('findSecrets', () => {
     }
     // A letter, digit, `_` or `-` still blocks, one after a `%` with no code too.
     for (const before of ['n', '0', '_', '-', '%zz', '\\x']) expect([before, ...kinds(glue('x', before, keys[1][1]))]).toEqual([before]);
+  });
+
+  it('finds a key straight after a Unicode escape or a terminal colour code', () => {
+    const keys = [
+      ['github-token', glue('gh', 'p_', body(36))],
+      ['anthropic-key', glue('sk-', 'ant-api03-', body(40))],
+      ['address-password', address(body(20))],
+    ];
+    const befores = ['\\u0027', '\\u0026', '\\u003D', '\x1b[31m', '\x1b[0m', '\x1b[1;38;5;208m', '\\u001b[31m', '\\u001B[m'];
+    for (const [kind, value] of keys) {
+      for (const before of befores) expect([before, ...kinds(glue('x', before, value))]).toEqual([before, kind]);
+    }
+    // Not after what only looks like one.
+    for (const before of ['\\u00g7', '[31m', '\x1b[31', '\\u1b[31m']) expect([before, ...kinds(glue('x', before, keys[0][1]))]).toEqual([before]);
+  });
+
+  it('reads no value into an unquoted name in TypeScript and JavaScript', () => {
+    // A variable, a type and a call argument.
+    const code = [
+      unquoted('apiKey', 'voyageApiKey,'),
+      unquoted('token', 'AuthorizationToken'),
+      glue('createVoyage({ ', 'apiKey', ': ', 'voyageApiKey })'),
+      glue('connect(user, ', 'password', '=databasePassword)'),
+    ];
+    for (const ending of ['ts', 'tsx', 'mts', 'cts', 'js', 'jsx', 'mjs', 'cjs']) {
+      for (const line of code) expect([ending, ...findSecrets(line, `src/a.${ending}`)]).toEqual([ending]);
+    }
+    for (const file of ['compose.yml', '.env', 'run.sh', 'notes.md', 'a.tsv', 'a.json', 'a.ts.bak', 'ts', 'a.TS.yaml', '']) {
+      for (const line of code) expect([file, ...findSecrets(line, file).map((f) => f.kind)]).toEqual([file, 'assigned-secret']);
+    }
+    // What `redact` hides does not depend on a file.
+    for (const line of code) expect(redact(line)).toContain('<hidden>');
+  });
+
+  it('still finds a quoted value, a fallback and a key\'s own form in such a file', () => {
+    const texts = [
+      ['assigned-secret', assigned('const password', body(16))],
+      ['assigned-secret', glue('const k = process.env.API_KEY', ' || "', body(16), '"')],
+      ['github-token', unquoted('token', glue('gh', 'p_', body(36)))],
+      ['address-password', address(body(20))],
+      ['private-key', block(body(40))],
+    ];
+    for (const [kind, text] of texts) expect(findSecrets(text, 'src/a.ts').map((f) => f.kind)).toEqual([kind]);
+  });
+
+  it('reads a long line in good time', { timeout: 60_000 }, () => {
+    const started = Date.now();
+    expect(kinds(glue('token', ':', ' '.repeat(200_000)))).toEqual([]);
+    expect(kinds(glue('token', '=1 ').repeat(40_000))).toEqual([]);
+    expect(kinds(glue('token', ':', '\t'.repeat(200_000), 'x'))).toEqual([]);
+    // Far above what it takes (under a second), far below what it took (tens of seconds).
+    expect(Date.now() - started).toBeLessThan(15_000);
+    // The middle of a fallback is read for 1,000 characters.
+    const after = (length) => glue('apiKey', ' = ', 'a'.repeat(length), ' || "', body(16), '"');
+    expect(findSecrets(after(900), 'a.ts')).toHaveLength(1);
+    expect(findSecrets(after(1100), 'a.ts')).toEqual([]);
   });
 
   it('takes an address password to the last @ before the host', () => {
