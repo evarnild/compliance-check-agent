@@ -118,10 +118,13 @@ function bashPath(path, ctx) {
   return slashes(p, ctx.win32);
 }
 
+/** `text` with its `$name` and `${name}` filled in, as far as `lookup` knows them. */
+const fillVariables = (text, lookup) =>
+  text.replace(/\$\{((?:env:)?\w+)\}|\$((?:env:)?\w+)/gi, (all, braced, plain) => lookup(braced ?? plain) ?? all);
+
 /** `target` as a path, absolute or still relative, or null when it cannot be read from the text. */
 function readPath(target, ctx) {
-  let t = target.replace(/^~(?=$|[\\/])/, () => ctx.home);
-  t = t.replace(/\$\{((?:env:)?\w+)\}|\$((?:env:)?\w+)/gi, (all, braced, plain) => ctx.lookup(braced ?? plain) ?? all);
+  const t = fillVariables(target.replace(/^~(?=$|[\\/])/, () => ctx.home), ctx.lookup);
   if (/[$*?{}]/.test(t) || t.startsWith('~')) return null; // braces: `-C {}` under xargs
   return ctx.ps ? slashes(t, ctx.win32) : bashPath(t, ctx);
 }
@@ -176,8 +179,7 @@ function collect(text, dialect, start, ctx, out) {
   };
   const lookup = (name) => (name === 'HOME' ? ctx.home : scope.vars.get(key(name)));
   const folderCtx = { ...ctx, ps, lookup };
-  const expand = (value) =>
-    value.replace(/^~(?=$|\/)/, () => ctx.home).replace(/\$\{((?:env:)?\w+)\}|\$((?:env:)?\w+)/gi, (all, a, b) => lookup(a ?? b) ?? all);
+  const expand = (value) => fillVariables(value.replace(/^~(?=$|\/)/, () => ctx.home), lookup);
 
   for (const item of items) {
     // A bracket is a subshell in Bash, so its `cd` ends with it; PowerShell has one location.
