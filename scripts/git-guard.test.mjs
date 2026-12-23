@@ -2,7 +2,7 @@
 // against a repository, its worktree, a clone of it and another repository, all
 // in the temporary folder (§14 B1, B4, B8, B9). One set of repositories.
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, describe, it } from 'node:test';
 import { each, expect } from './expect.mjs';
@@ -129,3 +129,18 @@ describe('B8: when the hook cannot judge', () => {
   });
 });
 
+describe('B1: the settings run it before every shell command', () => {
+  const settings = JSON.parse(readFileSync(join(SCRIPTS, '..', '.claude', 'settings.json'), 'utf8'));
+
+  it('one PreToolUse hook on Bash and PowerShell that blocks when it fails', () => {
+    expect(settings.hooks.PreToolUse).toEqual([
+      {
+        matcher: 'Bash|PowerShell',
+        hooks: [
+          { type: 'command', command: 'node', args: ['${CLAUDE_PROJECT_DIR}/scripts/git-guard.mjs'], timeout: 10, onFailure: 'block' },
+        ],
+      },
+    ]);
+    expect(existsSync(join(SCRIPTS, 'git-guard.mjs'))).toBe(true);
+  });
+});
