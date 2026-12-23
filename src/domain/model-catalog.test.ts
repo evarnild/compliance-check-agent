@@ -44,6 +44,14 @@ describe('cost', () => {
     ]);
   });
 
+  it('keeps both counts of a request, and names one missing request in the singular', () => {
+    const usage: Usage = {};
+    recordRequest(usage, 'anthropic:claude-haiku-5-5', 100, 10);
+    expect(usage).toEqual({ 'anthropic:claude-haiku-5-5': { input: 100, output: 10 } });
+    recordRequest(usage, 'anthropic:claude-haiku-5-5');
+    expect(usageLines(usage).at(-1)).toContain('; 1 refused or uncounted request is missing from it');
+  });
+
   // B18 calls the total an upper bound: a request without a count must show.
   it('says which requests are missing from the total, and counts none as 0', () => {
     const usage: Usage = {};
