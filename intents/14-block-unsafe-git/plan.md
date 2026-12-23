@@ -271,3 +271,24 @@ new one in run 3, so the change added none. Round 1 measured 96 / 110 on a quiet
 
 `npm run verify` green (308 product and 1056 kit tests, 0 failed). `npm run check:intent`
 fails only on the owed live check.
+
+### 2026-12-23 — rework after review round 2
+
+Commit: `0e9c480`.
+
+- F12: a failed `cd` no longer falls back to the missing folder when the folder before it
+  can't be read.
+- F13: cases for `GIT_DIR` inherited by brackets and `bash -c`, for `/tmpx`, and for `/tmp`
+  outside Windows.
+- F14: `judge` asks `folder` once per folder and command.
+- F15: no work.
+
+7 changed lines outside tests; no assertion changed. Mutants M56b, `?? path` put back, N15,
+N18 and "git asked again for a known folder", each in its own copy against the four guard
+test files: all killed; the unbroken copy passed 324 of 324.
+
+The hook in a clone, 15 runs each, median / largest in ms: Node alone 66 / 80, 1 guarded
+call 140 / 180, 10 guarded calls 143 / 168.
+
+`npm run verify` green (308 product and 1062 kit tests, 0 failed). `npm run check:intent`
+fails only on the owed live check.
