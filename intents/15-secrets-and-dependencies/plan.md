@@ -181,3 +181,16 @@ this line is the implementer's to edit. -->
 - Divergence: one new test line read as a quoted literal across two strings, and was flagged.
   The line was rewritten (the rule was not changed) and the commit amended before it was
   pushed, after that `verify` run; its test file and `check:secrets` were run again.
+
+### 2026-12-23 — subtasks 4 and 5
+
+- Commits: `0c756bb`.
+- Shipped: `npm run check:dependencies`; `verify` runs six checks and shows a passed check's
+  warning count; `CLAUDE.md`, `README.md` and `REVIEW-POLICY.md` say so. No skill text changed.
+- Tests: `verify` green with six checks: test 308 passed; test:kit 782 passed.
+  Recorded answers in `scripts/test-support/npm-audit.json` (a made-up project).
+- AC9, five runs each through `npm run`: `check:secrets` 914, 1007, 932, 990, 1365 ms;
+  `check:dependencies` 2026, 1998, 1899, 2576, 2427 ms.
+- Divergences: the five timed `check:dependencies` runs asked npm each, beside `verify`'s own
+  calls. An advisory is judged by the installed versions its range covers, so that an old
+  vulnerable copy doesn't fail because of a new safe one.
