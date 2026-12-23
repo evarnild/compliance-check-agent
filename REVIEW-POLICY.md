@@ -382,12 +382,12 @@ In a short round:
 
 - The reviewer reads the fix and the code that uses it, checks each finding is
   closed, tries a breakage for each changed line of behaviour, and runs
-  `verify` and `check:intent`. A changed sentence that agents follow, in a skill
-  or the policy, gets no breakage: the reviewer compares it with the code or
-  rule it describes, and says so. Everything else is carried over from the
-  previous report, which is named. The tier and `live-check:` are decided again
-  from the whole branch's diff, and every pass that applies to the fix is run
-  on it.
+  `verify` and `check:intent`. The reviewer compares a changed sentence that
+  agents follow, in a skill, an agent file, `CLAUDE.md` or the policy, with the
+  code or rule it describes, and says so. That sentence gets a breakage only if
+  a test checks it. Everything else is carried over from the previous report,
+  which is named. The tier and `live-check:` are decided again from the whole
+  branch's diff, and every pass that applies to the fix is run on it.
 - On the Reviewed tier, the second reader reads only the changed risky hunks.
 - The coordinator re-runs `verify`, `check:intent`, the breakages the fix had
   to catch and those that survived this round, but not older survivors.
