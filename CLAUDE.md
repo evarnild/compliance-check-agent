@@ -55,8 +55,9 @@ and Docker.
 - **Warnings.** `check:dependencies` fails for a high or critical vulnerability
   in a version the change adds; every other one is a warning, shown as
   `PASS check:dependencies (2 warnings)`. Offline it says "not checked": a
-  warning, or a failure when `package-lock.json` differs from `main`'s. Whoever
-  sees a warning reports it to a maintainer.
+  warning, or a failure when `package-lock.json` differs from the one where the
+  branch left `main` (from `origin/main`'s, on `main`). Whoever sees a warning
+  reports it to a maintainer.
 - **The database.** All worktrees share one server; each has its own database,
   named after its folder (`src/db/config.ts`). `DATABASE_URL` overrides the
   connection (a `postgres://` or `postgresql://` URL), `CCA_DB_PORT` the port (set it the same in every worktree: the

@@ -115,6 +115,22 @@ describe('judge', () => {
     expect([r.failed, r.lines[0]]).toEqual([false, 'warning  high  left 1.0.0  GHSA-aaaa  fixed in left@2.0.0']);
   });
 
+  it('takes the fix from the part of the range that holds the installed version', () => {
+    const installed = (version) => new Map([['node_modules/left', { name: 'left', version }]]);
+    const text = answer('high', { via: [{ url: 'https://github.com/advisories/GHSA-aaaa', severity: 'high', range: '<1.2.6 || >= 2.0.0 < 2.0.3' }] });
+    expect(judged(text, { lock: installed('2.0.1') }).lines[0]).toContain('fixed in left@2.0.3');
+    expect(judged(text, { lock: installed('1.0.0') }).lines[0]).toContain('fixed in left@1.2.6');
+    const both = new Map([...installed('1.0.0'), ['node_modules/a/node_modules/left', { name: 'left', version: '2.0.1' }]]);
+    const nested = answer('high', { nodes: [...both.keys()], via: JSON.parse(text).vulnerabilities.left.via });
+    expect(judged(nested, { lock: both }).lines[0]).toContain('fixed in left@1.2.6, left@2.0.3');
+  });
+
+  it('takes a package the lockfile does not list as unknown, and a range that covers none as covering all', () => {
+    const range = (r) => answer('high', { via: [{ url: 'https://github.com/advisories/GHSA-aaaa', severity: 'high', range: r }], fixAvailable: false });
+    expect(judged(range('>=1.0.0'), { lock: new Map() }).lines).toEqual(['FAIL  high  left unknown (added here)  GHSA-aaaa  no fix yet']);
+    expect(judged(range('>=5.0.0')).lines).toEqual(['FAIL  high  left 1.0.0 (added here)  GHSA-aaaa  no fix yet']);
+  });
+
   it('says when there is no fix, and keeps odd characters off the terminal', () => {
     expect(judged(answer('low', { fixAvailable: false, via: [{ source: 7, severity: 'low', range: '*' }] })).lines[0]).toContain('no fix yet');
     expect(judged(answer('low', { fixAvailable: { name: 'x\u001b[2J', version: '1' } })).lines[0]).toContain('fixed by x??2J@1');
@@ -129,12 +145,30 @@ describe('inRange', () => {
       ['3.1.0', '<1.0.0 || >=3.0.0 <3.2.0', true], ['2.0.0', '<1.0.0 || >=3.0.0 <3.2.0', false],
       ['1.2.3', '=1.2.3', true], ['1.2.4', '1.2.3', false], ['2.0.0-rc.1', '<2.0.0', true], ['2.0.0-rc.10', '<2.0.0-rc.2', false],
       ['1.10.0', '<1.9.0', false], ['9.0.0', '*', true], ['unknown', '<1.0.0', true], ['1.0.0', undefined, true],
+      // A space after the operator, and forms not read here.
+      ['1.5.0', '< 2.0.0', true], ['2.0.0', '< 2.0.0', false], ['0.9.0', '>= 1.0.0 < 2.0.0', false],
+      ['2.5.0', '<2.0.0, >=1.0.0', true], ['3.0.0', '1.0.0 - 2.0.0', true], ['3.0.0', '~1.0.0', true], ['3.0.0', '<2.0.0 beta', true],
     ];
     for (const [version, range, expected] of cases) expect([version, range, inRange(version, range)]).toEqual([version, range, expected]);
   });
 });
 
 describe('lockedPackages', () => {
+  it('quotes nothing of a lockfile that is not JSON', () => {
+    const value = ['np', 'm_', 'Zk9q'.repeat(9)].join('');
+    for (const text of [value, `{"packages": ${value}`, 'null']) {
+      let message = '';
+      try {
+        lockedPackages(text);
+      } catch (error) {
+        message = error.message;
+      }
+      expect(message).toContain('package-lock.json');
+      for (let i = 0; i + 4 <= value.length; i += 1) expect(message).not.toContain(value.slice(i, i + 4));
+    }
+    expect(() => lockedPackages(value)).toThrow('package-lock.json is not valid JSON');
+  });
+
   it('names a package by its folder, or by its own name for an alias', () => {
     const text = JSON.stringify({ packages: { '': { version: '1' }, 'node_modules/a/node_modules/@s/b': { version: '2.0.0' }, 'node_modules/alias': { name: 'real', version: '3.0.0' } } });
     expect([...lockedPackages(text).values()]).toEqual([{ name: '@s/b', version: '2.0.0' }, { name: 'real', version: '3.0.0' }]);

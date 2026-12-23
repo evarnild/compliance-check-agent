@@ -20,20 +20,26 @@ function compare(a, b) {
 
 const HOLDS = { '<': (c) => c < 0, '<=': (c) => c <= 0, '>': (c) => c > 0, '>=': (c) => c >= 0, '=': (c) => c === 0 };
 
+/** One `||` part of a range: whether it holds `v`. A part with a form not read here holds it. */
+function holds(v, part) {
+  const bounds = part
+    .trim()
+    // `< 2.0.0` is `<2.0.0`.
+    .replace(/(<=|>=|<|>|=)\s+/g, '$1')
+    .split(/\s+/)
+    .map((text) => {
+      const m = /^(<=|>=|<|>|=)?(.+)$/.exec(text);
+      const bound = m && parseVersion(m[2]);
+      return bound && { operator: m[1] ?? '=', bound };
+    });
+  return bounds.some((b) => !b) || bounds.every((b) => HOLDS[b.operator](compare(v, b.bound)));
+}
+
 /** Whether `version` is in an advisory's `range`. A form not read here counts as in it. */
 export function inRange(version, range) {
   const v = parseVersion(version);
   if (!v || typeof range !== 'string') return true;
-  return range.split('||').some((set) =>
-    set
-      .trim()
-      .split(/\s+/)
-      .every((part) => {
-        const m = /^(<=|>=|<|>|=)?(.+)$/.exec(part);
-        const bound = m && parseVersion(m[2]);
-        return !bound || HOLDS[m[1] ?? '='](compare(v, bound));
-      }),
-  );
+  return range.split('||').some((part) => holds(v, part));
 }
 
 // ---- what npm and the lockfile say --------------------------------------------
@@ -71,7 +77,13 @@ export function parseAudit(text) {
 
 /** A lockfile's packages by their folder: `Map` of `{name, version}`. Throws on text that is none. */
 export function lockedPackages(text) {
-  const { packages } = JSON.parse(text);
+  let packages;
+  try {
+    packages = JSON.parse(text)?.packages;
+  } catch {
+    // The parser's own message quotes the file, and a cut-off value can't be recognised in it.
+    throw new Error('package-lock.json is not valid JSON');
+  }
   if (!packages || typeof packages !== 'object') throw new Error('package-lock.json lists no "packages"');
   const byFolder = new Map();
   for (const [folder, p] of Object.entries(packages)) {
@@ -86,10 +98,15 @@ export function lockedPackages(text) {
 // Text from outside goes to a terminal.
 const plain = (text) => String(text).replace(/[^\w.@/:+~^<>=|() -]/g, '?');
 
-function fixText({ fix, range, package: name }) {
+function fixText({ fix, range, package: name }, versions) {
   if (fix && typeof fix === 'object') return `fixed by ${plain(fix.name)}@${plain(fix.version)}`;
-  const fixed = /(?:^| )<(\d[\w.+-]*)/.exec(range ?? '')?.[1];
-  if (fixed) return `fixed in ${plain(name)}@${plain(fixed)}`;
+  // The upper bound of the part of the range that holds an installed version.
+  const bounds = String(range ?? '')
+    .split('||')
+    .filter((part) => versions.some((p) => inRange(p.version, part)))
+    .map((part) => /(?:^|\s)<\s*(\d[\w.+-]*)/.exec(part)?.[1])
+    .filter(Boolean);
+  if (bounds.length) return `fixed in ${bounds.map((bound) => `${plain(name)}@${plain(bound)}`).join(', ')}`;
   return fix ? 'fixed by npm audit fix' : 'no fix yet';
 }
 
@@ -104,7 +121,7 @@ function judgeOne(a, { lock, base, accepted, today }) {
   const status = ok ? 'accepted' : BLOCKING.has(a.severity) && added.length ? 'FAIL' : 'warning';
   const shown = versions.map((p) => `${plain(p.version)}${added.includes(p) ? ' (added here)' : ''}`).join(', ');
   const note = expired ? '  (its acceptance has expired)' : '';
-  return { status, severity: a.severity, line: `${status}  ${a.severity}  ${plain(a.package)} ${shown}  ${plain(a.advisory)}  ${fixText(a)}${note}` };
+  return { status, severity: a.severity, line: `${status}  ${a.severity}  ${plain(a.package)} ${shown}  ${plain(a.advisory)}  ${fixText(a, versions)}${note}` };
 }
 
 /**

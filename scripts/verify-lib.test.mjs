@@ -78,6 +78,14 @@ describe('runChecks', () => {
     expect(output).toContain('PASS two-warnings (2 warnings)\nPASS one-warning (1 warning)\nFAIL red-warning\nPASS not-last\n');
   });
 
+  it('reads the warning count from the standard output, whatever the error output says after it', async () => {
+    const noticed = standIn('noticed', `console.log('warnings: 2'); setTimeout(() => console.error('npm notice: a new version'), 200)`);
+    const onError = standIn('on-error', `console.error('warnings: 5')`);
+    const { output } = await run([noticed, onError]);
+    expect(output).toContain('PASS noticed (2 warnings)\nPASS on-error\n');
+    expect(output).toContain('npm notice: a new version');
+  });
+
   it('runs the checks at the same time', async () => {
     // The first waits for a file only the second writes: run in turn, it gives up.
     const waits = standIn(

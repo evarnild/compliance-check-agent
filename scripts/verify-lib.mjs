@@ -9,10 +9,15 @@ export const CHECKS = ['typecheck', 'lint', 'test', 'test:kit', 'check:secrets',
 function runCheck({ name, command }, cwd, spawn) {
   return new Promise((resolve) => {
     const chunks = [];
-    const done = (passed) => resolve({ name, passed, output: Buffer.concat(chunks).toString('utf8') });
+    const standard = []; // the standard output alone, for the warning count
+    const text = (list) => Buffer.concat(list).toString('utf8');
+    const done = (passed) => resolve({ name, passed, output: text(chunks), stdout: text(standard) });
     // A shell, because npm is npm.cmd on Windows. The commands are fixed text.
     const child = spawn(command, { cwd, shell: true, stdio: ['ignore', 'pipe', 'pipe'] });
-    child.stdout.on('data', (chunk) => chunks.push(chunk));
+    child.stdout.on('data', (chunk) => {
+      chunks.push(chunk);
+      standard.push(chunk);
+    });
     child.stderr.on('data', (chunk) => chunks.push(chunk));
     child.on('error', (error) => {
       chunks.push(Buffer.from(String(error)));
@@ -26,9 +31,12 @@ function runCheck({ name, command }, cwd, spawn) {
 
 const verdict = (result) => (result.passed ? 'PASS' : 'FAIL');
 
-/** ` (2 warnings)` for a passed check whose output ends with `warnings: 2`, so that a green run doesn't hide them. */
-function warnings({ passed, output }) {
-  const count = passed && /(?:^|\n)warnings: ([1-9]\d*)\s*$/.exec(output)?.[1];
+/**
+ * ` (2 warnings)` for a passed check whose standard output ends with `warnings: 2`, so that a green run
+ * doesn't hide them. Not the whole output: npm writes its own notices to the error output, afterwards.
+ */
+function warnings({ passed, stdout }) {
+  const count = passed && /(?:^|\n)warnings: ([1-9]\d*)\s*$/.exec(stdout)?.[1];
   return count ? ` (${count} warning${count === '1' ? '' : 's'})` : '';
 }
 

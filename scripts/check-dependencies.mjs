@@ -10,12 +10,13 @@ import { fileURLToPath } from 'node:url';
 import { tryGit } from './branch-copy-io.mjs';
 import { judge, lockedPackages, parseAudit } from './dependencies-lib.mjs';
 import { redact } from './secrets-lib.mjs';
-import { readAccepted } from './secrets-io.mjs';
+import { readAccepted, utcToday } from './secrets-io.mjs';
 
 const LOCKFILE = 'package-lock.json';
 export const AUDIT_TIMEOUT_MS = 30_000;
-// The lockfile, not node_modules; development tools count, whatever npm's settings leave out.
-const AUDIT = ['audit', '--json', '--package-lock-only', '--include=dev', '--include=optional', '--include=peer'];
+// The lockfile, not node_modules; development tools count, whatever npm's settings leave out. And
+// online: set to offline, npm answers with an empty list without asking anybody.
+const AUDIT = ['audit', '--json', '--package-lock-only', '--offline=false', '--include=dev', '--include=optional', '--include=peer'];
 
 /** npm's answer as text, or null when npm gave none. The exit code says nothing: a finding and a failed connection both give 1. */
 export function npmAudit(root, { env = process.env, timeout = AUDIT_TIMEOUT_MS } = {}) {
@@ -27,17 +28,20 @@ export function npmAudit(root, { env = process.env, timeout = AUDIT_TIMEOUT_MS }
   return r.error ? null : r.stdout;
 }
 
-/** The lockfile the change started from: main's, or origin/main's on main. Null when there is none. */
+// Git's error text stays in the error, to be cleaned before it is printed.
+const gitText = (args, options) => execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], ...options });
+
+/** The lockfile the change started from: where the branch left main, or origin/main's on main. Null when there is none. */
 function baseLockfile(root) {
   const onMain = tryGit(root, 'rev-parse', '--abbrev-ref', 'HEAD') === 'main';
-  const ref = onMain ? 'refs/remotes/origin/main' : 'refs/heads/main';
-  if (!tryGit(root, 'ls-tree', ref, '--', LOCKFILE)) return null;
-  return execFileSync('git', ['cat-file', 'blob', `${ref}:${LOCKFILE}`], { cwd: root, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
+  const ref = onMain ? 'refs/remotes/origin/main' : tryGit(root, 'merge-base', 'HEAD', 'refs/heads/main');
+  if (!ref || !tryGit(root, 'ls-tree', ref, '--', LOCKFILE)) return null;
+  return gitText(['cat-file', 'blob', `${ref}:${LOCKFILE}`], { cwd: root, maxBuffer: 256 * 1024 * 1024 });
 }
 
 /** Returns the exit code. `audit(root)` asks npm; `today` is YYYY-MM-DD. */
-export function checkDependencies({ root, audit = npmAudit, today = new Date().toISOString().slice(0, 10), write }) {
-  const accepted = readAccepted(root);
+export function checkDependencies({ root, audit = npmAudit, today = utcToday(), write }) {
+  const accepted = readAccepted(root, { today });
   const path = join(root, LOCKFILE);
   const text = existsSync(path) ? readFileSync(path, 'utf8') : null;
   const baseText = baseLockfile(root);
@@ -59,7 +63,7 @@ export function checkDependencies({ root, audit = npmAudit, today = new Date().t
 // Run as a command, not when a test imports it.
 if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
   try {
-    const root = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
+    const root = gitText(['rev-parse', '--show-toplevel']).trim();
     process.exitCode = checkDependencies({ root, write: (text) => console.log(text) });
   } catch (error) {
     console.error(`check:dependencies: could not run: ${redact(error.message)}`);
