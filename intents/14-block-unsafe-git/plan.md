@@ -153,3 +153,25 @@ Re-read on `main` at `10afb13`.
 <!-- The implementer appends here, one entry per phase: date, commits, what
 shipped, test counts, anything that diverged from the plan. Nothing above
 this line is the implementer's to edit. -->
+
+### 2026-12-23 — subtasks 0 to 3: reading a command, the rules, the folder, the hook script
+
+Commits: `7565132`, `a4b937c`, `1c5ef01`.
+
+- Re-read (subtask 0): every entry under "Verified against the codebase" means what it said.
+  One has moved: `two-clones.mjs`'s `makeTwoClones` is at line 70, after the cited 14-47,
+  which holds `GIT_ENV`, `inTemp` and `git`.
+- Shipped: `scripts/shell-words.mjs`, `scripts/git-guard-lib.mjs`, `scripts/git-guard.mjs`
+  and their three test files. The hook is not switched on yet.
+- `npm run verify` green: typecheck, lint, test, test:kit (999 kit tests, 0 failed).
+
+Choices the plan left to the implementer, or that differ from it:
+
+- `git push -n` passes like `--dry-run`: it is git's short form of the same option.
+- `checkout ./` counts as `checkout .`.
+- The refusal of an unreadable folder, and of unreadable quoting, is worded on its own; both
+  end with the closing sentence. A refusal for the hook's own failure has another second line:
+  repair the script with the file tools.
+- `zsh`, `dash` and `pwsh` are followed like `sh` and `powershell`.
+- A bracket ends its `cd` in Bash only: PowerShell has one location.
+- `GIT_WORK_TREE=` makes a folder unreadable like `GIT_DIR=`.
