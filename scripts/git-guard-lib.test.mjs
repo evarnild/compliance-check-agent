@@ -213,6 +213,7 @@ describe('B4: the folder a call acts on', () => {
   each([
     ['cd "$SOMEWHERE" && git push'],
     ['cd "$SOMEWHERE"; cd sub; git push'], // relative to a folder that can't be read
+    ['cd "$SOMEWHERE"; git -C sub push'], // and so is a relative -C
     ['cd "$SOMEWHERE"; cd C:/nowhere; git push'], // a full path that isn't there leaves the shell in it
     // F13: brackets and bash -c inherit GIT_DIR
     ['export GIT_DIR=x; (git push)'],
