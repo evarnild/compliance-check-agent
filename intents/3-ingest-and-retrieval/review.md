@@ -1,16 +1,16 @@
 <!-- generated-by: compliance-check-agent/review@0.5.0 -->
-# §3 review, round 2 — Ingest and hybrid retrieval, with recall@5 and MRR measured first
+# §3 review, round 3 — Ingest and hybrid retrieval, with recall@5 and MRR measured first
 
-**What changed.** A reranker that fails now costs only its own route, a route is priced by what it sends, the report lists the first five sections per case, and requests without a token count are named.
+**What changed.** Tests now check every text a reranker is sent, and the documentation says that §3 ships without the paid comparison: the default is the free local model, it misses the target, and no winner is named.
 
-**Verdict.** rework — 1 finding needs rework (tests only), 0 of them your decision.
+**Verdict.** rework — 3 findings need rework (tests and one page of documentation), 0 of them your decision.
 
-**You.** Nothing to decide. The code is ready for the paid comparison, and F14 changes tests only. With a payment method on the Voyage account and both keys set in your own terminal, run `npm run eval:retrieval -- --compare` in the worktree; leave Docker and `db:down` alone until it ends.
+**You.** No fault was found in the product code. Two guarantees have no test that would notice if they broke (F15, F16), and `docs/retrieval.md` leaves out steps (F18). This was the run's last review round, so it stops here: say whether F15, F16 and F18 get one more round before delivery.
 
 verdict: rework
 tier: reviewed
-reviewed-commit: 2d1f14a1c33dd806279bdd115b09c49ca1079eab
-round: 2
+reviewed-commit: f84dcc76c2d1a697424ad29ba20b4197d3b08118
+round: 3
 sampled: no
 run: auto
 live-check: owed
@@ -18,55 +18,194 @@ diff-read: not-needed
 
 ## Findings
 
-The code is safe and right to run the paid comparison with. In ten stubbed `--compare` runs, no failed route won, no key appeared in any output or report, and every token count a reply carried was in the total. F10 to F13 are rare or cosmetic. F14, from the second reading, is a gap in the tests. None needs a change before the paid run.
+Closed: F14 (the new test catches every way I tried of marking the expected sections in the texts, the prompt or the messages) and F11 (all four breakages are now caught). Still open as "Worth a look": r2 F10, F12 and F13, r1 F8 and F9.
 
-Closed: F1, F2, F3, F5, F6 and F7 in code and tests; F4 by the documented payment method (a). Still open as "Worth a look": r1 F8 and F9.
+Round 1's 34 caught breakages, which round 2 carried over without running, are all still caught. But two earlier statements were too broad. Round 1 said the tests prove loading and search. Round 2 said they prove everything that decides the comparison. F15 and F16 are what those statements missed.
 
-**F14 · HIGH** `src/report/measure.test.ts:169-180`, `src/testing/fake-rerankers.ts:41` — no test sees the section texts that `measure` sends to a reranker. The code is right today: `expected` is used for scoring only. But with " EXPECTED" added to the text of each expected section, all 485 product tests pass, and a comparison would then measure a reranker that was told the answers. The query test cuts the prompt off at `<sections>`, and `arrangingRanker` keeps only the query. B13 and the plan (S5) say that expected sections never reach retrieval or a prompt.
-Needs rework: let `arrangingRanker` record the documents too. For each case, compare the documents, and the LLM's whole prompt, with the text built from that case's merged list and the shipped sections. The breakage above must then fail.
+**F15 · HIGH** `src/report/measure.ts:73`, `src/retrieve/search.ts:42-43` — no test proves that each route is measured with its own embedding model, or that the lists `measure` reports are the ones the searches gave. The code is right today: I worked out all 153 lists of a stubbed three-model run separately (see "Verified myself"). But these breakages pass the product tests:
+- `x-measure-embedding` (`measure.ts:73`): every route searches with the local model's embeddings, whatever its name says.
+- `n-vec-model` (`search.ts:42`) and `x-query-model` (`search.ts:43`): the model filter is gone, so the embeddings of different models are mixed.
+- `merged-reordered-for-all` (`measure.ts:73`): the expected sections are moved to the front of the merged list. The reranker sees that order, and "merged" and "none" score too high. The F14 test misses it because it takes its expected order from the list that `measure` itself reports.
+- `keyword-reordered-stage` (`measure.ts:73`): the same for the keyword list.
+- `n-tie-fusion` (`src/retrieve/retrieve.ts`, `search`): equal merged scores are no longer ordered by title and position (B11).
 
-**F10 · LOW** `src/db/admin.ts:13`, `src/cli/eval-retrieval-commands.ts:43` — two rare faults still lose the paid reranking results. A1 covers a failing reranker only.
-- **The database connection ends while a reranker is being asked.** I ended it at the 20th `rerank-3` request. Node stopped on an unhandled `error` event with a stack trace, no report and no token lines. The connection has no `error` listener, so the `catch` that prints the tokens is never reached. No key was in the output.
-- **The report can't be written.** With a file in place of `evals/reports/`, the run printed the error and the tokens, but no scores.
+A later comparison could then name a winner from wrong numbers with every test green (B9, B11, B13, B14).
+Needs rework: one test in `src/report/measure.test.ts`, no product code. Load with two fake embedders whose vectors put the sections in different, known orders. For each model, compare every case's `stages` with that known vector order, a direct `keywordSearch`, and the fusion of the two. All six breakages must then fail. I tried such a test in a copy: it passes on the present code and catches all six.
 
-The embeddings are kept both times. A rerun repeats the reranking, about $0.04 in my simulation.
-Worth a look. If you want it closed later: add an `error` listener in `connected`, and print the summary before writing the report.
+**F16 · MEDIUM** `src/ingest/load.ts:115,128,129`, `src/domain/load-content.ts` (`fixtureContent`) — four things that loading promises have no test. The code is right today.
+- `n-seed-update-any` (`load.ts:115`): without `source = 'seed'`, a load overwrites the verdict and sections of an expert review. B5 says those are never touched. The present test uses an expert review whose seed case has left the file, so the update never runs on it. Nothing writes expert reviews yet, but a later step will.
+- `x-seed-insert-any` (`load.ts:129`): a seed case is not stored when an expert review exists for the same requirement.
+- `n-case-verdict` (`load-content.ts`): every seed case is stored as `met`. No test reads the stored verdicts.
+- `x-doc-version` (`load.ts`, `storeDocuments`): every document is stored with a wrong version.
 
-**F11 · LOW** — four breakages survive the full product suite (485 of 485 pass with all four applied). The code is right in each case; I checked the output.
-- `r2-cli-no-usage-in-report`, `src/cli/eval-retrieval-commands.ts:41`: no test sees that a finished run hands its tokens to the report and the screen (B18).
-- `r2-missed-cell`, `src/domain/retrieval-report.ts:169`: "failed" in the "Missed by the route" column.
-- `r2-case-cell`, `src/domain/retrieval-report.ts:173`: "failed" in a failed route's per-case table.
-- `r2-price-other-device`, `src/report/measure.ts:35`: the price counts this device's sections only. There is one device today.
+Needs rework: in `src/ingest/load.test.ts`, no product code:
+- Add an expert review, with another verdict, for requirements whose seed cases stay in the file. Load a changed document; the reviews must be unchanged.
+- Delete the seed cases, load again, and expect all 24 back.
+- Compare the stored verdicts and document versions with the files.
 
-Worth a look. S8 edits the command tests anyway, so the first one fits there.
+All four breakages must then fail. I tried this in a copy as well, and it catches all four.
 
-**F12 · LOW** `src/domain/retrieval-report.ts:73,109,236` — a route with an uncounted request can win a tie on a price that is too low. The note stands only in that route's own section, not in the comparison table or on the "Winner:" line. With no token counts from `rerank-3` at all, `voyage-4-lite + rerank-3` would be priced at its embedding only ($0.0001) and would beat `voyage-4-large + none` ($0.0006) on a tie. It needs equal recall@5, equal MRR and replies without `usage`.
-Worth a look: if the winner was decided on price, check its section for "missing from this price".
+**F17 · LOW** — ten more breakages survive. Each needs a rare situation, or changes nothing visible today:
+- `n-vec-l2`: straight-line distance instead of cosine for the order. It gives the same order when vectors have length 1.
+- `n-missing-dup`: two identical new texts would be paid for twice in one load.
+- `n-missing-any-kind`, `n-vec-kind-doc`, `x-query-kind`: these need a text that is both a section and a paraphrase.
+- `n-vec-nulls-last`: a missing embedding would go unnoticed when 20 or more sections have one.
+- `n-ordinal-0`: the stored position starts at another number; the order stays the same.
+- `n-ollama-any`: Ollama runs with other models but not this one, and the command no longer says so beforehand.
+- `schema-description-llm`, `provider-options-llm`: an answer hidden in the reply schema's description or in the provider options, not in the prompt.
 
-**F13 · LOW** `src/domain/retrieval-report.ts:164` — the note of a route that failed on two bad orders ends in two full stops ("leaves a section out.. Not scored").
 Worth a look.
 
-The implementer's four choices:
-- **A failed route still shows its other stages and finished cases:** right. Those numbers are measured and are not used for the winner.
-- **An HTTP refusal is listed as missing from the total:** right. The total is then not presented as complete.
-- **An attempt that a retry got past isn't listed:** acceptable. Such an attempt gave no usable reply and no count. After six 429 answers, one request is listed, not six.
-- **A route with an uncounted request can win:** acceptable, see F12.
+**F18 · LOW** `docs/retrieval.md:40-64` — everything in it is true, but someone who runs the comparison months from now isn't told that:
+- the prices in `src/domain/model-catalog.ts` are those of 2026-12-23. They decide a tie and the printed dollars, so check them first;
+- the command also exits 1 when a reranker failed (README.md says so). When an embedding model fails, the run ends without a report;
+- the sentences in README.md and CLAUDE.md that say no comparison has been run must change too;
+- §16 (accepted, on `main`) leaves the default to you, in a separate intent. Here "the winner becomes `DEFAULT_CHOICE`", as B14 says.
+
+The second reader objects to the second and third points, and adds that the page doesn't say to keep the report. The coordinator therefore raised this from "Worth a look".
+Needs rework: say that a route whose reranker fails is marked "failed", can't win and makes the command exit 1 (B14, A1), and that its last paragraph on the exit code holds only when no route failed. Add to the list after the comparison: commit the report, and correct the sentences in README.md and CLAUDE.md (plan S8). The first and last points are worth adding in the same edit.
 
 ## The change
 
-Round 2, on top of round 1's list, which still holds:
-- `src/report/measure.ts` — each route keeps its own tokens, failure and first five passages. After a failure its reranker is asked nothing more for that embedding model (B13, B14, A1).
-- `src/domain/retrieval-report.ts` — the price per route, "failed" wherever a score would stand, "No winner" when every route failed, and one table of first-five sections per case and embedding model (B13, B14).
-- `src/domain/model-catalog.ts` — the token estimate at 4.5 characters each, and requests without a count (B14, B18). `listPrice` is gone.
-- `src/retrieve/rerank.ts` — a wrapper that keeps the body of Voyage's reply, so that a refused order's tokens are counted (B18).
-- `src/models/providers.ts` — embedding requests without a count are recorded, and a comment explains the retry limit (F4).
-- `src/cli/eval-retrieval-commands.ts` — exit 1 when any route failed (B14).
-- `README.md`, `CLAUDE.md` — the payment method and the new exit code.
-- Tests and `src/testing/fake-rerankers.ts` — fakes that return a known order, and tests for F1 and F2.
+Since round 2, on top of the lists of rounds 1 and 2, which still hold. No product code changed: only tests, `src/testing/` and documentation.
+- `src/report/measure.test.ts`, `src/testing/fake-rerankers.ts` — the fake reranker records its documents, and a test compares everything both kinds of reranker get with the shipped files (F14; B13). Another test keeps other devices' texts out of the price (F11).
+- `src/domain/retrieval-report.test.ts`, `src/cli/model-commands.test.ts` — "failed" in the per-case table, and a finished run's tokens in the report and on screen (F11; B14, B18).
+- `docs/retrieval.md` (new) — the default, its numbers, what they can't show, and how to run the comparison (B14, A2).
+- `README.md`, `CLAUDE.md` — the default was not chosen by a comparison and misses the target (A2).
+- `spec.md`, `plan.md` — amendment A2: B14 reworded, AC12 put off, S8 reduced to documentation.
+
+The whole branch is as rounds 1 and 2 describe: loading, both searches, fusion, reranking, measuring, the two commands and the `DATABASE_URL` check. It merges into `main` (114b230) without a conflict.
 
 ## Read before approving
 
-- `prompts/rerank-v1.md:1-7` (whole file, unchanged since round 1)
+- `src/report/measure.test.ts:198-222`, the test that fixes F14 (HIGH), new in this round
+  ```ts
+  // The expected sections score a route; a reranker must not be told which they
+  // are (§3 spec, B13). So the whole of what each one gets is compared.
+  it('gives each reranker the merged sections as they are in the files, and nothing more', async () => {
+    const shippedSections = new Map<string, string>(
+      shipped.sources.documents
+        .map((d) => parseDocument(d.source))
+        .flatMap((d) => d.sections.map((s) => [`${d.title}: ${s.heading}`, `${s.heading}\n${s.text}`] as const)),
+    );
+    const instructions = readFileSync(path.join(worktreeRoot, 'prompts/rerank-v1.md'), 'utf8');
+    const ranker = arrangingRanker((positions) => positions);
+    const llm = arrangingLlm((numbers) => numbers);
+    const [route] = await measure(db.client, { deviceId, embedding: MODEL, rerankers: [ranker.reranker, llm.reranker], usage: {}, clock: () => 0 });
+    const texts = route!.cases.map((c) => c.stages.merged.map((name) => shippedSections.get(name)!));
+    expect(ranker.calls.map((c) => c.documents)).toEqual(texts);
+    expect(llm.model.doGenerateCalls.map((c) => c.prompt)).toEqual(
+      texts.map((sections, at) => {
+        const numbered = sections.map((text, i) => `<section number="${i + 1}">\n${text}\n</section>`).join('\n');
+        const user = `<requirement>\n${measuredParaphrases()[at]}\n</requirement>\n\n<sections>\n${numbered}\n</sections>`;
+        return [
+          { role: 'system', content: instructions },
+          { role: 'user', content: [{ type: 'text', text: user }] },
+        ];
+      }),
+    );
+  });
+  ```
+  It holds the texts, headings, numbering, system prompt and number of messages, for all 17 cases. It takes the order from what `measure` reports, so a reordered merged list passes (F15). Second reading: objection: the test takes its expected order from `measure` itself, so expected sections moved to the front pass, and merged and "none" score 1.000 / 1.000. That is F15. It agrees with the rest: changed text, a marker or a changed prompt is caught. The comment says "the whole of what each one gets", but provider options and the reply schema are not compared (F17).
+
+- `src/testing/fake-rerankers.ts:34-37`, changed in this round
+  ```diff
+  -  const calls: { query: string }[] = [];
+  +  const calls: { query: string; documents: string[] }[] = [];
+     const model = new MockRerankingModelV4({
+       doRerank: async ({ query, documents }) => {
+  -      calls.push({ query });
+  +      calls.push({ query, documents: documents.values as string[] });
+  ```
+  The fake now keeps what it was given, which the test above needs. Second reading: agrees: it records the documents before the package arranges them, so the test sees what would be sent.
+
+- `docs/retrieval.md:1-64` (whole file, new)
+  ```
+  # Retrieval: the default route and what it scores
+
+  ## The default
+
+  Embeddings from `ollama:qwen3-embedding:0.6b`, no reranker. It is set in
+  `DEFAULT_CHOICE` in `src/domain/model-catalog.ts`.
+
+  It is the default for now because it is free and needs no key. It was chosen
+  before any comparison, not as the result of one.
+
+  ## What it scores
+
+  One local run of `npm run eval:retrieval` on 2026-12-23, with the FlowSure 300
+  files:
+
+  | Stage | recall@5 | MRR |
+  | --- | --- | --- |
+  | keyword | 0.907 | 0.804 |
+  | vector | 0.863 | 0.838 |
+  | merged (keyword and vector) | 0.922 | 0.941 |
+
+  With no reranker, the merged list is the result. Its recall@5 of 0.922 misses the
+  target of 0.95, so the command exits 1. It is not below keyword search alone, the
+  other half of the target.
+
+  ## What the numbers can't show
+
+  - The set is small: 17 cases with expected sections, 33 sections. One section
+    found or missed moves recall@5 by 0.015 to 0.059, so a small difference between
+    two routes means nothing.
+  - The search text (heading and body) was picked by trying it on these same cases,
+    and there is no second set to confirm it.
+
+  ## The comparison that has not been run
+
+  `npm run eval:retrieval -- --compare` measures every embedding model with every
+  reranker. It is built and tested with fakes, but has never run against Voyage or
+  Anthropic. Nothing is known here about how their models do, and no winner is
+  named.
+
+  To run it:
+
+  1. Add a payment method to the Voyage account. Without one it allows 3 requests
+     and 10,000 tokens a minute, too few for the comparison.
+  2. Have the database up and migrated (`npm run db:up`, `npm run db:migrate`) and
+     Ollama running with `qwen3-embedding:0.6b` pulled.
+  3. In your own terminal, not an agent's, set `VOYAGE_API_KEY` and
+     `ANTHROPIC_API_KEY`.
+  4. Run `npm run eval:retrieval -- --compare`.
+
+  The plan expects about 0.7 million tokens and about $0.06 at list prices, of
+  which about $0.04 is Anthropic's; Voyage's part falls within its free allowance.
+  This is an estimate made before any run. The command prints what it used.
+
+  The report, in `evals/reports/`, names the winner: the highest recall@5, then
+  MRR, then the lowest price. Then:
+
+  - the winner becomes `DEFAULT_CHOICE`, with the tests that expect the present
+    default changed to match;
+  - its numbers, and the date, go into this file.
+
+  The command's exit code still judges the route that was configured for that run,
+  not the winner. The report says whether the winner reaches the target. If no
+  route reaches it, what to do next is the maintainer's decision.
+  ```
+  My own local run gave the same six scores, 17 cases, the same 0.015 to 0.059, and exit 1. The estimate is the plan's and is labelled as one. What it leaves out is F18. Second reading: objection: the numbers are true (it worked them out again), but the exit code is described wrongly for a failed route, and the steps after the comparison are incomplete. That is F18.
+
+- `README.md:68-72`, added in this round
+  ```
+  The default is `ollama:qwen3-embedding:0.6b` with no reranker, because it is
+  free and needs no key, not because a comparison chose it: none has been run
+  against Voyage or Anthropic. It misses the 0.95 target.
+  [`docs/retrieval.md`](docs/retrieval.md) has its numbers and how to run the
+  comparison.
+  ```
+  Matches A2 and the code's `DEFAULT_CHOICE`. Second reading: agrees: true today, and it matches A2. It goes stale after a comparison (F18).
+
+- `CLAUDE.md:63-64`, added in this round
+  ```
+    The default was not chosen by a comparison, which has not been run, and it
+    misses the recall target: `docs/retrieval.md`.
+  ```
+  The same statement for agents. Second reading: agrees: true, and it points to the right file (F18 as above).
+
+- `prompts/rerank-v1.md:1-7` (whole file, unchanged)
   ```
   You order passages of a medical device's technical documentation by how much each one helps to judge whether the documentation meets one requirement.
 
@@ -76,9 +215,9 @@ Round 2, on top of round 1's list, which still holds:
 
   Reply with the field "order": the numbers of all the passages, best first. Name every number exactly once, also the passages that are not relevant.
   ```
-  Matches B10, marks the material off from the instructions and holds nothing from the cases. Second reading: agrees (round 1; unchanged).
+  Matches B10 and holds nothing from the cases. Second reading: agrees (round 1; carried from r2).
 
-- `src/retrieve/rerank.ts:39-62`
+- `src/retrieve/rerank.ts:39-62` (unchanged)
   ```ts
   async function askLlm(reranker: Extract<Reranker, { kind: 'llm' }>, query: string, passages: readonly Passage[], usage: Usage): Promise<Reply> {
     const count = (input?: number, output?: number) => recordRequest(usage, reranker.name, input, output);
@@ -105,9 +244,9 @@ Round 2, on top of round 1's list, which still holds:
     }
   }
   ```
-  Sends the paraphrase and the sections to Anthropic. An empty reply is counted before `result.output` throws; the test expects exactly two requests' tokens for two empty replies. Second reading: agrees.
+  Sends the paraphrase and the sections to Anthropic; every reply is counted. Second reading: agrees (carried from r2).
 
-- `src/retrieve/rerank.ts:68-113`
+- `src/retrieve/rerank.ts:68-113` (unchanged)
   ```ts
   function keepingBody(model: RerankerModel, keep: (body: unknown) => void): RerankerModel {
     return {
@@ -156,9 +295,9 @@ Round 2, on top of round 1's list, which still holds:
     throw new Error(`${reranker.name} gave no usable order, twice. Its reply ${problem}.`);
   }
   ```
-  The wrapper changes nothing the SDK does. I compared it with the bare model in five situations (good, retried, refused, connection failed, six 429s). URL, headers, body, number of tries, waits and results were the same. Second reading: agrees: the wrapper works with this SDK, and the count survives a refused order.
+  Asks once more, then fails, with no fallback (B10). Second reading: agrees (carried from r2).
 
-- `src/models/providers.ts:58-79`
+- `src/models/providers.ts:58-79` (unchanged)
   ```ts
   export function embedderFor(name: EmbeddingModelName, model: EmbeddingModel, usage: Usage): Embedder {
     const { provider } = split(name);
@@ -183,9 +322,9 @@ Round 2, on top of round 1's list, which still holds:
     };
   }
   ```
-  Sends section texts and paraphrases to Voyage or Ollama. A refused request is now named as missing from the total. Second reading: agrees.
+  Sends section texts and paraphrases to Voyage or Ollama. Second reading: agrees (carried from r2).
 
-- `src/models/providers.ts:92-125` (unchanged since round 1)
+- `src/models/providers.ts:92-125` (unchanged)
   ```ts
   export function createProviders({ env, usage, fetch }: ProviderSettings): Providers {
     // An empty key, never the SDK's own look into the environment.
@@ -222,9 +361,9 @@ Round 2, on top of round 1's list, which still holds:
     };
   }
   ```
-  The only place that reads a key. A test now holds the fixed Anthropic address (F2). Second reading: agrees (round 1; unchanged).
+  The only place that reads a key; the addresses are fixed in code. Second reading: agrees (round 1; carried from r2).
 
-- `src/models/provider-error.ts:9-13` (unchanged since round 1)
+- `src/models/provider-error.ts:9-13` (unchanged)
   ```ts
   export function providerError(model: string, error: unknown): Error {
     const last = RetryError.isInstance(error) ? error.lastError : error;
@@ -232,17 +371,17 @@ Round 2, on top of round 1's list, which still holds:
     return new Error(`${model} failed (${status === undefined ? 'no HTTP reply' : `HTTP ${status}`})`);
   }
   ```
-  Its message now also goes into the report. My stub put the planted key in every reply header and in the refused bodies; it reached no output or report. Second reading: agrees (round 1; unchanged).
+  Keeps nothing of the SDK's error, which carries the request and the reply (B17). Second reading: agrees (round 1; carried from r2).
 
-- `src/domain/model-catalog.ts:82-84`
+- `src/domain/model-catalog.ts:82-84` (unchanged)
   ```ts
   export function recordRequest(usage: Usage, model: ModelName, input?: number, output?: number): void {
     addUsage(usage, model, input ? { input, output: output || 0 } : { input: 0, output: 0, uncounted: 1 });
   }
   ```
-  A request without an input count is kept as missing, never as free (B18). Second reading: agrees.
+  A request without a count is kept as missing, never as free (B18). Second reading: agrees (carried from r2).
 
-- `src/report/measure.ts:71-103`
+- `src/report/measure.ts:71-103` (unchanged)
   ```ts
     for (const { reference, paraphrase, expected } of cases) {
       const started = clock();
@@ -278,9 +417,9 @@ Round 2, on top of round 1's list, which still holds:
       }
     }
   ```
-  Only the paraphrase and the found sections go to a reranker; `expected` is used for scoring only. One failure stops one route, and its tokens still count. Second reading: agrees: a database error still stops the run, and failed attempts are counted.
+  `expected` is used for scoring only, and one failure stops one route. The code is right; no test holds the `search` line (F15). Second reading: agrees (carried from r2).
 
-- `src/domain/retrieval-report.ts:63-78`
+- `src/domain/retrieval-report.ts:63-78` (unchanged)
   ```ts
   export function routePrice({ choice, embeddingTokens, reranking }: RouteResult) {
     const embedding = costUsd(choice.embedding, { input: embeddingTokens, output: 0 });
@@ -299,9 +438,9 @@ Round 2, on top of round 1's list, which still holds:
     return candidates.length ? winner(candidates).route : null;
   }
   ```
-  The price is A1's rule, and a failed route is never a candidate. Breaking either fails a test. The open edge is F12. Second reading: agrees; notes the price of a route with an uncounted request (F12).
+  A1's price rule; a failed route is never a candidate. Second reading: agrees; notes r2 F12 (carried from r2).
 
-- `src/cli/eval-retrieval-commands.ts:28-46`
+- `src/cli/eval-retrieval-commands.ts:28-46` (unchanged)
   ```ts
     const { deviceId, embedded } = await deps.load(
       embeddings.map((name) => deps.providers.embedder(name)),
@@ -323,9 +462,9 @@ Round 2, on top of round 1's list, which still holds:
     deps.log(`Report: ${file}`);
     return targetResult(measurement).met && !routes.some((r) => r.failure) ? 0 : 1;
   ```
-  Keys are checked before the first call, the report is written also when a route failed, and the command then exits 1 (B14). The rare gaps are F10. Second reading: agrees: the report is written before the exit code is worked out.
+  Keys are checked before the first call; the report is written also when a route failed. Second reading: agrees (carried from r2).
 
-- `src/report/measure.test.ts:148-180`, two of the tests that fixed F1 (HIGH)
+- `src/report/measure.test.ts`, two of the tests that fixed r1 F1 (HIGH), unchanged; now at about lines 164-196
   ```ts
     it("reports each route under its reranker's name, with that reranker's order", async () => {
       const reversing = arrangingRanker((positions) => positions.reverse());
@@ -361,33 +500,55 @@ Round 2, on top of round 1's list, which still holds:
       expect(asked).toEqual(measuredParaphrases().map((p) => `<requirement>\n${p}\n</requirement>\n\n`));
     });
   ```
-  These prove that each route has its own reranker's order and name, and that no expected section reaches a query. The three `measure-…` breakages behind F1 now fail. Second reading: agrees with the first test; objects to the second: it does not look at the section texts that are sent (F14).
+  Each route has its own reranker's order and name. Second reading: agrees with the first; its objection to the second was F14, now closed by the new test above (carried from r2).
 
-- `src/db/config.ts:74-82` and `:91-95` — unchanged since round 1, where they are quoted; its second reading agreed. Carried from r1.
+- `src/db/config.ts:74-82` and `:91-95` (unchanged since round 1)
+  ```ts
+  function driverDecodes(written: string): string | null {
+    try {
+      const name = decodeURIComponent(written);
+      return name === decodeURI(written) ? name : null;
+    } catch {
+      // Not UTF-8 after a `%`. The error is not passed on: it isn't the fixed one.
+      return null;
+    }
+  }
+  ```
+  ```ts
+      // slashes, and the name no `@`.
+      const parsed = /^postgres(ql)?:\/\//i.test(env.DATABASE_URL) && URL.canParse(env.DATABASE_URL) ? new URL(env.DATABASE_URL) : null;
+      const database = parsed && !parsed.pathname.includes('@') ? driverDecodes(parsed.pathname.slice(1)) : null;
+      if (database === null) throw new Error('DATABASE_URL is not a valid URL');
+      if (!database) throw new Error('DATABASE_URL names no database');
+  ```
+  Refuses a name the driver would read differently, without showing the value (B19). Second reading: agrees (round 1; carried from r2).
 
 ## Live check
 
-- owed: rule 1 (`src/cli/`), and rule 3 for "The real providers" under Not checked
-- steps. Use an empty scratch database on the shared server at 127.0.0.1:5433 through `DATABASE_URL`, and drop it afterwards. Never run `db:down` or `db:reset`. No keys in steps 1 to 5.
-  1. [agent] `npm run db:migrate`, then `npm run ingest` twice, with Ollama running → the shipped files — you should see: first "Loaded: 88 rows written." and "57 texts embedded with ollama:qwen3-embedding:0.6b."; then "Nothing to do: …" with no token lines. The database holds 1 device, 6 documents, 33 sections, 24 requirements and 24 cases.
-  2. [agent] copy the worktree without `.git` to a scratch folder, change one sentence in `fixtures/` → the software description's "Fault handling" section, then run `npm run ingest` there against the same `DATABASE_URL` — you should see: "1 texts embedded with …"; two rows for that document, the old one with `replaced_at` set; no seed case pointing at an old section.
-  3. [agent] with both keys unset, `npm run eval:retrieval -- --compare`, then `CCA_RERANKER=anthropic:claude-haiku-5-5 npm run eval:retrieval`, then `CCA_EMBEDDING_MODEL=nonsense npm run ingest` — you should see: exit 1 each time; the missing variables by name; for the last, the list of known models without the word "nonsense"; no report file.
-  4. [agent] in the worktree, on the shipped files, `npm run eval:retrieval` with the default local route — you should see: four stages with recall@5 and MRR close to keyword 0.907/0.804, vector 0.863/0.838, merged 0.922/0.941; the target line, dollars and a report path; exit 1 while the default is below 0.95. The report has a "Price for the measured set" line and, under "First five sections, per case", 17 tables with a place and score for keyword, vector and merged. Delete the report.
+- owed: rule 1 (`src/cli/`). The paid step is gone with AC12 (A2); what it would have shown is under "Not checked".
+- steps. All are the agent's. Work in the worktree, with both keys unset. For steps 1 to 3, point `DATABASE_URL` at an empty scratch database of your own on the shared server at 127.0.0.1:5433, and drop it afterwards. Never run `db:down` or `db:reset`. Never call Voyage or Anthropic.
+  1. [agent] `npm run db:migrate`, then `npm run ingest` twice, with Ollama running → the shipped files — you should see: "Loaded: 88 rows written.", "57 texts embedded with ollama:qwen3-embedding:0.6b." and a token line at $0.0000; the second time "Nothing to do: …" with no token lines. The database holds 1 device, 6 documents, 33 sections, 24 requirements and 24 cases.
+  2. [agent] copy the worktree without `.git` to a scratch folder, add one sentence to "Fault handling" in `fixtures/flowsure-300/software-description.md` there, and run `npm run ingest` in the copy with the same `DATABASE_URL` — you should see: "1 texts embedded with …"; two rows for "Software description", the old one with `replaced_at` set; no seed case pointing at a section of the old one.
+  3. [agent] `npm run eval:retrieval -- --compare`, then `CCA_RERANKER=anthropic:claude-haiku-5-5 npm run eval:retrieval`, then `CCA_EMBEDDING_MODEL=nonsense npm run ingest` — you should see: exit 1 each time; the first names each model and the key it needs, the second `ANTHROPIC_API_KEY`, the third lists the known models without the word "nonsense". No token lines and no file in `evals/reports/`.
+  4. [agent] without `DATABASE_URL`, on the worktree's own database: `npm run eval:retrieval` — you should see: keyword 0.907 / 0.804, vector 0.863 / 0.838, merged 0.922 / 0.941 (recall@5 / MRR), the same numbers as in `docs/retrieval.md`; "Target missed", dollars, a report path, exit 1. The report has a "Price for the measured set" line and 17 tables under "First five sections, per case". Delete the report, and the folder if it is empty.
   5. [agent] `DATABASE_URL=postgres://u:p@127.0.0.1:5433/a%40b npm run db:migrate` — you should see: "DATABASE_URL is not a valid URL", exit 1, and no new database.
-  6. [owner only — it needs your Voyage and Anthropic keys, and a payment method on the Voyage account] `npm run eval:retrieval -- --compare` in your own terminal, in the worktree — you should see: nine routes, a "Winner:" line, a comparison table with a price per route, 51 first-five tables, tokens and dollars per model, a report in `evals/reports/`, and no key anywhere. "Target missed" and exit 1 are expected while the default is the local route (r1 F8). A route marked "failed" names its requirement and reason; the others still count. If the committed comparison was made with the same code, that report counts.
-
-  After S8, steps 4 and 6 need the new default's numbers.
 
 ## Not checked
 
-- **S8, not built yet:** the paid comparison, the choice of the default, `docs/retrieval.md`, and AC12.
-- **The real providers.** Nothing was sent. Open until your run: that Voyage serves `rerank-3` through this package, that Claude Haiku 5.5 accepts effort `low` with this schema, how often it returns a full ordering, the real token counts, and your Anthropic account's rate limit. If a reranker is refused, its three routes are marked "failed" and the rest finish.
-- **Prices.** Compared with the spec, not with the providers' pages.
-- **Interrupting the command** (Ctrl-C, a closed terminal): nothing is saved but the embeddings.
-- **Round 1's killed breakages** outside the rework were not repeated; the files they cover are unchanged or had their tests extended.
+- **The real providers (AC12, put off by A2).** Nothing was sent to Voyage or Anthropic. Unproven until §16 runs the comparison:
+  - that Voyage serves `rerank-3` through this package;
+  - that Claude Haiku 5.5 accepts effort `low` with this schema, and how often it returns a full order;
+  - the real token counts and cost, and the account limits;
+  - whether any route reaches 0.95.
+- **Prices and limits.** Compared with the spec, not with the providers' pages. They will be older when §16 runs (F18).
+- **The plan's estimate** of 0.7 million tokens and $0.06. My stub's comparison came to about 0.49 million and $0.037, at 4 characters per token and without thinking tokens: the same order of size, no proof.
+- **Rare faults of r2 F10** (the database connection ends, the report can't be written), and round 2's other six stubbed situations: carried from r2, not re-run.
+- **Interrupting the command** (Ctrl-C): nothing is saved but the embeddings.
+- **Larger documents.** 33 sections show only that the route works here.
 
 ## Earlier rounds
 
+- r2: rework — F14 and F11 fixed; F10, F12, F13 worth a look
 - r1: rework — F1, F2, F7 fixed; F3 a, F4 a, F5 a, F6 a decided (eric@laptop-ddhcbne9) and done; F8, F9 worth a look
 
 ---
@@ -397,82 +558,82 @@ Evidence: what the verdict rests on.
 
 | # | Pass | Result |
 | --- | --- | --- |
-| 1 | Intent and plan match | pass: the rework does what A1 and round 1 asked, nothing more |
+| 1 | Intent and plan match | pass: the rework does what round 2 and A2 asked, nothing more |
 | 2 | Type check | pass: the only error is the owed live check |
-| 3 | Behaviour against the spec | pass (notes F10, F12, F13) |
-| 4 | Tests prove the behaviour | findings (F14; F11, LOW) |
+| 3 | Behaviour against the spec | pass for the code; AC12 put off by A2; F15 and F16 are gaps in the tests |
+| 4 | Tests prove the behaviour | findings (F15, F16; F17, LOW) |
 | 5 | Conventions | pass |
-| 6 | Numbers in prose | pass: 485 and 738 tests, the 66 breakages and the local scores re-run; the plan's cost estimate waits for S8 |
-| 7 | Documentation | pass: README.md and CLAUDE.md match the new exit code and the payment method |
-| 8 | Guardrails and hygiene | pass: lint green, no new dependency in the rework, a pattern search for keys found none |
+| 6 | Numbers in prose | pass: the scores, cases, sections, 0.015 to 0.059 and the 488 and 738 tests re-measured |
+| 7 | Documentation | pass: spec, plan, README.md, CLAUDE.md, `docs/` and the comments agree on A2 (note F18) |
+| 8 | Guardrails and hygiene | pass: lint green, four pinned dependencies, all in the plan; a pattern search of every commit for keys found none |
 | 9 | Repository-specific footguns | pass (the list is empty) |
-| 10 | Architecture | pass: price, winner and report are pure in `src/domain/`; layers hold |
+| 10 | Architecture | pass: the layers hold; no product code changed in this round |
 
-**Do the tests prove the behaviour?** Yes, for what decides the comparison: which order is scored, the names, the queries, the failure rule, the price and the winner. They only pass for the texts sent to a reranker (F14) and the four spots in F11.
+**Do the tests prove the behaviour?** For what a reranker is sent, its order, the price, the winner, the failure rule, the error texts, offsets, versions and `DATABASE_URL`: yes. For which embeddings a route is measured with, whether the reported lists are the searched ones, and the protection of expert reviews: no, they only pass (F15, F16).
 
 ## Type check
 
 ```
 type-check: FAIL (intent 3, feature)
   error: A live check is owed and not recorded. Do the steps in intents/3-ingest-and-retrieval/review.md → ## Live check, then set live_checked: <stamp> in intents/3-ingest-and-retrieval/metadata.yml.
-  note:  54 file(s), 3913 line(s) changed outside intents/.
+  note:  55 file(s), 4038 line(s) changed outside intents/.
 exit 1
 ```
 This is the expected error, and yours to clear.
 
 ## Mutants
 
-85 breakages: the implementer's 66 (with round 1's 14 survivors) and 19 of mine. Each ran against the test file that covers it, with a check that the text was found exactly once. The four survivors were then applied together, and the full product suite passed (485 of 485).
+214 breakages: round 2's 85, round 1's 34 caught ones (rebuilt from its table, because the list file is gone), 28 ways of leaking the answers, and 67 on lines no round had broken. 190 were caught, 24 survive. Each ran against the tests that cover it, with a check that its text was found exactly once. Except for `merged-reordered-llm-and-stage` and the two `…-llm` rows marked "measure only", each survivor also ran against the tests of `src/cli`, `domain`, `ingest`, `models`, `report`, `retrieve` and `src/db/schema.test.ts`. Three runs used the whole product suite (488 of 488 pass each time): `merged-reordered-for-all`; `n-vec-model`; and `x-measure-embedding`, `n-seed-update-any`, `n-case-verdict` and `x-doc-version` together.
 
 | Mutant | Result |
 | --- | --- |
-| `r2-cli-no-usage-in-report` — `src/cli/eval-retrieval-commands.ts:41`, `usage: {}` | survived |
-| `r2-missed-cell` — `src/domain/retrieval-report.ts:169`, `failure ? 'failed' :` removed | survived |
-| `r2-case-cell` — `src/domain/retrieval-report.ts:173`, condition false | survived |
-| `r2-price-other-device` — `src/report/measure.ts:35`, device filter disabled | survived |
-| `measure-ignores-reranker`, `measure-swap-reranker-name`, `measure-leaks-expected`, `measure-any-source` (r1) | killed by `measure.test.ts` |
-| `report-keyword-of-first`, `report-winner-line-swallow` (r1) | killed by `retrieval-report.test.ts` |
-| `cli-no-usage-on-failure` (r1) | killed by `model-commands.test.ts` |
-| `provider-url-env`, `retries-llm-default`, `retries-ranker-default`, `llm-empty-branch` (r1) | killed by `rerank.test.ts` |
-| `retries-embed-zero` (r1) | killed by `providers.test.ts` |
-| `no-transaction`, `vector-count-unchecked` (r1) | killed by `load.test.ts` |
-| the implementer's other 52: failed route, price, first five, uncounted requests | all killed |
-| failure under the wrong requirement; one failure marks all routes; tokens missing from the run's total; search time left out; keyword stage from merged; six passages | killed by `measure.test.ts` |
-| price without embedding; "is/are" in the price note; four decimals; a failed configured route counts as met | killed by `retrieval-report.test.ts` |
-| the dearer of two equals wins | killed by `retrieval-metrics.test.ts` |
-| a bad LLM reply not counted; the SDK's own error passed on, LLM and ranker | killed by `rerank.test.ts` |
-| only the configured embedding model compared | killed by `model-commands.test.ts` |
+| `x-measure-embedding` — `src/report/measure.ts:73`, `'ollama:qwen3-embedding:0.6b'` instead of `embedding` | survived (F15) |
+| `n-vec-model` — `src/retrieve/search.ts:42`, `e.model = $2 AND` removed | survived (F15) |
+| `x-query-model` — `src/retrieve/search.ts:43`, `q.model = $2 AND` removed | survived (F15) |
+| `merged-reordered-for-all` — after `src/report/measure.ts:73`, expected sections first in `searched.merged` | survived (F15) |
+| `merged-reordered-llm-and-stage` — the same, only with several rerankers | survived (F15; measure only) |
+| `keyword-reordered-stage` — the same for `searched.keyword` | survived (F15) |
+| `n-tie-fusion` — `src/retrieve/retrieve.ts`, `search`: `() => 0` for `byTitleThenPosition` | survived (F15) |
+| `n-seed-update-any` — `src/ingest/load.ts:115`, `AND source = 'seed'` removed | survived (F16) |
+| `x-seed-insert-any` — `src/ingest/load.ts:129`, the check for an existing case ignores `source` | survived (F16) |
+| `n-case-verdict` — `src/domain/load-content.ts`, `verdict: 'met'` for every case | survived (F16) |
+| `x-doc-version` — `src/ingest/load.ts`, `storeDocuments`: version `'9.9'` | survived (F16) |
+| `n-vec-l2`, `n-vec-nulls-last`, `n-vec-kind-doc`, `x-query-kind` — `src/retrieve/search.ts:42-44` | survived (F17) |
+| `n-missing-dup`, `n-missing-any-kind` — `src/ingest/embeddings.ts`, `missingTexts` | survived (F17) |
+| `n-ordinal-0` — `src/ingest/load.ts`, `index + 1000`; `n-ollama-any` — `src/models/providers.ts`, `ollamaProblem` | survived (F17) |
+| `schema-description-llm`, `provider-options-llm` — a wrapped model in `src/report/measure.ts:81` | survived (F17; measure only) |
+| `n-voyage-url` — `src/models/providers.ts`, `baseURL` removed | survived; no change: the package's own address is the same, and it reads no variable for it |
+| `n-voyage-key-env`, `n-anthropic-key-env` — `?? ''` removed | survived; no change in the commands: the package would read the same variable |
+| round 2's 85, with its four survivors and round 1's 14 | all killed |
+| round 1's 34 caught ones | all killed |
+| the answers given to the ranker only, then to the LLM only: order, heading, start of the body, a trailing space, other texts emptied, the last case only, the query, the finished order rearranged (16) | all killed by `measure.test.ts` |
+| the answers in the system prompt, a second message, a second part of the message; the search query; the verdict in the paraphrase; extra prompt text; the title sent along (7) | all killed by `measure.test.ts` |
+| the other 48 on lines no round had broken: loading, search, metrics, prices, providers, commands, migration | all killed |
+
+A rework is expected to kill the F15 rows and the F16 rows.
 
 ## Verified myself vs. taken on trust
 
-Verified myself:
-- `npm run verify`: exit 0, four PASS, 485 product and 738 kit tests. `npm run check:intent`: above.
-- In the worktree: `npm run ingest` says "Nothing to do". `npm run eval:retrieval` gives keyword 0.907/0.804, vector 0.863/0.838, merged 0.922/0.941, exit 1. `--compare` without keys names the four missing ones and writes no report.
-- The real `--compare` command with my own stubbed `fetch`, each run in its own throwaway database:
+**Coordinator, re-run,** at f84dcc7:
+- `npm run verify`: exit 0, four PASS, 488 product and 738 kit tests, no lint warning; `npm run check:intent`: the owed live check only, 55 files, 4038 lines. Both as below.
+- All 24 survivors survive. The 28 ways of leaking the answers and the six breakages that the rework for F14 and F11 should catch give the reviewer's results; so does the second reader's own reordering, which survives (F15).
+- With the reviewer's two proposed tests in place, the unbroken code passes and the ten F15 and F16 breakages, plus the second reader's, are all killed.
+- Round 1's 34 and the rest of round 2's 85 were run again by the reviewer only.
 
-| Situation | Failed routes | Report | Tokens printed = tokens in the replies |
-| --- | --- | --- | --- |
-| all work | 0 of 9 | yes | not compared with the stub's log |
-| `rerank-3` refuses every request (401; 429 six times; unreadable reply) | 3 of 9 | yes | yes; 3 requests named as missing |
-| Claude Haiku 5.5 bad from the first case | 3 of 9 | yes | yes, 6 requests |
-| Haiku bad twice on the last case of one embedding model | 1 of 9 | yes | yes, 52 requests |
-| Haiku bad on every fifth request | 0 of 9 | yes | yes, 63 requests |
-| `rerank-3` gives no token counts | 0 of 9 | yes | 51 requests named as missing |
-| `voyage-4-large` fails on its second batch | — | no; nothing had been reranked | yes; 1 request named as missing |
-| the database connection ends during the measuring | — | no (F10) | no (F10) |
-| the report can't be written | — | no (F10) | tokens yes, scores no |
+Verified myself (the reviewer), at f84dcc7:
+- `npm run verify`: exit 0, four PASS, 488 product and 738 kit tests, 2 min 46 s, no key set. `npm run check:intent`: above. `npm run sdlc:scan -- --sample-due auto --exclude 3`: `sampled: no`.
+- `git diff 2d1f14a..HEAD` changes no product code: three test files, `src/testing/fake-rerankers.ts`, documentation and the intent's folder. `git merge-tree` with `main` finds no conflict.
+- The local measurement: exactly the numbers in `docs/retrieval.md`, exit 1.
+- Every live-check step once, in a scratch database: 88 rows and 57 texts in 9 s, then "Nothing to do"; one changed sentence gave 1 text, a replaced document and no case on an old section; the refusals in steps 3 and 5 as written. I changed the fixture in a full clone, not in a copy without `.git`.
+- The real `--compare` command with round 2's stubbed `fetch` and planted keys, in four situations: all work; `rerank-3` refuses every request; Haiku gives a bad order twice late in one route; `rerank-3` gives no counts. Failed routes: 0, 3, 1 and 0 of 9. Nine routes and 51 tables each time, exit 1, no key in any output or report. Token totals equal the stub's own log, and refused or uncounted requests are named as missing.
+- The keyword, vector and merged lists of all 17 cases and three embedding models, worked out with separate SQL and arithmetic from the stored embeddings: 152 of 153 lists are the same. The other has two sections with equal scores swapped at place 16 (0.0619054626 both, a rounding tie in the stub's vectors).
+- Tests for F15 and F16, tried in copies: they pass on the present code and kill the ten breakages I ran them against (all F15 and F16 rows except `merged-reordered-llm-and-stage`, a variant I did not run). I did not lint them.
 
-  Exit 1 each time. A configured route that fails without `--compare` also gives a report and exit 1. With `--compare` "every route failed" can't happen, because `none` calls no reranker; a test holds that line.
-- The first-five tables of the "all work" run: 51 tables, 370 rows. I worked out every keyword, vector and merged place and score, and the `none` column, with separate SQL and arithmetic. All places agree; one score differs in the last digit (0.1545 against 0.1544, rounding).
-- The report is about 930 lines for nine routes. The comparison table and the winner stand at the top, and the first-five tables are readable. It holds no key, no request or reply body, and no section text.
-- In the "all work" run, 51 requests went to each reranker. The Anthropic request holds only model, `max_tokens`, `output_config` (effort `low`, the schema), system and messages.
+Carried from r2, not re-run: its other six stubbed `--compare` situations, the comparison of the reply wrapper with the bare model, and the check of the first-five tables' scores. From r1: the comparison of 19 database names with the driver's parser.
 
-- **Coordinator, re-run:** `npm run verify` in the worktree at `2d1f14a`: exit 0, four PASS, 485 product and 738 kit tests. Matches.
-- **Coordinator, re-run:** `npm run check:intent`: the owed live check only, 54 files, 3913 lines. Matches.
-- **Coordinator, re-run:** all 85 breakages, with the reviewer's script in three new clones: 81 killed, the same four survive. Matches.
-- **Coordinator, re-run:** the four survivors applied together, full product suite: 485 of 485 pass. Matches.
-- **Coordinator, re-run:** F14's breakage in a new clone, full product suite: 485 of 485 pass, so the second reader's objection holds.
+Taken on trust: the prices, how the providers behave, the Voyage limits.
 
-Taken on trust: the prices, how the providers behave, the Voyage limits, and the first load's 88 rows.
-
-Left as found: no tracked file changed, `git status --short` is empty at 2d1f14a, my report file and the empty `evals/reports/` folder are gone, and my ten throwaway databases are dropped. The copies I broke are deleted. My scripts and the runs' outputs are in `C:/Users/eric/AppData/Local/Temp/claude/s/901103730194/scratchpad/s3-rev2/` (`mut.mjs`, `mut.out`, `stub.mjs`, `run.sh`, `out/`). To repeat a run, first put a copy of the branch with `node_modules` at `s3-rev2/c1`; for the breakages, also at `c2` and `c3`.
+Left as found: no tracked file changed in the worktree, `git status --short` is empty at f84dcc7, my report files are gone, and my scratch databases are dropped. My scripts, lists and results are in `C:/Users/eric/AppData/Local/Temp/claude/s/901103730194/scratchpad/s3-rev3/`, with five clean copies `c1` to `c5`:
+- `node all.mjs mutants.mjs` runs round 2's 85.
+- `node run.mjs <list> c1,c2,c3,c4` runs `leak.mjs`, `r1x.mjs` (round 1's and new ones), `full.mjs` (survivors, wider tests) or `combo.mjs` (whole suite).
+- `proposed/` has the tried tests; `fix.mjs` holds the ten breakages, to run after `node patch.mjs <copy>`.
