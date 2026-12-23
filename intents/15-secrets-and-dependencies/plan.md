@@ -1,0 +1,153 @@
+<!-- generated-by: compliance-check-agent/build-plan@0.5.0 -->
+# §15 plan — Check for secrets and vulnerable dependencies in `npm run verify`
+
+Intent: [intent.md](intent.md) · Spec: [spec.md](spec.md)
+
+Approved before any code exists. If the plan turns out wrong mid-execution,
+stop, fix the plan, and re-approve — don't push through.
+
+## Decisions
+
+What you decide: nothing open: approve or say what to change.
+
+### Gaps
+
+None.
+
+### Weak points
+
+- **The Voyage format (`pa-…`) is unconfirmed.** If Eric's key starts differently, one pattern
+  changes.
+- **`npm audit`'s answer has no promised format.** The check reads version 2 of it and says "not
+  checked" for anything else.
+- **The branch of §3 isn't covered until it is rebased** on a `main` that has this.
+
+### Answers and amendments
+
+None.
+
+## Goal
+
+`npm run verify` finds secrets in the files and in the commits not yet on GitHub, and tells which
+dependencies have known vulnerabilities. No commit with a secret leaves through
+`npm run push-branch` or `npm run deliver`.
+
+## Risks
+
+- **The secret leaks through the check itself:** in a message, an error or a failing test's
+  output. Findings never hold the value beyond the function that hashes it.
+- **The tests set off the check, or GitHub's scanner.** Made-up keys are joined from pieces at run
+  time. This plan and the tests never contain a whole one.
+- **A test that passes whatever the code does:** each pattern has a near miss beside it.
+- **A test calls npm or the real remote.** The npm call is passed in as a function; repositories come
+  from `scripts/test-support/two-clones.mjs`.
+- **`push-branch` stops every run** if the check misfires. It refuses when the check breaks (B4), so
+  its error has to say which file or commit it was reading.
+
+## Verified against the codebase
+
+Re-read on `main` at `10afb13`.
+
+- `scripts/verify-lib.mjs:7` `CHECKS` — four names, each run as `npm run <name>` (S4)
+- `scripts/verify-lib.mjs:27-41` — a block per check, then the closing `verify:` list of
+  `PASS <name>` / `FAIL <name>` lines (S4)
+- `scripts/verify-lib.test.mjs:95-115` — pins the four names and the exact closing lines (S4)
+- `scripts/verify-lib.test.mjs:142-149` — the runner may import Node's own modules only (S4)
+- `scripts/push-branch.mjs:34-59` — the plan of the push, then the push at `spawnSync('git', plan.args`;
+  the check goes between them (S3)
+- `scripts/push-branch-lib.mjs` `EXIT` — refused is 1, not reached is 3 (S3)
+- `scripts/deliver.mjs:273-281` `push` — `git push origin main`, failures as `new Stop('push', …)` (S3)
+- `scripts/session-io.mjs:12` `git`, and `scripts/branch-copy-io.mjs` `hasOrigin`, `tryGit` (S2, S3)
+- `package.json:10-32` — the scripts (S1, S4)
+- `.gitignore:15` — `.env*` is ignored (S2)
+- `REVIEW-POLICY.md:40` the Reviewed tier's paths, `:55` what verify runs, `:279` pass 8's sentence on
+  secrets (S5)
+- `CLAUDE.md:28`, `:50-52`, `:252` and `README.md:38` — the texts that describe verify and the secrets
+  rule (S5)
+- `src/db/config.ts`, `src/db/config.test.ts`, `src/db/admin.test.ts` — where the four accepted
+  values are today, besides §1's reviews (S2)
+
+## Where this goes
+
+- **Modules touched:** `scripts/verify-lib.mjs`, `scripts/push-branch.mjs`, `scripts/deliver.mjs`,
+  `package.json` (two scripts), `CLAUDE.md`, `README.md`, `REVIEW-POLICY.md`.
+- **New modules:**
+  - `scripts/secrets-lib.mjs`: finds secrets in a text and names them without showing them (pure);
+  - `scripts/secrets-io.mjs`: reads the files and the unpushed commits, for all three callers;
+  - `scripts/check-secrets.mjs`: the command;
+  - `scripts/dependencies-lib.mjs`: judges an `npm audit` answer against two lockfiles (pure);
+  - `scripts/check-dependencies.mjs`: the command; runs `npm audit`;
+  - `scripts/accepted-lib.mjs`: reads and checks the accepted findings (pure);
+  - `accepted-findings.json`, at the top of the repository: the accepted findings.
+- **Why there:** the kit's scripts, needing only Node, as pure and reading halves (principles 3, 4, 9).
+- **Budget lines:** none. No dependency.
+
+## Subtasks
+
+0. **Re-read.** On the branch's base, re-read every entry under "Verified against the codebase".
+   Note a moved line in `## Progress`; a changed meaning stops (`spec or plan amendment needed`).
+1. **Finding and accepting (B2, B3, B8).** `secrets-lib.mjs`: the kinds of B2, one table of name and
+   pattern; a value that is a placeholder (`$NAME`, `${…}`, `<…>`, only `*` or `x`) is no finding. A
+   finding is `{kind, line, fingerprint}`, the fingerprint being the first 12 hexadecimal digits of the
+   value's SHA-256. `accepted-lib.mjs`: entries `{type: "secret", kind, fingerprint, reason, date,
+   by}` and `{type: "vulnerability", advisory, package, reason, date, by}`; every field is required and
+   an unknown one is an error; a vulnerability counts again 90 days after `date`. The file starts with
+   the four values the spec accepts, `by` and `date` from `spec_accepted`.
+2. **Reading (B1).** `secrets-io.mjs`: `git ls-files` for tracked and new unignored files, without
+   those holding a NUL byte; and the added lines and messages of `git log -p -c -U0` for the commits
+   of a given tip that no `origin` branch holds, or all of them without a remote. `-c` so that a line
+   first written in a merge is seen. The accepted findings come from the working tree for `verify`,
+   and from the tip for a push. `npm run check:secrets` prints one line per finding and what to do.
+3. **Before a push (B4).** `push-branch` and `deliver` check the commits they are about to send,
+   right before the push. A finding, or an error in the check, pushes nothing: exit 1 as `refused`, or
+   `Stop('push', …)`. `skipped` (no origin) stays as it is.
+4. **Dependencies and `verify` (B5 to B7, B9).** `check-dependencies.mjs` runs `npm audit --json` with a
+   limit of 30 seconds. `dependencies-lib.mjs` goes by advisory and package: an entry that is only
+   affected through another package is not counted twice. "New" means a name and version that the base's
+   lockfile doesn't have; the base is `main`, or `origin/main` when on `main`; with no base, everything
+   is new. An unreachable or unreadable answer gives "not checked": a warning, or a failure when the
+   lockfile differs from the base's. Each check ends its output with `warnings: <n>` when it has any,
+   and `verify` shows that count in the closing list of a passed check. `CHECKS` gets both names.
+5. **The texts (B10).** `CLAUDE.md`: the commands, "all four checks", the secrets convention, how a
+   finding is accepted (only on a maintainer's words). `README.md:38`. `REVIEW-POLICY.md`: the Reviewed
+   tier gets the new scripts and `accepted-findings.json`; `:55` and pass 8 name the checks, and the
+   reader still looks for what they can't find.
+6. **Try it (AC8, AC9).** Run both checks on this repository, time them five times, put the figures in
+   `## Progress`. The one real call to npm is `npm run verify`'s own. Set `status: in-review`.
+
+## Tests
+
+`scripts/secrets-lib.test.mjs`, `scripts/check-secrets.test.mjs`, `scripts/accepted-lib.test.mjs`,
+`scripts/dependencies-lib.test.mjs`, `scripts/check-dependencies.test.mjs`, and additions to
+`push-branch.test.mjs`, `deliver.test.mjs` and `verify-lib.test.mjs`.
+
+| Spec | The test that fails when the line is mutated |
+| --- | --- |
+| B2 (AC1) | one row per kind, and near misses: `risk-management-summary`, a lockfile hash, `$PASSWORD` in an address, an 11-character value |
+| B1 (AC2) | a key in a tracked file, a new file, a message, a merge, and a commit that a later one undoes; none in an ignored file, a binary file or a commit on `origin` |
+| B3 (AC3) | the value, and every 6-character piece of it, are absent from all output, for a finding, a refused push and a crash |
+| B4 (AC4) | both pushers: with a secret, and with a broken accepted-findings file, origin's tip stays; without, it moves |
+| B5 to B7 (AC5) | a table over severity, new or old version, accepted or not, npm answering, unreachable, or unreadable; from recorded answers |
+| B8 (AC6) | accepted, expired on day 91 but not on day 90, a missing field, an unknown field |
+| B9 (AC7) | the closing line with and without warnings; a failed check keeps `FAIL <name>` |
+
+The existing assertion on the four names in `CHECKS` becomes six; no other assertion changes.
+
+## Validation
+
+- `npm run verify` green
+- `npm run check:intent` PASS (or ROUTE with a reason recorded in review.md)
+- The coordinator runs `npm run check:dependencies` against npm once, and once with an unreachable
+  address, and puts the output in the review (AC10).
+- Live check: `not owed` — no path of rule 1 or 2 is touched, and AC10 covers the one outside service.
+
+## Assumptions I made
+
+- Two checks more, side by side, don't slow `verify`: both are far quicker than the tests.
+- npm's own settings decide which server is asked; the check doesn't override them.
+
+## Progress
+
+<!-- The implementer appends here, one entry per phase: date, commits, what
+shipped, test counts, anything that diverged from the plan. Nothing above
+this line is the implementer's to edit. -->
