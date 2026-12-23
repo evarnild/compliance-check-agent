@@ -201,7 +201,7 @@ Commit: `445a1fc`.
 
 Commit: `fb2302c` (tests only).
 
-Mutants: 57 one-line breakages of the guard, its settings entry and a `CLAUDE.md` command,
+Mutants: 55 one-line breakages of the guard, its settings entry and a `CLAUDE.md` command,
 each tried against the four guard test files and restored by copy. Four survived at first
 (a quoted `git` counted as git; git errors read as "no repository"; PowerShell read as Bash;
 the hook's `GIT_*` variables not stripped); each now has a test, and all are killed.
