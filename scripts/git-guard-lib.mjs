@@ -67,13 +67,15 @@ function ruleFor(verb, args) {
     case 'restore':
       return has('--staged', '-S') && !has('--worktree', '-W') ? null : anywhere('restore');
     case 'checkout':
+      if (has('-B')) return anywhere('branch'); // overwrites a branch, as `branch -f` does (B2, A1)
       return has('--force', '-f') || args.some((a) => a === '--' || a === '.' || a === './') ? anywhere('checkout-discard') : inMain('switch-main');
     case 'switch':
+      if (has('-C', '--force-create')) return anywhere('branch');
       return has('--force', '-f', '--discard-changes') ? anywhere('switch-discard') : inMain('switch-main');
     case 'stash':
       return args[0] === 'drop' || args[0] === 'clear' ? anywhere('stash') : null;
     case 'branch':
-      return has('-d', '-D', '-f', '-M', '--delete', '--force') ? anywhere('branch') : null;
+      return has('-d', '-D', '-f', '-M', '-C', '--delete', '--force') ? anywhere('branch') : null;
     case 'worktree':
       return args[0] === 'remove' && has('--force', '-f') ? anywhere('worktree-remove') : null;
     case 'update-ref':
