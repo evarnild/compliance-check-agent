@@ -54,6 +54,7 @@ Decided a — 2026-12-23T08:35Z eric@laptop-ddhcbne9: "/auto 2, F5 a".
 Needs decision:
 a) make the element "risks controlled by measures", in the case and the plan; say "then controlled by measures" in requirement 3's paraphrase; and drop "After all control measures were applied" from Overall residual risk · b) remove the element again (F5 b) · c) keep it as it is and accept the second home
 Recommend a: requirement 3 stays fully judged and each element keeps one home. It changes a few words in the case, the paraphrase, the document and the plan's table.
+Decided a — 2026-12-23T08:43Z eric@laptop-ddhcbne9: "/auto 2, F6 a".
 
 ### Round 1's findings
 

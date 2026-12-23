@@ -37,6 +37,11 @@ None.
   Requirement 3 also asks that risks are controlled, so case 3 gets that element,
   supported by Risk control measures, which becomes an expected section. The
   verdict stays `met`. The blind label is redone.
+- 2026-12-23T08:43Z eric@laptop-ddhcbne9: "/auto 2, F6 a" (blind labels after round 2).
+  That element becomes "risks controlled by measures", and requirement 3's
+  paraphrase says "then controlled by measures". Overall residual risk no longer
+  says that control measures were applied, so that Risk control measures is the
+  element's only home; it still says that every risk was reduced (8).
 
 ## Goal
 
@@ -139,7 +144,7 @@ Elements and where each is supported ("—" is a planted gap):
 
 | Ref | Elements |
 | --- | --- |
-| 3 | documented plan → Risk management process; hazards identified and analysed → Hazard analysis; risks evaluated for intended use and foreseeable misuse → Hazard analysis; risks controlled → Risk control measures; production and market experience fed back → Production and post-production information |
+| 3 | documented plan → Risk management process; hazards identified and analysed → Hazard analysis; risks evaluated for intended use and foreseeable misuse → Hazard analysis; risks controlled by measures → Risk control measures; production and market experience fed back → Production and post-production information |
 | 4 | safe design first → Risk control measures; protective measures and alarms next → Risk control measures; users told of residual risks → Warnings and residual risks |
 | 5 | ergonomics and use environment reduce use error → Use-related risks; users' knowledge, experience and training taken into account → — |
 | 6 | lifetime stated → —; performance kept over it under normal stress → — |
